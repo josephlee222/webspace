@@ -103,6 +103,7 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
 | `format` | yes | `webspace/1` |
 | `title` | yes | Shown in the address bar, history and bookmarks |
 | `description` | | One line for the start page and the portal card |
+| `credits` | | The spaces this one was remixed from, the newest first: `[{ "title", "by"?, "address" }]`, at most 16, `address` without a scheme (`make.example.org/garden`). The space info sheet shows them. Older apps ignore it |
 | `scene` | yes | `{ "url": ... }` for one scene, or `{ "mobile": {...}, "desktop": {...} }` for a lighter phone scene and a richer desktop one |
 | `chunks` | | Large spaces: `[{ "id", "url", "bounds": [[minX,minY,minZ],[maxX,maxY,maxZ]], "load"?, "free"?, "covers"? }]`, loaded as people walk near them: within `load` metres of the box (default 60), freed past `free` (default 1.5 x load); `covers` lists the coarser chunks one stands in for, hidden while every chunk covering them is in ([performance.md](performance.md)). Voxel spaces make them from `districts` ([voxel-spaces.md](voxel-spaces.md#districts)) |
 | `spawn` | | Default spawn name |

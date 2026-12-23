@@ -32,6 +32,23 @@ func TestClean(t *testing.T) {
 	}
 }
 
+func TestLine(t *testing.T) {
+	for _, c := range []struct {
+		in    string
+		limit int
+		want  string
+	}{
+		{"  Ada\n Lovelace ", 32, "Ada Lovelace"},
+		{"\u202e\t", 32, ""},
+		{"éééé", 3, "ééé"},
+		{"ab cd", 3, "ab"}, // no space left at the cut
+	} {
+		if got := Line(c.in, c.limit); got != c.want {
+			t.Errorf("Line(%q, %d) = %q, want %q", c.in, c.limit, got, c.want)
+		}
+	}
+}
+
 func BenchmarkClean(b *testing.B) {
 	s := strings.Repeat("hello world, Nguyễn ", 25)
 	for b.Loop() {

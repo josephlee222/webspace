@@ -25,6 +25,7 @@ import (
 //	creators.json             creators added by invites, and the invites
 //	spaces/<id>/meta.json     path, title, creator, editors, revisions, live
 //	spaces/<id>/blobs/<sha>   every file of every kept source, by SHA-256
+//	spaces/<id>/remix.json    who may remix it, who asked and who was allowed
 //	spaces/<id>/source.json   the latest upload (a Manifest)
 //	spaces/<id>/draft/        the draft build; draft.json its report
 //	spaces/<id>/rev/<n>/      published builds; rev/<n>.json their sources
@@ -37,6 +38,7 @@ const (
 	creatorsFile = "creators.json"
 	spacesDir    = "spaces"
 	metaFile     = "meta.json"
+	remixFile    = "remix.json"
 	sourceFile   = "source.json"
 	draftDir     = "draft"
 	draftFile    = "draft.json"

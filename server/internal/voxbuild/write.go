@@ -242,6 +242,9 @@ func (sp *Space) manifest(glb []byte, built []*builtDistrict, folder string) (*p
 			m.Set(k, get(src, k))
 		}
 	}
+	if c, _ := get(sp.Doc, "credits").([]any); len(c) > 0 {
+		m.Set("credits", c)
+	}
 	sum := sha256.Sum256(glb)
 	m.Set("scene", pyjson.NewObject("url", sceneFile, "sha256", hex.EncodeToString(sum[:]), "bytes", pyjson.Int(len(glb))))
 	if len(built) > 0 {

@@ -267,7 +267,7 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
     if district:
         held = [what for what, has in (("spawn points", scene.spawns), ("portals", scene.links), ("views", scene.views),
                                        ("logic", scene.has_logic()), ("panes", scene.panes), ("pictures", scene.pictures),
-                                       ("pieces", scene.pieces), ("a game", scene.game),
+                                       ("pieces", scene.pieces), ("a game", scene.game), ("credits", scene.credits),
                                        ("districts", scene.districts)) if has]
         if held:
             raise VoxSpaceError(f"district {folder.name} holds {', '.join(held)}: a district holds only world")
@@ -307,7 +307,7 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         return out
 
     newest = (any(z["round"] for z in scene.zones) or any("touch" in st or "spin" in st for st in scene.sets)
-              or scene.pictures or scene.game or "game" in (scene.logic or {})
+              or scene.pictures or scene.credits or scene.game or "game" in (scene.logic or {})
               or any(p["kind"] == "picture" for p in scene.pieces))
     doc = {"format": FORMAT, "version": VERSION if newest else PLAIN_VERSION,
            "manifest": {k: v for k, v in manifest.items() if k not in ("format", "scene")},
@@ -316,6 +316,8 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         doc["materials"] = scene.voxel_materials
     if scene.edges != "wall":
         doc["edges"] = scene.edges
+    if scene.credits:
+        doc["credits"] = [dict(c) for c in scene.credits]
     doc["layers"] = layers
     doc["colliders"] = colliders
     doc["spawns"] = [placed(s, {"title": s["title"]}) for s in scene.spawns]

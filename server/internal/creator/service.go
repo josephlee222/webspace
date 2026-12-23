@@ -104,6 +104,9 @@ type Config struct {
 	StandIns func(path string, n int)
 	// SavedCheck says what a build's rules do to a space's saved data.
 	SavedCheck func(space, dir string) ([]string, error)
+	// Muted reports whether a key's chat is muted in a space: it can't ask to
+	// remix that space either.
+	Muted func(path, key string) bool
 	// Sessions issues and checks creator tokens.
 	Sessions *auth.Service
 	// Banned refuses keys.
@@ -126,6 +129,8 @@ type Service struct {
 	worker     chan struct{} // one build at a time
 	builds     *ratelimit.Buckets
 	challenges *ratelimit.Buckets
+	asks       *ratelimit.Buckets // requests to remix, by key
+	copies     *ratelimit.Buckets // sources taken for a remix, by key
 	nonces     nonces
 }
 
@@ -154,6 +159,9 @@ func New(cfg Config) (*Service, error) {
 	if cfg.Taken == nil {
 		cfg.Taken = func(string) bool { return false }
 	}
+	if cfg.Muted == nil {
+		cfg.Muted = func(string, string) bool { return false }
+	}
 	if err := os.MkdirAll(filepath.Join(cfg.Settings.Dir, spacesDir), 0o755); err != nil {
 		return nil, fmt.Errorf("creator dir: %w", err)
 	}
@@ -163,6 +171,8 @@ func New(cfg Config) (*Service, error) {
 		worker:     make(chan struct{}, 1),
 		builds:     ratelimit.NewBucketsPerHour(cfg.Settings.BuildsPerHour, max(1, cfg.Settings.BuildsPerHour/4)),
 		challenges: ratelimit.NewBuckets(10, 10),
+		asks:       ratelimit.NewBucketsPerHour(asksPerHour, asksPerHour/2),
+		copies:     ratelimit.NewBucketsPerHour(copiesPerHour, copiesPerHour/2),
 		nonces:     nonces{m: map[string]nonce{}},
 	}, nil
 }

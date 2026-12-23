@@ -58,6 +58,7 @@ def run(base: str, out: Path, scenario: str, token: str, source_zip: Path | None
                     page.screenshot(path=str(out / f"{scenario}-{size}-{tab}.png"))
                 if scenario == "busy":
                     _busy_steps(page, base, out, where, size, problems)
+                    _remix_steps(page, base, out, where, size, problems)
                 if source_zip and size == "desktop":
                     _creator_steps(page, base, out, where, source_zip, problems)
                 page.click("#rail-logout" if size == "desktop" else "#phone-more")
@@ -103,6 +104,14 @@ def _creator_steps(page, base: str, out: Path, where: str, source_zip: Path, pro
     page.wait_for_selector(card + " .good-text:has-text('Live: revision 1')", timeout=10000)
     if page.request.get(base + "/made-here/space.json").status != 200:
         problems.append(f"{where}: the published space is not served")
+    page.click(card + " button:has-text('Remixing')")
+    page.click(".sheet .segmented button:has-text('Anyone')")
+    page.screenshot(path=str(out / "creator-remixing.png"))
+    page.click(".sheet button[type=submit]")
+    page.wait_for_selector(card + ":has-text('anyone may remix')", timeout=10000)
+    info = page.request.get(base + "/api/create/remix?path=/made-here")
+    if info.status != 200 or info.json().get("who") != "anyone":
+        problems.append(f"{where}: remixing was not opened: {info.status}")
     page.click("#tab-spaces .creator button:has-text('Make invite link')")
     page.click(".sheet button[type=submit]")
     page.wait_for_selector(".sheet .invite img.qr")
@@ -112,6 +121,24 @@ def _creator_steps(page, base: str, out: Path, where: str, source_zip: Path, pro
     page.keyboard.press("Escape")
     page.wait_for_selector(".sheet", state="detached")
     page.screenshot(path=str(out / "creator-spaces.png"), full_page=True)
+
+
+def _remix_steps(page, base: str, out: Path, where: str, size: str, problems: list[str]) -> None:
+    """Answers one of the requests to remix a creator space (two on a
+    computer, the one left on a phone)."""
+    page.goto(base + "/admin/#spaces")
+    card = "#tab-spaces .creator .space-card:has-text('/made-here')"
+    asked = 2 if size == "desktop" else 1
+    page.click(card + f" button:has-text('Remixing ({asked})')")
+    page.screenshot(path=str(out / f"creator-requests-{size}.png"))
+    page.click(".sheet .row-buttons button:text-is('Allow') >> nth=0" if size == "desktop" else ".sheet button:has-text('Not now')")
+    page.wait_for_selector(".sheet td:has-text('Allowed')" if size == "desktop" else ".sheet td.row-buttons:has-text('Not now')")
+    page.click(".sheet button[type=submit]")
+    page.wait_for_selector(".sheet", state="detached")
+    try:
+        page.wait_for_selector(card + f" button:text-is('{'Remixing (1)' if size == 'desktop' else 'Remixing'}')", timeout=10000)
+    except Exception as e:  # noqa: BLE001 - reported with the others
+        problems.append(f"{where}: an answered request still counts: {e}")
 
 
 def _busy_steps(page, base: str, out: Path, where: str, size: str, problems: list[str]) -> None:

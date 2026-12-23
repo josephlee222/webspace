@@ -193,6 +193,17 @@ class ExportTest(unittest.TestCase):
             self.assertEqual((folder / "pictures/cat.png").read_bytes(), photo.read_bytes())
             self.assertEqual(wsd("build", str(folder)), 0)
 
+    def test_credits_are_kept(self):
+        scene, manifest = small_scene()
+        scene.credits = [{"title": "Pond garden", "by": "Ada", "address": "make.example.org/garden"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "small"
+            doc = export(scene, manifest, folder)
+            self.assertEqual(doc["version"], 10)
+            self.assertEqual(doc["credits"], scene.credits)
+            self.assertEqual(wsd("build", str(folder)), 0)
+            self.assertEqual(json.loads((folder / "space.json").read_text(encoding="utf-8"))["credits"], scene.credits)
+
     def test_neon_is_written_as_it_was_given(self):
         neon = {"strength": 2.5, "spill": {"radius": 3, "strength": 1}, "anim": "pulse"}
         pal = Palette()

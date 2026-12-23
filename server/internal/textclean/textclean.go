@@ -12,6 +12,7 @@ package textclean
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // MaxMarks is how many combining marks may follow one letter. Real text
@@ -44,6 +45,21 @@ func Clean(s string, keepNewlines bool) string {
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+// Line returns s on one line for a name or a short message: cleaned, only
+// printable characters, trimmed, and at most limit characters long.
+func Line(s string, limit int) string {
+	s = strings.TrimSpace(strings.Map(func(r rune) rune {
+		if !unicode.IsPrint(r) {
+			return -1
+		}
+		return r
+	}, Clean(s, false)))
+	if utf8.RuneCountInString(s) > limit {
+		s = strings.TrimSpace(string([]rune(s)[:limit]))
+	}
+	return s
 }
 
 // bidiControl reports the characters that change text direction: the

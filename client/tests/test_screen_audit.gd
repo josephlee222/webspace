@@ -192,3 +192,20 @@ func test_the_audit_finds_controls_off_the_screen_under_plain_nodes() -> void:
 	b.reparent(scroll)
 	b.position = Vector2(0, 190)
 	assert_eq(UiAudit.clipped_text(vp), PackedStringArray(), "a page that scrolls down to it")
+
+
+## The debug card was a pill with five lines in it: its corners were as round
+## as half its height, so the first and last lines ran out of it.
+func test_the_audit_finds_text_past_rounded_corners() -> void:
+	var page := Control.new()
+	add_child_autofree(page)
+	var one := B.card(Text.body("One line"), &"ChipCard")
+	page.add_child(one)
+	await wait_process_frames(2)
+	assert_eq(UiAudit.past_corners(page), PackedStringArray(), "a pill holds one line")
+	(one.get_child(0) as Label).text = "Several\nlines\nof\nsmall\ntext"
+	await wait_process_frames(2)
+	assert_eq(UiAudit.past_corners(page).size(), 1, "but not several")
+	B.look(one, &"ReadoutPanel")
+	await wait_process_frames(2)
+	assert_eq(UiAudit.past_corners(page), PackedStringArray(), "small corners do")

@@ -135,6 +135,25 @@ func editor_piece() -> Node:
 	return main
 
 
+## A quiz board's settings: a full question, and one with room for an answer.
+func editor_quiz() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var m: CreatorModel = screen.model
+	m.tools.set_tool(CreatorTools.Tool.PIECES)
+	var name := m.tools.pieces.add("quiz_board", Vector3(0, 0.125, 2))
+	m.tools.pieces.set_setting(name, "questions", [
+		{"q": "Which planet is the largest?", "answers": ["Jupiter", "Saturn", "Earth", "Mars"], "correct": 0},
+		{"q": "How many hearts does an octopus have?", "answers": ["One", "Three"], "correct": 1}])
+	m.tools.piece_tool.select(name)
+	m.project.edited_doc()
+	screen.refresh()
+	if screen._compact:
+		screen._open_inspector()
+	await f._frames(12)
+	return main
+
+
 ## A picture's settings: a photo of the maker's own among the built-in ones.
 func editor_picture() -> Node:
 	var main := await _editor("garden")

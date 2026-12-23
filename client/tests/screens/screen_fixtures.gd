@@ -58,6 +58,7 @@ const STATES := {
 	"space-menu-tabs": [&"space_menu_tabs", PHONE_SPACE, false],
 	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
+	"space-debug-card": [&"space_debug_card", PHONE_SPACE, true],
 	"space-info": [&"space_info", PHONE, true],
 	"space-info-sideways": [&"space_info", PHONE_SPACE, false],
 	"space-info-remix": [&"space_info_remix", PHONE, true],
@@ -119,6 +120,7 @@ const STATES := {
 	"editor-game-next": [&"editor_game_next", PHONE, true],
 	"editor-stamps": [&"editor_stamps", PHONE, true],
 	"editor-select": [&"editor_select", PHONE_SPACE, false],
+	"editor-quiz": [&"editor_quiz", PHONE, true],
 	"editor-publish": [&"editor_publish", PHONE, false],
 	"editor-publish-report": [&"editor_publish_report", PHONE_SPACE, true],
 	"editor-publish-remix": [&"editor_publish_remix", PHONE, true],
@@ -746,6 +748,21 @@ func space_spaces() -> Node:
 			break
 		await _frames(1)
 	await _frames(6)
+	return main
+
+
+## The frame rate card over a space, with numbers that stand still.
+func space_debug_card() -> Node:
+	var main := await _space()
+	var card := (main.overlay as DebugMenu).card
+	card.label.text = "233 fps · worst 6.0 ms\ncpu 0.1 ms · gpu 1.3 ms · physics 0.5 ms\ndraws 61 · tris 51.6k\n" \
+		+ "memory 227.2 MiB · video 578.9 MiB\nrtt 12 ms"
+	var frames := PackedFloat32Array()
+	for i in 120:
+		frames.append(4.3 + (1.6 if i % 11 == 0 else 0.0))
+	card.graph.set_samples(frames)
+	card.visible = true
+	await _frames(4)
 	return main
 
 

@@ -16,10 +16,10 @@ var graph: FrameGraph
 
 func _init() -> void:
 	name = "Card"
-	B.look(self, &"ChipCard")
+	B.look(self, &"ReadoutPanel")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modulate.a = ALPHA
-	label = B.named(Text.caption(""), "Stats")
+	label = B.data(B.named(Text.caption(""), "Stats")) as Label
 	graph = FrameGraph.new()
 	var box := B.vbox(&"", [label, graph])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE

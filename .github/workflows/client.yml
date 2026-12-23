@@ -649,9 +649,23 @@ jobs:
     # Only the iOS library is needed; a cancelled macOS dev build must not stop it.
     if: ${{ !cancelled() && needs.changes.outputs.apple == 'true' && needs.native-apple.result != 'failure' }}
     continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
     steps:
+      # Without a free Mac there is no library to export, which is not a fault.
+      - name: Was the iOS library built?
+        id: lib
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=gdextension-ios-arm64" --jq .total_count)
+          if [ "$n" = 0 ]; then echo "::notice::No Mac built the iOS library, so there is nothing to export"; fi
+          echo "built=$([ "$n" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        if: steps.lib.outputs.built == 'true'
       - uses: ./.github/actions/export-client
+        if: steps.lib.outputs.built == 'true'
         with:
           target: ios
           lib: ios-arm64

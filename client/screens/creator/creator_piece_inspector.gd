@@ -38,6 +38,7 @@ func _init(m: CreatorModel) -> void:
 	icon = IconImage.of(&"puzzle", 28, &"accent")
 	kind_label = Text.caption("")
 	name_label = B.data(Text.title("")) as Label
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var rename := IconButton.make(&"pencil", tr("Rename"), func() -> void: rename_pressed.emit())
 	rename.name = "Rename"
 	var head := B.hbox(&"", [icon, B.expand(B.vbox(&"xxs", [kind_label, name_label])), rename])

@@ -63,7 +63,8 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
   which views never name (UiLint `raw_button_variation`).
 - Type variations: labels by text role (above); fields
   `AddressEdit`, `ErrorEdit`; panels
-  `Card`, `ChipCard`, `Sheet`, `DialogPanel`, `ActionSheet`, `MenuPanel`,
+  `Card`, `ChipCard` (one line: a pill), `ReadoutPanel` (lines of small text
+  over the world), `Sheet`, `DialogPanel`, `ActionSheet`, `MenuPanel`,
   `Snackbar` (every `MessageCard`), `TooltipBubble`, `ListRow`, `Page`,
   `Toolbar`.
 - **Spacing** (0.4.0): one scale of steps, `UiTokens.STEPS`: `none` 0, `xxs`
@@ -317,7 +318,8 @@ its long-press menu.
 Settings > About > UI kit gallery). `python tools/build.py gallery` renders
 it at phone (400x860 dp) and desktop (1280x800) size, UI size 0.8 and 1.5,
 in every scheme, to `build/gallery/`, and fails when `UiAudit` finds a
-touch target under 48 dp, text that is clipped or off screen, a control
+touch target under 48 dp, text that is clipped, off screen or past its
+panel's rounded corners, a control
 without an accessible name, one keys can't focus, or text under 4.5:1 (an
 icon alone: 3:1) against what is drawn behind it (`UiAudit.contrast`). CI runs it and keeps
 the screenshots as the `ui-gallery` artifact. GUT tests run the same audit

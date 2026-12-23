@@ -26,6 +26,15 @@ def gh_write(method: str, path: str, body: dict) -> dict:
 MAIN_RED_LABEL = "main-red"
 
 
+def failed_jobs(jobs: list[dict]) -> list[dict]:
+    """The jobs that make a run red. One that GitHub cancelled before any
+    machine took it (hosted Macs are often all busy) says nothing about the
+    code, though it turns the whole run into a failure."""
+    def ran(job: dict) -> bool:
+        return bool(job.get("runner_name") or job.get("steps"))
+    return [j for j in jobs if j["conclusion"] in ("failure", "timed_out") or (j["conclusion"] == "cancelled" and ran(j))]
+
+
 def cmd_main_alert(run_id: str, dry_run: bool) -> None:
     """A finished run on main (push or nightly) keeps one open issue per
     workflow up to date: opened, or commented on, when the run fails, and
@@ -43,6 +52,13 @@ def cmd_main_alert(run_id: str, dry_run: bool) -> None:
         if not dry_run:
             gh_write(method, path, body)
 
+    jobs, bad = [], []
+    if result == "failure":
+        jobs = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+        bad = failed_jobs(jobs)
+        if jobs and not bad:
+            print(f"{name}: only jobs that no machine took are missing, so it counts as green")
+            result = "success"
     if result == "success":
         if issue:
             act(f"closing #{issue['number']}: {name} is green at {sha}", "POST",
@@ -55,8 +71,6 @@ def cmd_main_alert(run_id: str, dry_run: bool) -> None:
     if result not in ("failure", "timed_out", "startup_failure"):
         print(f"{name} ended {result}; nothing to report")
         return
-    jobs = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
-    bad = [j for j in jobs if j["conclusion"] in ("failure", "timed_out", "cancelled")]
     lines = [f"- [{j['name']}]({j['html_url']}): {j['conclusion']}" for j in bad] or ["- (no failed job listed)"]
     text = (f"[{name} run {run_['run_number']}]({run_['html_url']}) on {sha} "
             f"({run_['event']}) ended {result}.\n\n" + "\n".join(lines))

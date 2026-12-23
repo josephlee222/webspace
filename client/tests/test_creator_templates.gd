@@ -20,6 +20,10 @@ func before_each() -> void:
 	_templates = CreatorTemplates.new(SAVED)
 
 
+func after_each() -> void:
+	Snackbar.clear_all()  # "The list is put away"
+
+
 func after_all() -> void:
 	CreatorProjects.remove_tree(ROOT)
 

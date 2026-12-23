@@ -23,6 +23,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Router.reset()
+	Snackbar.clear_all()  # "Saved to My templates"
 	CreatorProjects.default_root = _was_projects
 	CreatorTemplates.default_root = _was_templates
 	AppState.compact = _was_compact

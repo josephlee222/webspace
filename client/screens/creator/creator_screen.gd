@@ -127,6 +127,7 @@ func _build_inspector(m: CreatorModel) -> void:
 	inspector_sheet.sheet_fraction = 0.7
 	inspector_sheet.add_scroll_body()
 	inspector_sheet.closed.connect(func() -> void: _move_inspector(false))
+	inspector_sheet.closed.connect(refresh)  # what it covered comes back (the game pill)
 	problems = CreatorProblems.new()
 	problems.show_me.connect(m.show_problem)
 

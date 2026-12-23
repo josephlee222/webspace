@@ -45,7 +45,6 @@ func test_an_arena_on_a_phone_without_typing() -> void:
 	assert_false(pill.visible)
 	(screen.inspectors.game.starts.get_node("Start_zone") as Card).pressed.emit()
 	await _until(func() -> bool: return not screen.inspector_sheet.is_open())
-	screen.refresh()
 	assert_true(m.tools.game.is_on())
 	# The pill asks for the starts and the zone, one after the other.
 	var asked := []
@@ -223,6 +222,18 @@ func test_the_pill_hugs_its_words() -> void:
 
 
 # --- helpers --------------------------------------------------------------------
+
+func test_the_pill_comes_back_when_the_sheet_closes() -> void:
+	await _open(true, Vector2i(400, 860))
+	screen._open_game()
+	screen.model.tools.game.start(&"zone")
+	await _settle()
+	screen._open_inspector()
+	await _settle()
+	assert_false(screen.game_pill.visible, "the sheet lies over it")
+	screen.inspector_sheet.close()
+	assert_true(screen.game_pill.visible, "nothing else has to change first")
+
 
 func _open(compact: bool, size: Vector2i) -> void:
 	AppState.compact = compact

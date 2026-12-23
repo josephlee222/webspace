@@ -60,7 +60,7 @@ func fit(room: float) -> void:
 	var beside := room - button.get_combined_minimum_size().x - box.get_theme_constant(&"separation")
 	tall = beside < Ui.dp(TEXT_MIN_DP)
 	box.vertical = tall
-	CreatorLayout.wrap(label, room if tall else minf(beside, Ui.dp(TEXT_MAX_DP)))
+	Text.wrap_to(label, room if tall else minf(beside, Ui.dp(TEXT_MAX_DP)))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if tall else HORIZONTAL_ALIGNMENT_LEFT
 
 

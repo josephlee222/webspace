@@ -7,8 +7,21 @@ extends WorldPanel
 ##
 ##     ScrimChip.make("Sit on the bench").set_key(&"interact")
 ##     ScrimChip.make("1 420 pts · 2nd", &"trophy")
+##     chip.value = "34"      # the number it is about, bold, in `tone`
+##     chip.marked = true     # an outline: the one that is yours
 
 var label: Label
+var value_label: Label
+## The value's tone (UiTokens.TONES): a clock running out is &"warn".
+var tone := &"neutral":
+	set(v):
+		tone = v
+		value_label.theme_type_variation = UiTokens.text_type(UiTokens.WORLD_VALUE, v)
+## An outline round it: the one that is yours.
+var marked := false:
+	set(v):
+		marked = v
+		theme_type_variation = &"ScrimChipMarked" if v else &"ScrimChip"
 var icon_rect: TextureRect
 ## The icon's own colour (a team's); PLAIN is the words' colour.
 var icon_colour := PLAIN:
@@ -52,6 +65,13 @@ func _init() -> void:
 	label.theme_type_variation = &"WorldChipLabel"
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
+	value_label = Label.new()
+	value_label.name = "Value"
+	value_label.theme_type_variation = UiTokens.text_type(UiTokens.WORLD_VALUE)
+	value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	value_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	value_label.visible = false
+	row.add_child(value_label)
 
 
 func _ready() -> void:
@@ -64,7 +84,19 @@ var text: String:
 		return label.text
 	set(v):
 		label.text = v
+		label.visible = v != "" or value == ""
 		accessibility_name = v
+
+
+## A number or a time after the text, larger; "" for none. Data: never
+## translated.
+var value: String:
+	get:
+		return value_label.text
+	set(v):
+		value_label.text = v
+		value_label.visible = v != ""
+		label.visible = label.text != "" or v == ""
 
 
 var icon_name: StringName:

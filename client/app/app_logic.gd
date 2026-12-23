@@ -19,6 +19,8 @@ var logic: SpaceLogic
 var hud: InteractHud
 ## A game's stat chips under the top bar.
 var stats: HudStats
+## A game's rounds: the score bar, the countdown and the result.
+var game: GameHud
 ## The panes: a tap that is not on an interactable may be on one.
 var panes: AppPanes
 
@@ -54,6 +56,11 @@ func build() -> void:
 	layout.register(stats, HudLayout.Slot.STATS)
 	layout.compact_changed.connect(func(c: bool) -> void: stats.compact = c)
 	stats.compact = layout.compact
+	game = GameHud.new()
+	game.model.name_of = app.presence.people.shown_name if app.presence else game.model.name_of
+	game.model.attach(logic)
+	layout.register(game, HudLayout.Slot.GAME)
+	layout.register(game.stage, HudLayout.Slot.CENTRE)
 	var mouse: MouseLook = app.mouse_look
 	mouse.click_world = _tap
 	mouse.click_aimed = func() -> bool:

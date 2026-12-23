@@ -31,7 +31,7 @@ var portals := {}
 var npcs := {}
 ## name -> {points: PackedVector3Array, yaw: float (degrees), models: {model: file},
 ## initial: String, labels: PackedStringArray, prompts: {model: prompt}, range:
-## float}. Items are addressed by index into points.
+## float, spin: bool (its items turn and bob, as things to pick up)}. Items are addressed by index into points.
 var sets := {}
 ## name -> {at: Vector3 (low corner), size: Vector3i, voxel: float, yaw: float
 ## (0, 90, 180 or 270), palette: PackedColorArray (sRGB; colour i is palette[i
@@ -45,6 +45,11 @@ var palettes := {}
 ## binding, or "" for a timer chip), timer: String (a timer's name, or ""),
 ## when: String (a condition: a binding or "!" and one, or "" for always)}].
 var hud: Array[Dictionary] = []
+## What the app shows of a game ({} without one): {title: String, team: String
+## (the player variable that holds a player's team, from 1; "" without teams),
+## teams: [{name: String, colour: Color}], round: {} or {win, target, lives,
+## seconds, players, start: String}} (docs/game-rules.md).
+var game := {}
 ## The oldest app the space works in ("" any); wsd turns older ones away.
 var min_app := ""
 ## What was skipped and why (the debug menu shows them).
@@ -86,6 +91,7 @@ static func parse(text: String) -> LogicDef:
 			d.canvases.erase(name)
 			d.problems.append("canvases.%s: an interactable, NPC or prop set has the same name" % name)
 	d.hud = d._hud(data.get("hud", []))
+	d.game = d._game(data.get("game"))
 	d.min_app = _text(data.get("min_app"), 16)
 	for name: String in d.npcs:
 		if d.npcs[name].title == "" and d.npcs[name].model == "":
@@ -254,7 +260,7 @@ func _prop_set(e: Dictionary) -> Variant:
 		for l: Variant in (e.labels as Array).slice(0, points.size()):
 			labels.append(_text(l, Contract.MAX_SET_LABEL))
 	var initial := _text(e.get("initial"), Contract.MAX_NAME_LEN)
-	return {points = points, yaw = _num(e.get("yaw"), 0.0, -360.0, 360.0), models = models,
+	return {points = points, yaw = _num(e.get("yaw"), 0.0, -360.0, 360.0), models = models, spin = e.get("spin") == true,
 		initial = initial if models.has(initial) else "", labels = labels, prompts = prompts,
 		range = _num(e.get("range"), Contract.DEFAULT_INTERACT_RANGE, 0.1, Contract.MAX_INTERACT_RANGE)}
 
@@ -333,6 +339,36 @@ func _hud(v: Variant) -> Array[Dictionary]:
 			continue
 		out.append({icon = StringName(_text(d.get("icon"), 40)), label = label, value = value, timer = timer, when = when})
 	return out
+
+
+func _game(v: Variant) -> Dictionary:
+	if v == null:
+		return {}
+	if not v is Dictionary:
+		problems.append("game: not an object")
+		return {}
+	var teams: Array[Dictionary] = []
+	if v.get("teams") is Array:
+		for t: Variant in (v.teams as Array).slice(0, Contract.MAX_GAME_TEAMS):
+			var e: Dictionary = t if t is Dictionary else {}
+			var colour := _text(e.get("color"), 7)
+			teams.append({name = _text(e.get("name"), Contract.MAX_TEAM_NAME),
+				colour = Color.html(colour) if Color.html_is_valid(colour) else Color.GRAY})
+	var team: Variant = v.get("team")
+	if teams.size() < 2 or not is_name(team):
+		teams.clear()
+	var round := {}
+	var r: Variant = v.get("round")
+	if r is Dictionary and r.get("win") in Contract.GAME_WINS:
+		round = {win = String(r.win), target = _num(r.get("target"), 0.0, 0.0, Contract.MAX_GAME_TARGET),
+			lives = int(_num(r.get("lives"), 0.0, 0.0, Contract.MAX_GAME_LIVES)),
+			seconds = _num(r.get("seconds"), 0.0, 0.0, 86400.0),
+			players = int(_num(r.get("players"), 1.0, 1.0, Contract.MAX_GAME_PLAYERS)),
+			start = String(r.start) if r.get("start") in Contract.GAME_STARTS else String(Contract.GAME_STARTS[0])}
+	elif r != null:
+		problems.append("game.round: skipped")
+	return {title = _text(v.get("title"), Contract.MAX_GAME_TITLE), team = team if not teams.is_empty() else "",
+		teams = teams, round = round}
 
 
 static func _text(v: Variant, most: int) -> String:

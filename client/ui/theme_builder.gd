@@ -346,6 +346,10 @@ func _labels() -> void:
 			_world_label(UiTokens.text_type(role, tone, true), world, UiTokens.TEXT_ROLES[role][0])
 	# Text on a ScrimChip: white, no outline (the scrim does the work).
 	_label(&"WorldChipLabel", _c(&"world_text"), UiTokens.TYPE_MUTED)
+	for tone: StringName in UiTokens.TONES:  # and the number it is about (ScrimChip.value)
+		_label(UiTokens.text_type(UiTokens.WORLD_VALUE, tone),
+			_c(&"world_text") if tone == &"neutral" else UiTokens.readable(_c(UiTokens.tone_key(tone, &"fill")), _c(&"overlay"), _c(&"world_text")),
+			UiTokens.TYPE_BODY, true)
 	# Chat lines (names in colour, bold): RichTextLabel, plain and over the world.
 	_rich(&"RichTextLabel", _c(&"text"))
 	_rich(&"OutlinedRichText", _c(&"world_text"))
@@ -457,6 +461,8 @@ func _panels() -> void:
 	# scheme, since the world behind them is.
 	var chip_pad := [UiTokens.SPACE_MD, UiTokens.SPACE_XS + 2, UiTokens.SPACE_LG - 2, UiTokens.SPACE_XS + 2]
 	_panel(&"ScrimChip", _flat(Color(_c(&"overlay"), 0.86), UiTokens.RADIUS_FULL, chip_pad))
+	_panel(&"ScrimChipMarked", _bordered(_flat(Color(_c(&"overlay"), 0.86), UiTokens.RADIUS_FULL, chip_pad),
+		_c(&"world_text"), UiTokens.FOCUS_RING))  # ScrimChip.marked: yours
 	_panel(&"ScrimBox", _flat(Color(_c(&"overlay"), 0.86), UiTokens.RADIUS_XL, chip_pad))  # WorldPanel.tall
 	_panel(&"TooltipBubble", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_FULL, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
 	var snack_pad := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]

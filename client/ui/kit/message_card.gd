@@ -124,14 +124,16 @@ func _ready() -> void:
 	if _leaving or not is_inside_tree():
 		return
 	_place()
-	_arrive()
+	var coming := _arrive()
+	if coming:  # what moved around it while it came in (_place waits for that)
+		coming.finished.connect(_place, CONNECT_DEFERRED)
 	_life.start(duration + Motion.STANDARD)
 	_life.paused = _waiting()
 
 
 ## Comes into view at its place (a placement may wait instead).
-func _arrive() -> void:
-	Motion.show(self, Motion.Kind.RISE)
+func _arrive() -> Tween:
+	return Motion.show(self, Motion.Kind.RISE)
 
 
 ## Its time stands still (a notice behind the front one).

@@ -174,8 +174,9 @@ returns it; nothing else decides where these go.
   starts (`UiStack.notice_top`: the phone's top row, so a notice can sit
   beside Back, the title and ⋯; under the toolbar band on larger screens)
   and what is in it (`UiStack.notice_blockers`: the bar's buttons, the
-  people chip, a game's stat chips, the reconnect banner). A notice takes
-  the widest clear span of a row, or the next row down, and lines up with
+  people chip, a game's score bar and stat chips, the reconnect banner). A
+  notice takes the widest clear span of a row, or the next row down where that
+  would wrap it to twice its height or more, and lines up with
   the HUD there (the start of the span; centred when the lane is empty).
   The newest shows in front and older ones wait behind it as card edges
   (their time stands still until they come forward); the same words from
@@ -194,7 +195,8 @@ returns it; nothing else decides where these go.
   Talk" for an NPC) on one dark rounded card, drawn over the world so walls
   never cut them. They fade out from 10 to 14 m from the camera, except for
   someone who spoke in the last 30 s, and `TagStack` lifts a tag that would
-  overlap a nearer one on screen.
+  overlap a nearer one on screen. In a game with teams the second line is the
+  person's team, with its mark in the team's colour and the words in white.
 - **Chat lines** over the world each sit on their own backing (the theme's
   `ChatLineBacking`, a bubble's dark card at 70%), as wide as their words,
   a little lighter at night.

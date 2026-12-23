@@ -1163,6 +1163,11 @@ func checkSets(doc *pyjson.Object, version int) error {
 				return errf("%s.touch is 0 to %g metres (needs %s version 10)", w, contract.MaxSetTouch, Source)
 			}
 		}
+		if t, ok := st.Get("spin"); ok {
+			if _, isB := t.(bool); !isB || version < 10 {
+				return errf("%s.spin is true or false (needs %s version 10)", w, Source)
+			}
+		}
 		name, err := logicName(get(st, "name"), w+".name")
 		if err != nil {
 			return err

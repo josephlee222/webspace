@@ -96,7 +96,7 @@ static func _needs_version(doc: Dictionary) -> bool:
 	for part: String in ["zones", "sets"]:
 		var list: Variant = doc.get(part)
 		if list is Array and (list as Array).any(func(e: Variant) -> bool:
-				return e is Dictionary and (e.has("round") or e.has("touch"))):
+				return e is Dictionary and (e.has("round") or e.has("touch") or e.has("spin"))):
 			return true
 	return false
 

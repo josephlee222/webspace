@@ -5,6 +5,8 @@ extends RefCounted
 ## carry the SVG itself and the app rasterises it at the pixel size it is drawn
 ## at, sharp at any UI size or screen density.
 ##
+## The team-* marks (TeamMark) are the app's own, filled shapes.
+##
 ## To add an icon: copy it from lucide-static (VERSIONS.md) into
 ## res://ui/icons with a .import file next to it (importer="keep"), and add
 ## its name to NAMES. test_kit_icons.gd fails if the folder and NAMES differ or
@@ -23,7 +25,8 @@ const NAMES: Array[StringName] = [
 	&"paintbrush", &"party-popper", &"pencil", &"pipette", &"play", &"plus", &"pointer", &"presentation", &"puzzle", &"redo-2",
 	&"replace", &"rotate-cw", &"route", &"save", &"search", &"search-x", &"send", &"server-crash", &"settings",
 	&"share-2", &"shield-alert", &"signpost", &"smile", &"soup", &"sparkles", &"sprout", &"square", &"square-dashed",
-	&"stamp", &"star", &"star-off", &"ticket", &"timer", &"train-front", &"trash-2", &"triangle-alert", &"trophy",
+	&"stamp", &"star", &"star-off", &"team-circle", &"team-diamond", &"team-square", &"team-triangle",
+	&"ticket", &"timer", &"train-front", &"trash-2", &"triangle-alert", &"trophy",
 	&"undo-2", &"upload", &"user", &"user-plus", &"user-x", &"users", &"volume-2", &"wifi-off", &"x", &"zap",
 ]
 
@@ -35,7 +38,7 @@ static func has(name: StringName) -> bool:
 ## `name` rasterised to `px` pixels square, shown at `logical` canvas units.
 ## A missing name logs an error and gives a visible placeholder.
 static func texture(name: StringName, px: int, logical: float, tint := Color.WHITE) -> Texture2D:
-	var img := _rasterise(name, px, tint)
+	var img := image(name, px, tint)
 	if img == null:
 		push_error("UiIcons: no icon named '%s'" % name)
 		img = Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
@@ -45,29 +48,14 @@ static func texture(name: StringName, px: int, logical: float, tint := Color.WHI
 	return tex
 
 
-## `name` with a `ring` coloured edge `ring_px` wide round its strokes, so it
-## reads over any background like an outlined Label3D (tags over avatars). An
-## Image `px` square, or null.
-static func outlined(name: StringName, px: int, tint: Color, ring: Color, ring_px: float) -> Image:
-	var back := _rasterise(name, px, ring, 2.0 + 2.0 * ring_px * 24.0 / px)
-	var front := _rasterise(name, px, tint)
-	if back == null or front == null:
-		return null
-	back.clear_mipmaps()
-	front.clear_mipmaps()
-	back.blend_rect(front, Rect2i(Vector2i.ZERO, front.get_size()), Vector2i.ZERO)
-	back.generate_mipmaps()
-	return back
-
-
-static func _rasterise(name: StringName, px: int, tint := Color.WHITE, stroke := 0.0) -> Image:
+## `name` in `tint` as an Image `px` square with mipmaps, for the 3D world (an
+## icon on a name tag); null for a missing one.
+static func image(name: StringName, px: int, tint := Color.WHITE) -> Image:
 	if not has(name):
 		return null
 	var svg := FileAccess.get_file_as_string("%s/%s.svg" % [DIR, name])
 	if svg.is_empty():
 		return null
-	if stroke > 0.0:
-		svg = svg.replace("stroke-width=\"2\"", "stroke-width=\"%.2f\"" % stroke)
 	# White strokes by default, so Button icon colours and modulate tint
 	# the icon.
 	svg = svg.replace("currentColor", "#" + tint.to_html(false))

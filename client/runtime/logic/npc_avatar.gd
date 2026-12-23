@@ -25,11 +25,6 @@ const LOOK_RATE := 4.0
 const LOOK_LIMIT_DEG := 60.0
 ## A creature's walk clip is played at this speed (m/s) for scale 1.
 const CREATURE_WALK_MPS := 1.4
-const CHIP_ICON_PX := 48
-## The chip icon's height against the chip text's font size.
-const CHIP_ICON_EM := 0.85
-
-static var _chips := {}  # tag colour -> the chip's robot
 
 ## The NPC's logic name (rules, interact target).
 var npc_name := ""
@@ -40,7 +35,6 @@ var look_at_players := false
 var speech: SpeechBubble
 ## A creature's AnimationPlayer (null for a person).
 var creature: AnimationPlayer
-var chip_icon: Sprite3D
 
 var _near := true
 var _yaw := 0.0
@@ -57,25 +51,10 @@ func setup_npc(name_: String, title: String, avatar_ref: String, prompt := "") -
 	npc_name = name_
 	setup(0, title, avatar_ref if avatar_ref.begins_with("builtin:") else "")
 	name = "Npc_" + name_
-	role = "npc"  # keeps the chip shown with the name tag (RemoteAvatar's LOD)
-	role_tag.text = tr("NPC") if prompt == "" else "%s · %s" % [tr("NPC"), prompt]
-	role_tag.modulate = Ui.color(&"accent").lightened(0.3)
-	role_tag.visible = true
-	if title == "":
-		role = ""  # an untitled creature: no name tag and no chip
-		role_tag.visible = false
-	chip_icon = Sprite3D.new()
-	chip_icon.name = "NpcChip"
-	chip_icon.texture = _chip_texture(role_tag)
-	var tall := role_tag.font_size * role_tag.pixel_size * CHIP_ICON_EM  # as tall as its letters
-	chip_icon.pixel_size = tall / CHIP_ICON_PX
-	chip_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	chip_icon.no_depth_test = role_tag.no_depth_test
-	chip_icon.render_priority = role_tag.render_priority
-	chip_icon.offset.x = -(_chip_width() * 0.5 + tall * 0.75) / chip_icon.pixel_size  # beside the text, facing you
-	role_tag.add_child(chip_icon)  # shown and hidden with it (far away)
-	tags.lead = tall * 1.25  # the card makes room for the chip
-	tags.refit()
+	if title != "":  # an untitled creature has no name tag and no chip
+		role_tag.modulate = Ui.color(&"accent").lightened(0.3)
+		tags.set_icon(&"bot", role_tag.modulate)
+		tags.set_lines(title, tr("NPC") if prompt == "" else "%s · %s" % [tr("NPC"), prompt])
 	speech = bubble  # the same bubble as a person's
 	_look_target = Marker3D.new()
 	_look_target.name = "LookAt"
@@ -263,18 +242,3 @@ func _clip(want: StringName) -> StringName:
 		if String(clip).to_lower().contains(w):
 			return clip
 	return &""
-
-
-## The robot beside "NPC", outlined like the tag's letters: one for every NPC.
-static func _chip_texture(tag: Label3D) -> Texture2D:
-	var key := tag.modulate.to_html()
-	if not _chips.has(key):
-		var ring := tag.outline_size * 0.5 * CHIP_ICON_PX / (tag.font_size * CHIP_ICON_EM)
-		var img := UiIcons.outlined(&"bot", CHIP_ICON_PX, tag.modulate, tag.outline_modulate, ring)
-		_chips[key] = ImageTexture.create_from_image(img) if img else PlaceholderTexture2D.new()
-	return _chips[key]
-
-
-func _chip_width() -> float:
-	var f: Font = role_tag.font if role_tag.font else ThemeDB.fallback_font
-	return f.get_string_size(role_tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, role_tag.font_size).x * role_tag.pixel_size

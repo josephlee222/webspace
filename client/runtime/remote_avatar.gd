@@ -61,9 +61,12 @@ var display_name := ""
 var visual: Node3D
 var animator: AvatarAnimator
 var name_tag: Label3D
-## The role under the name ("Moderator", "Owner"); hidden without one.
+## Under the name: their team in a game and their role on this server ("Blue",
+## "Moderator", "Blue · Owner"); hidden without either.
 var role_tag: Label3D
 var role := ""
+## {team, name, colour} (PeopleTeams.of), {} without one.
+var team := {}
 var bubble: SpeechBubble
 var lod: Lod = Lod.FULL
 ## The worn model (under visual).
@@ -115,12 +118,32 @@ func set_display_name(n: String) -> void:
 ## or "". Owners' tags are gold (warn), moderators' the accent.
 func set_role(r: String) -> void:
 	role = r
+	_show_line()
+
+
+## Their team in the space's game: {team, name, colour} (PeopleTeams.of), {}
+## for none. Its mark goes before the line, in the team's colour; the words
+## stay white, readable however small the tag gets.
+func set_team(t: Dictionary) -> void:
+	if t != team:
+		team = t
+		_show_line()
+
+
+func _show_line() -> void:
 	if role_tag == null:
 		return
-	role_tag.text = {"owner": tr("Owner"), "moderator": tr("Moderator")}.get(r, "")
-	role_tag.modulate = Ui.color(&"warn" if r == "owner" else &"accent").lightened(0.3)  # on the dark card
-	role_tag.modulate.a = tags.alpha
-	role_tag.visible = r != "" and lod != Lod.FAR
+	var words := PackedStringArray()
+	var tint := Ui.color(&"warn" if role == "owner" else &"accent").lightened(0.3)  # on the dark card
+	if not team.is_empty():
+		words.append(team.name)
+		tint = Ui.color(&"world_text")
+	if role != "":
+		words.append({"owner": tr("Owner"), "moderator": tr("Moderator")}.get(role, ""))
+	role_tag.text = " · ".join(words)
+	role_tag.modulate = Color(tint, tags.alpha)
+	role_tag.visible = role_tag.text != "" and lod != Lod.FAR
+	tags.set_icon(&"" if team.is_empty() else TeamMark.icon(team.team), TeamMark.over_world(team.get("colour", tint)))
 	tags.refit()
 
 
@@ -145,6 +168,7 @@ func setup(id: int, user_name: String, avatar_url: String, key := "") -> void:
 	name_tag = tags.name_label
 	role_tag = tags.line_label
 	tags.set_lines(user_name, "")
+	_show_line()
 	bubble = SpeechBubble.new()
 	bubble.position.y = TAG_HEIGHT + 0.16  # its bottom edge, just over the name (_fit_to_camera moves it)
 	add_child(bubble)
@@ -345,7 +369,7 @@ func _apply_lod() -> void:
 		visual.visible = level != Lod.FAR and near_alpha > 0.0
 	if tags:
 		name_tag.visible = level != Lod.FAR
-		role_tag.visible = role != "" and level != Lod.FAR
+		role_tag.visible = role_tag.text != "" and level != Lod.FAR
 		tags.set_alpha(0.0 if level == Lod.FAR else near_alpha * far_alpha)
 	if level == Lod.FAR and impostor == null:
 		impostor = _make_impostor()

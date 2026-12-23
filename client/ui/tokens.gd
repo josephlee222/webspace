@@ -140,6 +140,7 @@ const _WORLD := {
 const TYPE_BODY := 16
 const TYPE_HEADING := 15  # bold
 const TYPE_TITLE := 22  # bold
+const TYPE_DISPLAY := 48  # bold: one number to read at a glance (a countdown)
 const TYPE_SUBTITLE := 18  # bold: a title where space is short (a pane heading on a phone)
 const TYPE_MUTED := 13
 const TYPE_CAPTION := 12
@@ -148,6 +149,7 @@ const TYPE_MONO := 13
 ## Text.make(text, role, tone) picks one; a tone other than neutral colours it
 ## (the tone's text part).
 const TEXT_ROLES := {
+	&"display": [TYPE_DISPLAY, &"text", true],
 	&"title": [TYPE_TITLE, &"text", true],
 	&"subtitle": [TYPE_SUBTITLE, &"text", true],
 	&"heading": [TYPE_HEADING, &"text2", true],
@@ -156,6 +158,8 @@ const TEXT_ROLES := {
 	&"caption": [TYPE_CAPTION, &"muted", false],
 	&"mono": [TYPE_MONO, &"text2", false],
 }
+## The role of a ScrimChip's number (text_type), which only that uses.
+const WORLD_VALUE := &"worldValue"
 ## Roles that can be drawn over the 3D world with an outline.
 const OUTLINED_ROLES: Array[StringName] = [&"body", &"small", &"caption"]
 ## Bold weight for Varela Round, which has a single weight.
@@ -324,8 +328,8 @@ static func add_tones(pal: Dictionary) -> Dictionary:
 		var soft := surface.lerp(fill, TONE_SOFT)
 		soft.a = 1.0
 		var on_fill: Color = pal[&"on_accent"] if tone == &"accent" else _ink_on(fill)
-		var on_soft: Color = pal[&"text2"] if tone == &"neutral" else _readable(fill, soft, pal[&"text"])
-		var text: Color = pal[&"text"] if tone == &"neutral" else _readable(
+		var on_soft: Color = pal[&"text2"] if tone == &"neutral" else readable(fill, soft, pal[&"text"])
+		var text: Color = pal[&"text"] if tone == &"neutral" else readable(
 			pal[&"link"] if tone == &"accent" else fill, page, pal[&"text"])
 		pal[tone_key(tone, &"fill")] = fill
 		pal[tone_key(tone, &"on_fill")] = on_fill
@@ -347,7 +351,7 @@ static func _ink_on(bg: Color) -> Color:
 
 ## `c`, moved towards `toward` (the scheme's text colour) in small steps
 ## until it reaches MIN_TEXT_CONTRAST on `bg`.
-static func _readable(c: Color, bg: Color, toward: Color) -> Color:
+static func readable(c: Color, bg: Color, toward: Color) -> Color:
 	var out := c
 	var t := 0.0
 	while contrast(out, bg) < MIN_TEXT_CONTRAST and t < 1.0:

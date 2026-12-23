@@ -49,6 +49,40 @@
       },
       "min_app": "0.3.0"
     },
+    "colliders": [
+      {
+        "name": "dash_start_col",
+        "box": {
+          "center": [
+            0.0,
+            0.0,
+            10.0
+          ],
+          "size": [
+            3,
+            0.25,
+            1
+          ]
+        },
+        "yaw": 0.0
+      },
+      {
+        "name": "dash_finish_col",
+        "box": {
+          "center": [
+            0,
+            0,
+            -10
+          ],
+          "size": [
+            3,
+            0.25,
+            1
+          ]
+        },
+        "yaw": 0.0
+      }
+    ],
     "props": [
       {
         "name": "dash_start",
@@ -68,7 +102,7 @@
           ],
           "hi": [
             1.5,
-            0.25,
+            0.125,
             0.5
           ]
         }
@@ -91,7 +125,7 @@
           ],
           "hi": [
             1.5,
-            0.25,
+            0.125,
             0.5
           ]
         }
@@ -420,18 +454,18 @@
       }
     },
     "pieces/dash/dash_finish.vox": {
-      "sha256": "1aec29822a6b412273bcacc3b72dfb5176cf3d1a372cfc78a30cc087756226a4",
-      "bytes": 2115,
+      "sha256": "83e3a897b63512754bbd0c4e43985f2c7d2c36ced8bf1fa9a0b36123030bafce",
+      "bytes": 2019,
       "cubes": {
-        "#f0f0f0": 192,
+        "#f0f0f0": 168,
         "#202020": 24
       }
     },
     "pieces/dash/dash_start.vox": {
-      "sha256": "36798a6efe2b84924ae0e59b32bec7f9340484e07294576c161f7a44b3d74b18",
-      "bytes": 2211,
+      "sha256": "aff3548b10d2866cc8dd187b08b14a5a99e1c440665a3b87947552936fc07c9c",
+      "bytes": 2019,
       "cubes": {
-        "#3cc864": 192,
+        "#3cc864": 144,
         "#ffffff": 48
       }
     },

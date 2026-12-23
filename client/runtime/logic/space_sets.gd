@@ -10,6 +10,8 @@ extends Node
 ##   set of 256 plots costs a few draw calls, not 256 nodes.
 ## - Labels: only the LABELS nearest the camera show (Label3D), picked
 ##   again every LABEL_EVERY seconds.
+## - A set with `spin` holds things to pick up: SetSpin turns and bobs them,
+##   grows them in when they come back and shrinks them away when taken.
 ## - Interact targets are "set#index" (key()); SpaceLogic sends the set's
 ##   name and the index.
 ##
@@ -39,12 +41,15 @@ var resolve: Callable = func(url: String) -> String: return url
 var origins: Array = []
 ## set -> Array of [model, label]: what each item shows now.
 var items := {}
+## Turns, bobs, grows and shrinks the items of sets with `spin`.
+var spin := SetSpin.new()
 
 ## url -> {parts: [[Mesh, Transform3D, Material]], box: AABB}, or null (it failed).
 var _models := {}
 var _loading := {}
 ## set -> {model -> [MultiMeshInstance3D...]} (one per mesh part)
 var _drawn := {}
+var _order := {}  # set -> {model -> [item...]}: which item each instance is
 var _dirty := {}
 var _labels: Array[Label3D] = []
 var _label_wait := 0.0
@@ -92,6 +97,8 @@ func reset() -> void:
 			list.append([e.initial, e.labels[i] if i < e.labels.size() else ""])
 		items[s] = list
 		_dirty[s] = true
+		if e.spin:
+			spin.start(s, list)
 
 
 ## The room's word on set `s` (a "logic" event's sets entry): {full, items: {index: {model, label}}}.
@@ -108,6 +115,11 @@ func apply(s: String, st: Dictionary) -> void:
 			var it: Dictionary = got[i]
 			var model := String(it.get("model", ""))
 			list[i] = [model if def.sets[s].models.has(model) else "", String(it.get("label", ""))]
+	if def.sets[s].spin:
+		if st.get("full", false):
+			spin.start(s, list)
+		else:
+			spin.changed(s, list)
 	_dirty[s] = true
 	_label_wait = 0.0
 
@@ -181,9 +193,12 @@ func box_of(target: String) -> AABB:
 func _process(delta: float) -> void:
 	if def == null or not _rooted():
 		return
+	for s: String in spin.step(delta):
+		_dirty[s] = true  # something taken has shrunk away
 	for s: String in _dirty.keys():
 		_draw(s)
 	_dirty.clear()
+	_turn()
 	_label_wait -= delta
 	if _label_wait <= 0.0:
 		_label_wait = LABEL_EVERY
@@ -202,10 +217,12 @@ func _draw(s: String) -> void:
 	var by_model := {}
 	var list: Array = items[s]
 	for i in list.size():
-		if list[i][0] != "":
-			if not by_model.has(list[i][0]):
-				by_model[list[i][0]] = []
-			by_model[list[i][0]].append(i)
+		var shown: String = spin.model_of(s, i) if e.spin else list[i][0]
+		if shown != "":
+			if not by_model.has(shown):
+				by_model[shown] = []
+			by_model[shown].append(i)
+	_order[s] = by_model
 	var drawn: Dictionary = _drawn.get(s, {})
 	_drawn[s] = drawn
 	for m: String in e.models:
@@ -219,8 +236,38 @@ func _draw(s: String) -> void:
 		for p in parts.size():
 			var mm := (drawn[m][p] as MultiMeshInstance3D).multimesh
 			for n in at.size():
-				mm.set_instance_transform(n, _place(s, at[n]) * (parts[p][1] as Transform3D))
+				var place := _place(s, at[n])
+				if e.spin:
+					place = spin.place(s, at[n], place)
+				mm.set_instance_transform(n, place * (parts[p][1] as Transform3D))
 			mm.visible_instance_count = at.size()
+
+
+## Moves the spinning items near the camera to where they are this frame. The
+## others keep still: nobody sees a coin turn from across the space.
+func _turn() -> void:
+	var cam := get_viewport().get_camera_3d() if not spin.is_empty() and is_inside_tree() else null
+	if cam == null:
+		return
+	var eye := root.global_transform.affine_inverse() * cam.global_position
+	var left := SetSpin.MOST
+	for s: String in _order:
+		if not def.sets[s].spin:
+			continue
+		var points: PackedVector3Array = def.sets[s].points
+		for m: String in _order[s]:
+			var model: Variant = _model_of(s, m)
+			if model == null or not _drawn[s].has(m):
+				continue
+			var at: Array = _order[s][m]
+			for n in at.size():
+				if left <= 0 or points[at[n]].distance_squared_to(eye) > SetSpin.NEAR_M * SetSpin.NEAR_M:
+					continue
+				left -= 1
+				var place := spin.place(s, at[n], _place(s, at[n]))
+				for p in model.parts.size():
+					(_drawn[s][m][p] as MultiMeshInstance3D).multimesh.set_instance_transform(n,
+						place * (model.parts[p][1] as Transform3D))
 
 
 func _instances(s: String, m: String, model: Dictionary, count: int) -> Array:
@@ -236,9 +283,25 @@ func _instances(s: String, m: String, model: Dictionary, count: int) -> Array:
 		mmi.multimesh = mm
 		if part[2]:
 			mmi.material_override = part[2]
+		if def.sets[s].spin:  # else Godot measures it again at every turn
+			mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # they move every drawn frame
+			mmi.custom_aabb = _reach(s, part[0].get_aabb(), part[1])
 		root.add_child(mmi)
 		out.append(mmi)
 	return out
+
+
+## A box all of set `s`'s items stay in however they turn and bob: one part's
+## box `part` at `at` in the model, round every point.
+func _reach(s: String, part: AABB, at: Transform3D) -> AABB:
+	var far := 0.0
+	for i in 8:
+		far = maxf(far, (at * part.get_endpoint(i)).length())
+	var points: PackedVector3Array = def.sets[s].points
+	var box := AABB(points[0], Vector3.ZERO)
+	for p in points:
+		box = box.expand(p)
+	return box.grow(far + SetSpin.LIFT_M + SetSpin.GONE_M)
 
 
 ## The loaded model `m` of set `s`, or null while it loads (or if it failed).
@@ -346,7 +409,9 @@ func _free_drawn() -> void:
 				if is_instance_valid(mmi):
 					mmi.queue_free()
 	_drawn.clear()
+	_order.clear()
 	_dirty.clear()
+	spin.clear()
 	for l in _labels:
 		if is_instance_valid(l):
 			l.queue_free()

@@ -54,6 +54,19 @@ Someone who joins during a round plays at once, except in a `last` game, where t
 
 Teams start at their `team_start` pieces, or those for `any` team; without one, at the space's spawn point.
 
+## What players see
+
+The app draws the game itself ([ui-screens.md](ui-screens.md#games)), so every game reads the same way and a space needs no HUD of its own for it:
+
+- **A score bar** at the top: each team's mark, name and score with yours outlined, the clock between them, and in a game without teams your points and place. Lives show with a heart, counters beside the space's other numbers.
+- **A line under it** says who the room waits for, when the round starts, and for the first seconds which team you are on and how to win.
+- **The countdown** counts the last three seconds in large numbers.
+- **The result**: who won, what you scored and the places, with confetti for the winners. Nobody has to close it.
+- **Teams**: a ring on the ground under each player, and a line under their name.
+- **Pick-ups** turn and bob. Up close they shrink away when taken and grow back.
+
+Each team has a shape as well as a colour: a circle, a square, a triangle and a diamond, in the order of `teams`. The bar, the rings, the name tags and the result all use it, so nobody has to tell colours apart to play. Pick colours that differ in brightness too, and give the teams names people can say.
+
 ## Rules
 
 A rule is one **When** line, up to three **If** lines that must all hold, and up to six **Then** lines that happen in order.

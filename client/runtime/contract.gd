@@ -385,7 +385,9 @@ const SOURCE_NPC_FIELDS := [
 	"title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible",
 ]
 ## a sets[] entry's, besides its name and models
-const SOURCE_SET_FIELDS := ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch"]
+const SOURCE_SET_FIELDS := [
+	"positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin",
+]
 ## a canvases[] entry's, besides its name and place
 const SOURCE_CANVAS_FIELDS := ["size", "voxel", "palette", "initial", "builders", "prompt", "range"]
 ## what a district's own source may hold: world, never logic

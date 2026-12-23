@@ -76,6 +76,16 @@ const STATES := {
 	"space-npc-dialogue": [&"space_npc_dialogue", PHONE_SPACE, true],
 	"space-free-area": [&"space_free_area", PHONE_SPACE, true],
 	"space-game-kit": [&"space_game_kit", PHONE_SPACE, true],
+	"space-round": [&"space_round", PHONE_SPACE, true],
+	"space-round-waiting": [&"space_round_waiting", PHONE_SPACE, false],
+	"space-round-countdown": [&"space_round_countdown", PHONE_SPACE, false],
+	"space-round-teams": [&"space_round_teams", PHONE_SPACE, true],
+	"space-round-teams-upright": [&"space_round_teams", PHONE, false],
+	"space-round-solo": [&"space_round_solo", PHONE_SPACE, false],
+	"space-round-won": [&"space_round_won", PHONE_SPACE, true],
+	"space-round-lost": [&"space_round_lost", PHONE_SPACE, false],
+	"space-round-lost-upright": [&"space_round_lost", PHONE, false],
+	"space-round-watching": [&"space_round_watching", PHONE_SPACE, false],
 	"space-farm-plot": [&"space_farm_plot", PHONE_SPACE, true],
 	"space-farm-field": [&"space_farm_field", PHONE_SPACE, true],
 	"space-farm-mabel": [&"space_farm_mabel", PHONE_SPACE, true],
@@ -142,7 +152,7 @@ const MOTION_STEP := 0.04
 const DEFAULTS := ["start-places", "history", "settings-display", "error-not-found", "space-hud"]
 ## States also shot in the light scheme: controls on dark scrims over the
 ## world, the editor's panels, and a game's pane sheets.
-const LIGHT := ["editor", "editor-select", "editor-piece", "editor-game-rules", "space-build", "space-quiz-answer", "space-farm-mabel",
+const LIGHT := ["editor", "editor-select", "editor-piece", "editor-game-rules", "space-build", "space-round", "space-quiz-answer", "space-farm-mabel",
 	"space-person-card"]
 
 ## The largest UI size (phones are audited at it, and resized to it while a
@@ -297,6 +307,9 @@ func build(state: String) -> Node:
 	var visits := VisitFixtures.new(self)
 	if visits.has_method(builder):
 		return await visits.call(builder)
+	var rounds := RoundFixtures.new(self)
+	if rounds.has_method(builder):
+		return await rounds.call(builder)
 	var builds := BuildFixtures.new(self)
 	var main: Node = await builds.call(builder)
 	return main

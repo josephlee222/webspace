@@ -103,9 +103,12 @@ func test_an_npc_line_and_its_chip_centre_together() -> void:
 	add_child_autofree(tag)
 	tag.set_lines("Ada", "NPC · Talk")
 	var plain := tag.card_rect().size.x
-	tag.lead = 0.1
-	assert_almost_eq(tag.line_label.position.x, 0.05, 0.0001, "the text moves right by half the chip's room")
-	assert_almost_eq(tag.card_rect().size.x, plain + 0.1, 0.0001, "the card makes room for the chip once")
+	tag.set_icon(&"bot", Color.WHITE)
+	var room := tag._icon_m() * (1.0 + NameTag.ICON_GAP)
+	assert_almost_eq(tag.line_label.position.x, room * 0.5, 0.0001, "the text moves right by half the icon's room")
+	assert_almost_eq(tag.card_rect().size.x, plain + room, 0.0001, "the card makes room for the icon once")
+	tag.set_icon(&"")
+	assert_almost_eq(tag.card_rect().size.x, plain, 0.0001, "and takes it back")
 
 
 func test_a_bubble_goes_over_the_tag() -> void:

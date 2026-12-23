@@ -263,7 +263,7 @@ func _place() -> void:
 		CreatorLayout.put(game_pill, Vector2(world.position.x + (world.size.x - need.x) * 0.5, above - need.y))
 	var pill := box_pill.get_combined_minimum_size()
 	CreatorLayout.put(box_pill, Vector2(world.position.x + (world.size.x - pill.x) * 0.5, above - pill.y))
-	var h := CreatorLayout.wrap(hint, world.size.x - 2.0 * m)
+	var h := Text.wrap_to(hint, world.size.x - 2.0 * m)
 	CreatorLayout.put(hint, Vector2(world.position.x + (world.size.x - h.x) * 0.5, above - h.y))
 
 

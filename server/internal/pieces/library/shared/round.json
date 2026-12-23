@@ -12,7 +12,8 @@
           "target": {"$if": "target", "then": "${target}"},
           "lives": {"$if": "lives", "then": "${lives}"},
           "seconds": "${seconds}",
-          "players": "${players}"
+          "players": "${players}",
+          "start": {"$if": "start", "is": "button", "then": "button"}
         }
       }
     },

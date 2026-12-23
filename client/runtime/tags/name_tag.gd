@@ -4,8 +4,8 @@ extends Node3D
 ## "Moderator", "NPC · Talk") and a dark rounded card behind both, drawn over
 ## the world so walls and stall lamps never cut it. RemoteAvatar sizes it
 ## (WorldText) and sets how much shows; TagStack lifts tags that would overlap
-## on screen, nearest first, so a crowd's names stay apart. `lead` keeps room
-## left of the second line for an icon (the NPC chip).
+## on screen, nearest first, so a crowd's names stay apart. set_icon() puts an
+## icon before the second line (an NPC's robot, a team's mark).
 
 ## Text sizes (Label3D pixels) and metres per pixel.
 const NAME_PX := 48
@@ -17,23 +17,24 @@ const LINE_GAP := -0.01
 ## Card padding around the text, metres.
 const PAD := Vector2(0.08, 0.03)
 const CARD := Color(0.06, 0.07, 0.09, 0.7)
+## An icon's texture size, its height against the line's font size, and the gap
+## after it against its own height.
+const ICON_PX := 48
+const ICON_EM := 0.85
+const ICON_GAP := 0.25
 ## How fast a lifted tag moves to its new height (1/s).
 const LIFT_RATE := 12.0
 
 static var _font: Font
 static var _shader: Shader
+static var _icons := {}  # icon and colour -> Texture2D, shared by every tag
 
 var name_label: Label3D
 var line_label: Label3D
 var card: MeshInstance3D
-## Room left of the second line (metres): its icon. The line and its icon
+## The icon before the second line (null without one). The line and its icon
 ## centre together under the name.
-var lead := 0.0:
-	set(v):
-		lead = v
-		if line_label:
-			line_label.position.x = lead * 0.5
-			refit()
+var icon: Sprite3D
 ## Its resting height over the avatar's feet (metres).
 var base_y := 2.05
 ## Metres TagStack lifts it by, and where it is on the way there.
@@ -85,6 +86,41 @@ func set_lines(name_text: String, line_text: String) -> void:
 	refit()
 
 
+## Puts icon `icon_name` in `colour` before the second line; &"" takes it away.
+func set_icon(icon_name: StringName, colour := Color.WHITE) -> void:
+	if icon_name == &"":
+		if icon:
+			icon.queue_free()
+			line_label.remove_child(icon)
+			icon = null
+			refit()
+		return
+	if icon == null:
+		icon = Sprite3D.new()
+		icon.name = "Icon"
+		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon.no_depth_test = line_label.no_depth_test
+		icon.render_priority = line_label.render_priority
+		icon.pixel_size = _icon_m() / ICON_PX
+		icon.modulate.a = alpha
+		line_label.add_child(icon)  # shown and hidden with the line
+	icon.texture = _icon_texture(icon_name, colour)
+	refit()
+
+
+## An icon's side, metres.
+func _icon_m() -> float:
+	return line_label.font_size * PIXEL * ICON_EM
+
+
+static func _icon_texture(icon_name: StringName, colour: Color) -> Texture2D:
+	var key := "%s#%s" % [icon_name, colour.to_html()]
+	if not _icons.has(key):
+		var img := UiIcons.image(icon_name, ICON_PX, colour)
+		_icons[key] = ImageTexture.create_from_image(img) if img else PlaceholderTexture2D.new()
+	return _icons[key]
+
+
 ## Fits the card to the lines that show: the text boxes as Label3D lays
 ## them out (a line is the font's height, centred on its label), so the
 ## words sit in the middle of the card, not on its edges. The bottom line
@@ -94,6 +130,10 @@ func refit() -> void:
 	var two := line_label.visible and line_label.text != ""
 	name_label.position.y = line_drop() if two else 0.0
 	line_label.position.y = 0.0
+	var lead := _icon_m() * (1.0 + ICON_GAP) if icon else 0.0
+	line_label.position.x = lead * 0.5
+	if icon:  # beside the text, facing the camera
+		icon.offset.x = -(_width(line_label) * 0.5 + _icon_m() * (0.5 + ICON_GAP)) / icon.pixel_size
 	var w := _width(name_label)
 	var top := name_label.position.y + line_m(NAME_PX) * 0.5
 	var bottom := -line_m(NAME_PX) * 0.5
@@ -142,9 +182,8 @@ func set_alpha(a: float) -> void:
 	_material.set_shader_parameter(&"fade", a)
 	for l: Label3D in [name_label, line_label]:
 		l.modulate.a = a
-		for icon in l.get_children():  # an icon beside a line (the NPC chip)
-			if icon is SpriteBase3D:
-				(icon as SpriteBase3D).modulate.a = a
+	if icon:
+		icon.modulate.a = a
 
 
 func _process(delta: float) -> void:

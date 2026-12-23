@@ -78,14 +78,15 @@ func model_cells(spec: Variant) -> Dictionary:
 	for c: Variant in spec.get("colours", []):
 		colours.append(Color.html(String(c)) if Color.html_is_valid(String(c)) else Color.MAGENTA)
 	var cells := {}
+	# Rings first, as wsd does: a disc is the ground boxes are painted on.
+	for r: Variant in spec.get("rings", []):
+		if r is Dictionary:
+			_ring(cells, r)
 	for b: Variant in spec.get("boxes", []):
 		if b is Array and (b as Array).size() == 3 and b[0] is Array and b[1] is Array:
 			_fill(cells, _cell(b[0]), _cell(b[1]), int(b[2]))
 	if spec.get("tiles") is Dictionary:
 		_tiles(cells, spec.tiles)
-	for r: Variant in spec.get("rings", []):
-		if r is Dictionary:
-			_ring(cells, r)
 	var lt: Variant = spec.get("letters")
 	if lt is Dictionary:
 		_letters(cells, lt)

@@ -38,7 +38,7 @@
         "title": "",
         "position": [
           -8.0,
-          0.0,
+          0.125,
           0.0
         ],
         "yaw": 270.0
@@ -48,7 +48,7 @@
         "title": "",
         "position": [
           8.0,
-          0.0,
+          0.125,
           0.0
         ],
         "yaw": 90.0
@@ -122,7 +122,7 @@
         "voxel": 0.125,
         "bounds": {
           "lo": [
-            -1.25,
+            -2.25,
             0.0,
             -1.25
           ],
@@ -145,7 +145,7 @@
         "voxel": 0.125,
         "bounds": {
           "lo": [
-            -1.25,
+            -2.25,
             0.0,
             -1.25
           ],
@@ -173,6 +173,32 @@
           ]
         },
         "round": true
+      }
+    ],
+    "colliders": [
+      {
+        "name": "red1_col",
+        "cylinder": {
+          "base": [
+            -8.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.25,
+          "height": 0.125
+        }
+      },
+      {
+        "name": "blue1_col",
+        "cylinder": {
+          "base": [
+            8.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.25,
+          "height": 0.125
+        }
       }
     ]
   },
@@ -780,11 +806,11 @@
   },
   "models": {
     "pieces/blue1/blue1_pad.vox": {
-      "sha256": "87959ed21ab437a54c857f2ee90ce7b770094a6a2e3b065815707ee01b09c62c",
-      "bytes": 3363,
+      "sha256": "631564d38122b361b17cf175768d9aa556444cb1f99f90a949231cf1561033ff",
+      "bytes": 2716,
       "cubes": {
-        "#3e7bfa": 302,
-        "#2a2e36": 208,
+        "#3e7bfa": 194,
+        "#2a2e36": 154,
         "#c9ced8": 18
       }
     },
@@ -796,11 +822,11 @@
       }
     },
     "pieces/red1/red1_pad.vox": {
-      "sha256": "01459ceb5de12674ab3585bd78776ded31eaa8ea21ade13220f0e4995e86ab4e",
-      "bytes": 3363,
+      "sha256": "35de0c8a405a4f75e62e58bf6bcef3dcf2173b6e5772749adf8456fd01b22cdc",
+      "bytes": 2716,
       "cubes": {
-        "#e5484d": 302,
-        "#2a2e36": 208,
+        "#e5484d": 194,
+        "#2a2e36": 154,
         "#c9ced8": 18
       }
     }

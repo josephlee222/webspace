@@ -450,6 +450,10 @@
             "minimum": 0,
             "maximum": 4,
             "description": "How close (metres, along the ground) a visitor comes to an item that shows a model before the room fires touch with event.index (0.5.0); 0: never"
+          },
+          "spin": {
+            "type": "boolean",
+            "description": "Its items turn and bob, as things to pick up (0.5.0); only how apps draw them"
           }
         }
       }
@@ -684,6 +688,13 @@
               "type": "integer",
               "minimum": 1,
               "description": "Players a round needs"
+            },
+            "start": {
+              "enum": [
+                "auto",
+                "button"
+              ],
+              "description": "Whether rounds start by themselves (the default) or when someone presses a button"
             }
           }
         }

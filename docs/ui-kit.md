@@ -43,8 +43,8 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
   `IconImage`, `Banner`, `Dialog.add_action`, `TextField.leading_tone`, a
   pane block's `style` and `Text` all take a tone; `test_kit_tokens.gd`
   checks the contrast of every part in every scheme.
-- **Text roles** (0.4.0): `Text.make(text, role, tone)`, with roles `title`
-  (22, bold), `subtitle` (18, bold: a title where space is short),
+- **Text roles** (0.4.0): `Text.make(text, role, tone)`, with roles
+  `display` (48, bold: one number to read at a glance), `title` (22, bold), `subtitle` (18, bold: a title where space is short),
   `heading` (15, bold), `body` (16), `small` (13, muted: secondary lines),
   `caption` (12, muted) and `mono`; `Text.wrapped()` and `Text.line()` take
   the same, `Text.outlined()` draws body, small or caption over the world,
@@ -127,7 +127,8 @@ By family
 | `Popover` | Any content anchored to its button: `Popover.show_at(button, content, width_dp)`; an action sheet on phones, like `Menu` |
 | `KeyCap` | Keys as keycaps: `KeyCap.parse("Ctrl+T")`, `make(["Esc"])`, `for_action(&"jump")` (live binding through `InputRemap`, gamepad buttons after gamepad input) |
 | `KeyList` | What each key does, as rows (0.4.0): `KeyList.make(title)`, then `add_action(label, action)` (live binding), `add_keys(label, names)`, `add_shortcut(label, "Ctrl+T")`, `add_range(label, "1", "0")`, `add_text(label, how)` for the mouse. Build keys and Keyboard shortcuts |
-| `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`) |
+| `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`). `value` is a number in the larger world numerals, in a `tone`; `marked` outlines the one that is yours |
+| `TeamMark` | A game's teams by shape as well as colour: `icon(team)` (circle, square, triangle, diamond), `over_world(colour)` (the team's colour, light enough for the dark chips over the world), `outline(team, inside)` (the shape for the ring on the ground) |
 | `WorldPanel` | The same dark pill for controls over the 3D world: `WorldPanel.around(content)`, or extend it (`PaletteBar`, `CreatorToolBar`). `tall` rounds its corners for more than one row. Everything inside takes the dark theme in every scheme, so its icons and text always read; a control that draws itself reads its colours with `get_theme_color(name, &"Palette")`, not `Ui.color`, to follow it |
 | `DataTable` | Drawn rows in columns, no node per cell (cheap to refresh several times a second): columns `{title, width_dp or expand, mono, data}`, `set_rows(rows)` keeps the last `MAX_ROWS`, `highlight(i)`, `empty_text`; long cells end in "…" |
 | `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
@@ -146,7 +147,7 @@ By family
 | `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press; `set_picture(texture, path, loader, fallback, dp)` leads with a picture loaded off the main thread |
 | `SuggestList` | Suggestions under a text field: `attach(edit, source)` with `source(text, limit)` returning `{text, detail, icon, value}` rows (optional `thumb` texture; `exclude` leaves one value out); Up/Down pick, Enter or a tap emits `chosen(value)` |
 | `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look; `read_only` shows selectable text with no clear button; `clear_while_editing` hides the × at rest (address bars); `set_leading_action(tip, fn)` turns the leading icon into a button (the site button), coloured by `leading_tone`. One submit path (0.4.0): Enter and a tap on the action both emit `submitted` and then run the action's callback, once, and do nothing while the action is disabled; wire the callback or `submitted`, not both (an error says so). `placeholder_short` is shown when `placeholder` doesn't fit (big UI size, narrow window) |
-| `Text` | Labels by role and tone: `Text.make(text, &"caption", &"good")`, `line()` (one line with "…"), `wrapped()`, `outlined()` (over the world), `style(label, role, tone)`, `fit(label, room)` (as wide as its text or the room, whichever is less); short forms `title()`, `heading()`, `body()`, `muted()` (small), `caption()`, `danger()` (small in danger), `mono()` |
+| `Text` | Labels by role and tone: `Text.make(text, &"caption", &"good")`, `line()` (one line with "…"), `wrapped()`, `outlined()` (over the world), `style(label, role, tone)`, `fit(label, room)` (as wide as its text or the room, whichever is less), `wrap_to(label, room)` (on one line where it fits, else wrapped at the room); short forms `title()`, `heading()`, `body()`, `muted()` (small), `caption()`, `danger()` (small in danger), `mono()` |
 | `KitSwitch` | The on/off switch (in a `ToggleRow`) |
 | `ProgressRing`, `Spinner` | Determinate ring (`value` 0..1) or indeterminate spin; only processes while spinning and visible; slower with Reduce motion. `text` draws a short value in the middle (a countdown's seconds) |
 | `MarkdownText` | `MarkdownText.make(md)`, `set_markdown(md)`: bold, italic, code, lists and line breaks from a space's text. The only way a space's text reaches a `RichTextLabel`: every `[` is escaped, so no BBCode gets through. `escape_markdown(value)` makes a value show as written inside Markdown |

@@ -81,6 +81,9 @@ func test_only_listed_icons_are_bundled() -> void:
 	for path in _scripts("res://"):
 		for m in re.search_all(FileAccess.get_file_as_string(path)):
 			used[StringName(m.get_string(1))] = path
+	# The teams' marks are a list of their own.
+	for name in TeamMark.ICONS:
+		used[name] = "team_mark.gd"
 	# And the ones the piece library asks for.
 	var named := RegEx.create_from_string("\"icon\": \"([a-z0-9-]+)\"")
 	for f in DirAccess.get_files_at(CreatorLibrary.DIR):
@@ -94,7 +97,7 @@ func test_only_listed_icons_are_bundled() -> void:
 
 
 func test_tinted_icons_and_the_tab_close_icon() -> void:
-	var img := UiIcons._rasterise(&"x", 24, Color.RED)
+	var img := UiIcons.image(&"x", 24, Color.RED)
 	var found := false
 	for y in img.get_height():
 		for x in img.get_width():

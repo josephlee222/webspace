@@ -95,6 +95,7 @@ func attach() -> void:
 	start.history_requested.connect(func() -> void: Router.open(&"history"))
 	start.spaces_requested.connect(func(origin: String) -> void: Router.open(&"spaces", {origin = origin}))
 	start.project_requested.connect(func(id: String) -> void: app.creator.open_project(id))
+	start.new_space_requested.connect(func() -> void: Router.open(&"new_space"))
 	(Router.model(&"spaces") as SpacesModel).open_requested.connect(open_address)
 	(Router.model(&"site") as SiteModel).spaces_requested.connect(func(origin: String, here: String) -> void:
 		Router.open(&"spaces", {origin = origin, here = here}))

@@ -45,9 +45,9 @@ const (
 
 var (
 	paramKeys    = []string{"name", "type", "title", "help", "default", "min", "max", "max_length", "choices", "kinds", "answers", "event", "min_items", "max_items", "player", "charset", "optional", "none"}
-	templateKeys = []string{"format", "kind", "title", "icon", "category", "summary", "min_app", "yaw_step", "answers", "events", "uses", "game", "params", "values", "example", "build"}
+	templateKeys = []string{"format", "kind", "title", "icon", "category", "summary", "min_app", "yaw_step", "hangs", "answers", "events", "uses", "game", "params", "values", "example", "build"}
 	// ListKeys are the source's lists a piece adds to.
-	ListKeys      = []string{"spawns", "portals", "lights", "colliders", "props", "zones", "interactables", "panes", "npcs", "sets", "canvases"}
+	ListKeys      = []string{"spawns", "portals", "lights", "colliders", "props", "pictures", "zones", "interactables", "panes", "npcs", "sets", "canvases"}
 	buildKeys     = append(slices.Clone(ListKeys), "logic", "nav", "rules", "files")
 	logicSections = append(slices.Clone(contract.SourceLogicSections), "palettes")
 	rulesMaps     = []string{"vars", "player_vars", "private", "private_player_vars", "data", "procs", "machines"}
@@ -57,6 +57,7 @@ var (
 
 	reLogicName = regexp.MustCompile(`^` + contract.NamePattern + `$`)
 	reColour    = regexp.MustCompile(`^` + contract.ColourPattern + `$`)
+	rePicture   = regexp.MustCompile(`^` + contract.PicturePattern + `$`)
 	reAvatar    = regexp.MustCompile(`^` + contract.AvatarPattern + `$`)
 	reVersion   = regexp.MustCompile(`^` + contract.VersionPattern + `$`)
 	reParamName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,23}$`)
@@ -84,6 +85,7 @@ type Library struct {
 	Shared    map[string]*pyjson.Object // builds several pieces or a game use
 	Font      *Font
 	Sounds    []string
+	Pictures  []string // built-in pictures, "builtin:<name>"
 	files     fs.FS
 }
 
@@ -97,7 +99,18 @@ func (l *Library) Kinds() []string {
 	return out
 }
 
-// File reads a file of the library (a sound), by its path in it.
+// builtinPicture is what a built-in picture's name starts with.
+const builtinPicture = "builtin:"
+
+// Picture is a built-in picture's PNG, by its name ("builtin:hills").
+func (l *Library) Picture(name string) ([]byte, error) {
+	if !slices.Contains(l.Pictures, name) {
+		return nil, errf("there is no built-in picture %s (there are %s)", pyjson.ReprString(name), strings.Join(l.Pictures, ", "))
+	}
+	return l.File("pictures/" + strings.TrimPrefix(name, builtinPicture) + ".png")
+}
+
+// File reads a file of the library (a sound, a picture), by its path in it.
 func (l *Library) File(rel string) ([]byte, error) {
 	if rel == "" || strings.HasPrefix(rel, "/") || slices.Contains(strings.Split(rel, "/"), "..") {
 		return nil, errf("library file %s is outside the library", pyjson.ReprString(rel))
@@ -129,7 +142,7 @@ func Default() (*Library, error) {
 }
 
 // Load reads and checks a library: *.json templates, steps.json, font.json
-// and sounds/*.wav.
+// sounds/*.wav and pictures/*.png.
 func Load(fsys fs.FS) (*Library, error) {
 	raw, err := fs.ReadFile(fsys, stepsFile)
 	if err != nil {
@@ -165,6 +178,12 @@ func Load(fsys fs.FS) (*Library, error) {
 			lib.Sounds = append(lib.Sounds, strings.TrimSuffix(path.Base(w), ".wav"))
 		}
 		sort.Strings(lib.Sounds)
+	}
+	if pngs, err := fs.Glob(fsys, "pictures/*.png"); err == nil {
+		for _, p := range pngs {
+			lib.Pictures = append(lib.Pictures, builtinPicture+strings.TrimSuffix(path.Base(p), ".png"))
+		}
+		sort.Strings(lib.Pictures)
 	}
 	names, err := fs.Glob(fsys, "*.json")
 	if err != nil {
@@ -322,6 +341,11 @@ func (l *Library) checkTemplate(t *pyjson.Object, kind string) error {
 		}
 	}
 	params, ok := get(t, "params").([]any)
+	if v, has := t.Get("hangs"); has && v != "" && !slices.ContainsFunc(objList(params), func(p any) bool {
+		return get(asObject(p), "name") == v && get(asObject(p), "type") == "number"
+	}) {
+		return errf("%s: hangs names the number setting that says how high, or is \"\" (the piece itself is up there)", w)
+	}
 	if !ok {
 		return errf("%s: params must be a list", w)
 	}

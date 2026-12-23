@@ -39,6 +39,14 @@ inline constexpr int kMaxDistrictTriangles = 160000;  // each district is held t
 inline constexpr int kMaxAutoBoxes = 2000;  // collider boxes "collide": "auto" makes of a layer; more means the layer is decoration
 inline constexpr double kDefaultSeatHeight = 0.45;  // metres from the floor to the top of a seat
 
+// Pictures on walls (docs/voxel-spaces.md).
+inline constexpr int kMaxPictures = 32;  // pictures of a space
+inline constexpr int kPictureSide = 1024;  // pixels the app shrinks a picture's longer side to
+inline constexpr int kMaxPictureSide = 2048;  // pixels of a picture's longer side
+inline constexpr int kMaxPictureBytes = 4194304;  // a picture's file
+inline constexpr double kMinPictureSize = 0.25;  // metres of a picture's longer side
+inline constexpr double kMaxPictureSize = 12.0;  // metres of a picture's longer side
+
 // Traffic lanes.
 inline constexpr int kMaxLanePoints = 64;  // points of a lane's path
 inline constexpr int kMaxLaneCars = 256;  // cars on a lane
@@ -172,6 +180,7 @@ inline constexpr int kDeletedSpaceDays = 7;  // days a creator space's host can 
 inline constexpr const char* kNamePattern = "[A-Za-z_][A-Za-z0-9_]{0,31}";  // a name in logic, rules, panes and pieces (MaxNameLen)
 inline constexpr const char* kColourPattern = "#[0-9A-Fa-f]{6}";  // a colour, #rrggbb
 inline constexpr const char* kVersionPattern = "[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}";  // an app version, for min_app
+inline constexpr const char* kPicturePattern = "(builtin:[a-z0-9_]{1,24}|pictures/[A-Za-z0-9_-]{1,48}\\.(png|jpg))";  // a picture on a wall: a built-in one or a file of the space
 inline constexpr const char* kAvatarPattern = "builtin:[a-z0-9_-]{1,32}";  // a built-in avatar
 inline constexpr const char* kIconPattern = "[a-z0-9-]{1,40}";  // an icon of the app
 
@@ -228,7 +237,7 @@ inline constexpr const char* kPieceCategories[] = {
 };
 inline constexpr const char* kPieceParamTypes[] = {
     "text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn",
-    "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter",
+    "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter", "picture",
 };
 // names a parameter may not take
 inline constexpr const char* kPieceBuiltins[] = {
@@ -256,6 +265,10 @@ inline constexpr const char* kSourceNpcFields[] = {
 // a sets[] entry's, besides its name and models
 inline constexpr const char* kSourceSetFields[] = {
     "positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin",
+};
+// a pictures[] entry's
+inline constexpr const char* kSourcePictureFields[] = {
+    "name", "file", "position", "yaw", "size", "frame", "lit",
 };
 // a canvases[] entry's, besides its name and place
 inline constexpr const char* kSourceCanvasFields[] = {

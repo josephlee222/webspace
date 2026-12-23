@@ -1,0 +1,26 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "A button hides the picture; its timer shows it again"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    2,
+    0,
+    3
+   ]
+  },
+  {
+   "interact": "toggle",
+   "who": "ada"
+  },
+  {
+   "wait": 2.2
+  }
+ ]
+}

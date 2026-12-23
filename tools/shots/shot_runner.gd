@@ -6,8 +6,10 @@ const SETTLE_FRAMES := 12
 
 var root: Window
 var _out := ""
-## Where to write the space's thumbnail (first view, THUMB size), or "".
+## Where to write the space's thumbnail (first view), or "": a .webp is
+## saved lossy, and arg "thumb_size=800x450" asks for another size.
 var _thumb := ""
+var _thumb_size := THUMB
 ## Hours of the day to render a skybox space at (arg "hours=13,18.5,0");
 ## empty = the space's own sky only.
 var _hours: Array[float] = []
@@ -36,6 +38,9 @@ func start(tree: SceneTree, args: PackedStringArray) -> void:
 				_hours.append(clampf(float(h), 0.0, 24.0))
 		elif a.begins_with("night="):
 			NightFloor.renderer = a.trim_prefix("night=")  # nights as bright as this renderer's
+		elif a.begins_with("thumb_size="):
+			var wh := a.trim_prefix("thumb_size=").split("x")
+			_thumb_size = Vector2i(int(wh[0]), int(wh[1]))
 		elif a.begins_with("people="):
 			_people = a.trim_prefix("people=").split(",", false)
 		else:
@@ -225,10 +230,13 @@ func _views(views: Dictionary, space: String, camera: Camera3D, suffix: String, 
 		img.save_png(_out.path_join(name))
 		if _thumb != "" and stats.is_empty():
 			# The first view, shrunk in steps (sharper than one big step).
-			while img.get_width() >= THUMB.x * 2:
+			while img.get_width() >= _thumb_size.x * 2:
 				img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_CUBIC)
-			img.resize(THUMB.x, THUMB.y, Image.INTERPOLATE_CUBIC)
-			img.save_png(_thumb)
+			img.resize(_thumb_size.x, _thumb_size.y, Image.INTERPOLATE_CUBIC)
+			if _thumb.get_extension() == "webp":
+				img.save_webp(_thumb, true, 0.85)
+			else:
+				img.save_png(_thumb)
 			print("shots: thumbnail %s" % _thumb)
 		var key: String = v.name + suffix
 		stats[key] = {

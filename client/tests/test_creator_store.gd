@@ -10,18 +10,19 @@ var _projects: CreatorProjects
 
 
 func before_each() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	_projects = CreatorProjects.new(ROOT)
 
 
 func after_all() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 
 
 func test_templates_are_bundled_and_read_back_byte_for_byte() -> void:
-	for name in CreatorProjects.TEMPLATE_NAMES:
-		var path := CreatorProjects.TEMPLATES.path_join(name).path_join("voxspace.json")
+	for t in CreatorTemplates.bundled():
+		var name: String = t.name
+		var path := CreatorTemplates.BUNDLED.path_join(name).path_join("voxspace.json")
 		var text := FileAccess.get_file_as_string(path)
 		assert_ne(text, "", "%s is bundled" % name)
 		var doc: Variant = WebspaceVoxelWorld.parse_source(text)

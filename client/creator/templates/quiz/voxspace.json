@@ -1,0 +1,537 @@
+{
+  "format": "webspace-voxspace",
+  "version": 10,
+  "manifest": {
+    "title": "My space",
+    "description": "A theatre for a quiz with friends",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#0c1230",
+        "horizon": "#33305e",
+        "ground": "#1a1628"
+      },
+      "sun": {
+        "yaw": 30,
+        "elevation": 55,
+        "color": "#a9b6ff",
+        "energy": 0.35
+      },
+      "ambient": {
+        "color": "#b8a8e0",
+        "energy": 0.55
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "night",
+        "horizon": "city"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 160000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-12.0, -0.5, -11.0],
+        "hi": [12.0, 7.0, 11.0]
+      },
+      "materials": {
+        "glow": [
+          20,
+          {
+            "index": 21,
+            "light": {
+              "energy": 1.6,
+              "range": 11.0
+            }
+          },
+          22,
+          23
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-11.25, 0.0, -9.375],
+        "hi": [11.5, 5.625, 9.125]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 1,
+            "strength": 1.8
+          },
+          {
+            "index": 9,
+            "light": {
+              "energy": 1.2,
+              "range": 5.0
+            }
+          },
+          {
+            "index": 13,
+            "strength": 1.6
+          },
+          {
+            "index": 14,
+            "strength": 1.6
+          },
+          {
+            "index": 15,
+            "strength": 1.6
+          }
+        ]
+      },
+      "collide": "auto"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Doors",
+      "position": [0.0, 0.0, 9.0]
+    }
+  ],
+  "seats": [
+    {
+      "name": "seat_1",
+      "height": 0.5,
+      "position": [-8.125, 0.75, 3.95]
+    },
+    {
+      "name": "seat_2",
+      "height": 0.5,
+      "position": [-6.875, 0.75, 3.95]
+    },
+    {
+      "name": "seat_3",
+      "height": 0.5,
+      "position": [-5.625, 0.75, 3.95]
+    },
+    {
+      "name": "seat_4",
+      "height": 0.5,
+      "position": [-4.375, 0.75, 3.95]
+    },
+    {
+      "name": "seat_5",
+      "height": 0.5,
+      "position": [-3.125, 0.75, 3.95]
+    },
+    {
+      "name": "seat_6",
+      "height": 0.5,
+      "position": [-1.875, 0.75, 3.95]
+    },
+    {
+      "name": "seat_7",
+      "height": 0.5,
+      "position": [8.125, 0.75, 3.95]
+    },
+    {
+      "name": "seat_8",
+      "height": 0.5,
+      "position": [6.875, 0.75, 3.95]
+    },
+    {
+      "name": "seat_9",
+      "height": 0.5,
+      "position": [5.625, 0.75, 3.95]
+    },
+    {
+      "name": "seat_10",
+      "height": 0.5,
+      "position": [4.375, 0.75, 3.95]
+    },
+    {
+      "name": "seat_11",
+      "height": 0.5,
+      "position": [3.125, 0.75, 3.95]
+    },
+    {
+      "name": "seat_12",
+      "height": 0.5,
+      "position": [1.875, 0.75, 3.95]
+    },
+    {
+      "name": "seat_13",
+      "height": 0.5,
+      "position": [-8.125, 1.0, 5.7]
+    },
+    {
+      "name": "seat_14",
+      "height": 0.5,
+      "position": [-6.875, 1.0, 5.7]
+    },
+    {
+      "name": "seat_15",
+      "height": 0.5,
+      "position": [-5.625, 1.0, 5.7]
+    },
+    {
+      "name": "seat_16",
+      "height": 0.5,
+      "position": [-4.375, 1.0, 5.7]
+    },
+    {
+      "name": "seat_17",
+      "height": 0.5,
+      "position": [-3.125, 1.0, 5.7]
+    },
+    {
+      "name": "seat_18",
+      "height": 0.5,
+      "position": [-1.875, 1.0, 5.7]
+    },
+    {
+      "name": "seat_19",
+      "height": 0.5,
+      "position": [8.125, 1.0, 5.7]
+    },
+    {
+      "name": "seat_20",
+      "height": 0.5,
+      "position": [6.875, 1.0, 5.7]
+    },
+    {
+      "name": "seat_21",
+      "height": 0.5,
+      "position": [5.625, 1.0, 5.7]
+    },
+    {
+      "name": "seat_22",
+      "height": 0.5,
+      "position": [4.375, 1.0, 5.7]
+    },
+    {
+      "name": "seat_23",
+      "height": 0.5,
+      "position": [3.125, 1.0, 5.7]
+    },
+    {
+      "name": "seat_24",
+      "height": 0.5,
+      "position": [1.875, 1.0, 5.7]
+    },
+    {
+      "name": "seat_25",
+      "height": 0.5,
+      "position": [-8.125, 1.25, 7.45]
+    },
+    {
+      "name": "seat_26",
+      "height": 0.5,
+      "position": [-6.875, 1.25, 7.45]
+    },
+    {
+      "name": "seat_27",
+      "height": 0.5,
+      "position": [-5.625, 1.25, 7.45]
+    },
+    {
+      "name": "seat_28",
+      "height": 0.5,
+      "position": [-4.375, 1.25, 7.45]
+    },
+    {
+      "name": "seat_29",
+      "height": 0.5,
+      "position": [-3.125, 1.25, 7.45]
+    },
+    {
+      "name": "seat_30",
+      "height": 0.5,
+      "position": [-1.875, 1.25, 7.45]
+    },
+    {
+      "name": "seat_31",
+      "height": 0.5,
+      "position": [8.125, 1.25, 7.45]
+    },
+    {
+      "name": "seat_32",
+      "height": 0.5,
+      "position": [6.875, 1.25, 7.45]
+    },
+    {
+      "name": "seat_33",
+      "height": 0.5,
+      "position": [5.625, 1.25, 7.45]
+    },
+    {
+      "name": "seat_34",
+      "height": 0.5,
+      "position": [4.375, 1.25, 7.45]
+    },
+    {
+      "name": "seat_35",
+      "height": 0.5,
+      "position": [3.125, 1.25, 7.45]
+    },
+    {
+      "name": "seat_36",
+      "height": 0.5,
+      "position": [1.875, 1.25, 7.45]
+    },
+    {
+      "name": "seat_37",
+      "height": 0.5,
+      "position": [-6.5, 0.5, 0.0],
+      "yaw": 270
+    },
+    {
+      "name": "seat_38",
+      "height": 0.5,
+      "position": [-3.5, 0.5, 0.0],
+      "yaw": 90
+    },
+    {
+      "name": "seat_39",
+      "height": 0.5,
+      "position": [-5.0, 0.5, 1.5]
+    },
+    {
+      "name": "seat_40",
+      "height": 0.5,
+      "position": [3.5, 0.5, 0.0],
+      "yaw": 270
+    },
+    {
+      "name": "seat_41",
+      "height": 0.5,
+      "position": [6.5, 0.5, 0.0],
+      "yaw": 90
+    },
+    {
+      "name": "seat_42",
+      "height": 0.5,
+      "position": [5.0, 0.5, 1.5]
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "card",
+      "eye": [7.0, 3.5, 2.6],
+      "target": [-1.6, 2.9, -7.0],
+      "fov": 76.0
+    },
+    {
+      "name": "start",
+      "eye": [0.0, 2.4, 10.0],
+      "target": [0.0, 1.9, -5.0],
+      "fov": 60.0
+    },
+    {
+      "name": "stage",
+      "eye": [4.0, 2.4, 0.5],
+      "target": [-1.0, 2.4, -8.0],
+      "fov": 60.0
+    },
+    {
+      "name": "back",
+      "eye": [-8.0, 4.5, -8.0],
+      "target": [4.0, 0.5, 6.0],
+      "fov": 60.0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "quiz_board",
+      "name": "quiz",
+      "position": [0.0, 0.75, -7.5],
+      "settings": {
+        "title": "Quiz night",
+        "questions": [
+          {
+            "q": "Which planet is the largest?",
+            "answers": [
+              "Jupiter",
+              "Saturn",
+              "Earth",
+              "Mars"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "How many hearts does an octopus have?",
+            "answers": [
+              "One",
+              "Two",
+              "Three",
+              "Eight"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "What do bees make?",
+            "answers": [
+              "Silk",
+              "Honey",
+              "Butter"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "Which is the tallest animal?",
+            "answers": [
+              "Elephant",
+              "Ostrich",
+              "Giraffe",
+              "Camel"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "How many sides does a hexagon have?",
+            "answers": [
+              "Five",
+              "Six",
+              "Eight"
+            ],
+            "correct": 1
+          }
+        ],
+        "seconds": 20,
+        "size": "large"
+      }
+    },
+    {
+      "kind": "block_letters",
+      "name": "name",
+      "position": [0.0, 5.5, -4.0],
+      "settings": {
+        "text": "QUIZ NIGHT",
+        "colour": "#ffd25a",
+        "size": "medium"
+      }
+    },
+    {
+      "kind": "npc",
+      "name": "host",
+      "position": [-4.25, 0.75, -5.75],
+      "yaw": 170.0,
+      "settings": {
+        "title": "Quinn",
+        "look": "builtin:bo",
+        "lines": [
+          "Good evening! Take a seat anywhere you like.",
+          "Press Start on the big screen when everybody is ready.",
+          "There is a point for every right answer, and no shame in guessing."
+        ]
+      }
+    },
+    {
+      "kind": "portal",
+      "name": "home",
+      "position": [9.25, 0.0, 9.0],
+      "yaw": 180.0,
+      "settings": {
+        "address": "../plaza",
+        "title": "Back to the plaza",
+        "frame": "door",
+        "surface": "stars",
+        "colour": "#ffc861"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "poster1",
+      "position": [-11.5, 0.0, -1.5],
+      "yaw": 90.0,
+      "settings": {
+        "image": "builtin:aurora",
+        "size": 1.75,
+        "height": 1.5,
+        "frame": "gold",
+        "lit": true
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "poster4",
+      "position": [11.5, 0.0, -1.5],
+      "yaw": 270.0,
+      "settings": {
+        "image": "builtin:sunset",
+        "size": 1.75,
+        "height": 1.5,
+        "frame": "gold",
+        "lit": true
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "poster2",
+      "position": [-11.5, 0.0, 2.0],
+      "yaw": 90.0,
+      "settings": {
+        "image": "builtin:city",
+        "size": 1.75,
+        "height": 1.5,
+        "frame": "gold",
+        "lit": true
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "poster5",
+      "position": [11.5, 0.0, 2.0],
+      "yaw": 270.0,
+      "settings": {
+        "image": "builtin:waves",
+        "size": 1.75,
+        "height": 1.5,
+        "frame": "gold",
+        "lit": true
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "poster3",
+      "position": [-11.5, 0.0, 5.5],
+      "yaw": 90.0,
+      "settings": {
+        "image": "builtin:balloons",
+        "size": 1.75,
+        "height": 1.5,
+        "frame": "gold",
+        "lit": true
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "poster6",
+      "position": [11.5, 0.0, 5.5],
+      "yaw": 270.0,
+      "settings": {
+        "image": "builtin:flower",
+        "size": 1.75,
+        "height": 1.5,
+        "frame": "gold",
+        "lit": true
+      }
+    }
+  ],
+  "editor": {
+    "camera": {
+      "focus": [0.0, 1.0, -1.0],
+      "yaw": 25.0,
+      "pitch": -45.0,
+      "distance": 26.0
+    },
+    "grid": 0.0,
+    "layer": 0
+  }
+}

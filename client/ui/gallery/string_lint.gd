@@ -34,10 +34,12 @@ const DEV_ONLY := ["res://app/debug", "res://screens/debug", "res://hud/debug_ca
 const POT_PATH := "res://i18n/messages.pot"
 ## Bundled data the app shows through tr(): the piece library (titles,
 ## summaries, help, the sentences of When, If and Then lines with their
-## units, and choices as CreatorParamFields labels them) and the
-## stamp catalog (category and stamp titles).
-const DATA_DIRS := ["res://creator/pieces", "res://creator/stamps"]
+## units, and choices as CreatorParamFields labels them), the stamp catalog
+## (category and stamp titles) and what New space says about each template.
+const DATA_DIRS := ["res://creator/pieces", "res://creator/stamps", "res://creator/templates"]
 const DATA_KEYS := ["title", "summary", "help", "says", "says_not", "none"]
+## Keys only the templates' list shows (a piece's own "text" is an example).
+const TEMPLATE_KEYS := ["line", "about", "text"]
 const DATA_SKIP := ["font.json"]
 ## Parts of a piece the app never shows: its test example, and what wsd builds.
 const DATA_SKIP_KEYS := ["example", "build"]
@@ -176,7 +178,7 @@ static func _data_strings(v: Variant, ref: String, out: Dictionary) -> void:
 	if v is Dictionary:
 		for k: Variant in v:
 			var item: Variant = v[k]
-			if String(k) in DATA_KEYS and item is String:
+			if item is String and (String(k) in DATA_KEYS or (String(k) in TEMPLATE_KEYS and "/templates/" in ref)):
 				found.append(item)
 			elif String(k) == "choices" and item is Array:
 				for ch: Variant in item:

@@ -1,0 +1,214 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Picture"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "view_picture": {
+          "nodes": [
+            "view"
+          ]
+        }
+      },
+      "panes": {
+        "view": {
+          "document": "panes/pieces/view.json",
+          "visible": true
+        }
+      }
+    },
+    "pictures": [
+      {
+        "name": "view",
+        "file": "builtin:city",
+        "position": [
+          2.0,
+          1.0,
+          -3.0
+        ],
+        "yaw": 90.0,
+        "size": 2,
+        "frame": "#6e4c35",
+        "lit": true
+      }
+    ],
+    "panes": [
+      {
+        "name": "view",
+        "position": [
+          2.02,
+          0.8,
+          -3.0
+        ],
+        "size": [
+          1.6,
+          0.3
+        ],
+        "yaw": 90.0
+      }
+    ],
+    "props": [
+      {
+        "name": "toggle",
+        "position": [
+          2.0,
+          0.0,
+          3.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/toggle/toggle.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            1.0,
+            0.25
+          ]
+        }
+      }
+    ],
+    "interactables": [
+      {
+        "name": "toggle",
+        "position": [
+          2.0,
+          1.0,
+          3.0
+        ],
+        "prompt": "Press",
+        "range": 2.5,
+        "nodes": [
+          "toggle"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "timers": [
+          "toggle_t"
+        ],
+        "rules": [
+          {
+            "when": "emit",
+            "name": "view_show",
+            "do": [
+              {
+                "show": "view_picture"
+              },
+              {
+                "show_pane": "view"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "view_hide",
+            "do": [
+              {
+                "hide": "view_picture"
+              },
+              {
+                "hide_pane": "view"
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "toggle",
+            "do": [
+              {
+                "emit": "view_hide"
+              },
+              {
+                "start_timer": "toggle_t",
+                "seconds": 2
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "toggle_t",
+            "do": [
+              {
+                "emit": "view_show"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "panes/pieces/view.json": {
+      "json": {
+        "format": "webspace-pane/1",
+        "size": [
+          1.6,
+          0.3
+        ],
+        "blocks": [
+          {
+            "text": "The city at night",
+            "align": "center"
+          }
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/toggle/toggle.vox": {
+      "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
+      "bytes": 1715,
+      "cubes": {
+        "#5c6068": 112,
+        "#d23c3c": 4
+      }
+    }
+  }
+}

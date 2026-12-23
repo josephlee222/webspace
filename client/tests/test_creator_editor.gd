@@ -3,7 +3,7 @@ extends GutTest
 ## worker, taps place cubes that undo and save, layers come and go, colours
 ## change kind, closing saves and reopening restores the camera; keys reach the
 ## model; the screen takes phone and desktop shapes; the start page's Create
-## section makes a project and opens it; the rail opens the Pieces and Stamps
+## section lists, renames and removes spaces; the rail opens the Pieces and Stamps
 ## sheets, a picked piece lands where you tap and its inspector edits it, a
 ## stamp writes cubes, all on one undo.
 
@@ -18,7 +18,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	_was_compact = AppState.compact
 	_was_mode = InputMode.current
@@ -30,7 +30,7 @@ func after_each() -> void:
 
 
 func after_all() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 
 
 func test_open_tap_undo_save_and_reopen() -> void:
@@ -268,26 +268,16 @@ func test_pieces_and_stamps_from_the_sheets() -> void:
 	m.close()
 
 
-func test_create_section_makes_and_opens_a_space() -> void:
+func test_create_section_lists_spaces() -> void:
 	var start := StartModel.new()
 	start.projects = CreatorProjects.new(ROOT)
 	assert_eq(start.my_spaces(), [])
-	assert_eq(StartModel.templates().size(), CreatorProjects.TEMPLATE_NAMES.size())
-	for t: Dictionary in StartModel.templates():
-		assert_true(t.picture is Texture2D, "%s has a picture" % t.name)
-	var opened: Array[String] = []
-	start.project_requested.connect(func(id: String) -> void: opened.append(id))
-	start.create_space("Mine", "island")
-	assert_true(start.creating())
-	for i in 200:
-		await wait_process_frames(1)
-		if not opened.is_empty():
-			break
-	assert_eq(opened.size(), 1, "creating opens the editor")
+	var id := start.projects.create("Mine", "island")
 	var mine := start.my_spaces()
 	assert_eq(mine.size(), 1)
 	assert_eq(mine[0].title, "Mine")
-	start.rename_project(opened[0], "Yours")
+	assert_true(mine[0].picture is Texture2D, "its template's picture")
+	start.rename_project(id, "Yours")
 	assert_eq(start.my_spaces()[0].title, "Yours")
 
 	var section := CreateSection.new(start)
@@ -295,7 +285,7 @@ func test_create_section_makes_and_opens_a_space() -> void:
 	section.render()
 	assert_eq(section.list.get_child_count(), 1)
 	assert_false(section.empty.visible)
-	start.remove_project(opened[0])
+	start.remove_project(id)
 	section.render()
 	assert_eq(section.list.get_child_count(), 0)
 	assert_true(section.empty.visible, "no spaces says how to start one")

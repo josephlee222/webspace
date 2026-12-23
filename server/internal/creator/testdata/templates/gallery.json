@@ -1,0 +1,10 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Past the pictures to the guide"},
+    {"join": "ada"},
+    {"move": "ada", "to": [-9, 0, -8]},
+    {"move": "ada", "to": [1.75, 0, 3]},
+    {"interact": "guide", "who": "ada"}
+  ]
+}

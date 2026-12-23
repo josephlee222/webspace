@@ -139,14 +139,24 @@ def palm() -> Stamp:
         x = 0.0625 * (k // 4)
         s.g.box((x - 0.25, 0.25 * k, -0.25), (x + 0.25, 0.25 * k + 0.25, 0.25), bark)
     frond = [s.c(f"frond{i}", c) for i, c in enumerate(("#4f9a48", "#5fae52"))]
-    top = (0.3, 5.0)
-    for a in range(6):
-        ang = a * math.pi / 3
-        for t in range(10):
-            r = 0.3 * t
-            x, z = top[0] + r * math.cos(ang), r * math.sin(ang)
-            y = top[1] + 0.3 - 0.012 * t * t * 4
-            s.g.box((x - 0.25, y, z - 0.25), (x + 0.25, y + 0.25, z + 0.25), noise(frond, seed=91))
+    x0, y0 = 0.25, 5.0
+    s.g.box((x0 - 0.5, y0 - 0.25, -0.5), (x0 + 0.5, y0 + 0.25, 0.5), s.c("nut", "#7a5a34"), mode="empty")
+    # Eight fronds that rise, bend over and hang: every cube touches the last,
+    # two wide where a frond is widest.
+    leaf = noise(frond, seed=91)
+    for a in range(8):
+        ang = math.radians(a * 45 + 12)
+        reach = 2.75 if a % 2 else 2.4
+        last = y0 + 0.25
+        for t in range(24):
+            r = 0.25 + reach * t / 23
+            x, z = x0 + r * math.cos(ang), r * math.sin(ang)
+            y = y0 + 0.25 + 0.5 * math.sin(min(r / 1.4, 1) * math.pi / 2) - 0.42 * max(r - 0.9, 0) ** 2
+            y = round(y * 4) / 4
+            wide = 0.25 if 0.6 < r < 0.8 * reach else 0.125
+            s.g.box((x - wide, min(y, last), z - wide), (x + wide, max(y, last - 0.25) + 0.25, z + wide), leaf,
+                    mode="empty")
+            last = y
     return s
 
 

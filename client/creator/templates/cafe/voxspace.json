@@ -1,0 +1,423 @@
+{
+  "format": "webspace-voxspace",
+  "version": 10,
+  "manifest": {
+    "title": "My space",
+    "description": "A café with a bar, a fire and a terrace",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#7cb8ec",
+        "horizon": "#ffeeda",
+        "ground": "#b9b2a4"
+      },
+      "sun": {
+        "yaw": 35,
+        "elevation": 46,
+        "color": "#ffedcc",
+        "energy": 1.1
+      },
+      "ambient": {
+        "color": "#fff0dc",
+        "energy": 0.8
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "trees"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 160000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-12.0, -0.25, -11.0],
+        "hi": [12.0, 4.25, 11.0]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-11.375, 0.0, -8.5],
+        "hi": [11.25, 3.75, 9.25]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 8,
+            "strength": 1.5
+          },
+          {
+            "index": 21,
+            "strength": 1.2
+          },
+          {
+            "index": 27,
+            "light": {
+              "energy": 1.0,
+              "range": 5.0
+            }
+          },
+          {
+            "index": 29,
+            "strength": 1.8
+          },
+          {
+            "index": 30,
+            "strength": 1.8
+          },
+          {
+            "index": 31,
+            "strength": 1.8
+          },
+          {
+            "index": 32,
+            "light": {
+              "energy": 1.4,
+              "range": 5.0
+            }
+          },
+          44,
+          {
+            "index": 45,
+            "strength": 1.5
+          },
+          {
+            "index": 46,
+            "strength": 1.4
+          },
+          {
+            "index": 49,
+            "strength": 1.7
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-12.0, 0.5, 2.0],
+        "hi": [12.0, 3.5, 9.5]
+      },
+      "collide": "none"
+    },
+    {
+      "name": "plants",
+      "file": "voxels/plants.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-8.875, 0.75, 3.125],
+        "hi": [8.125, 1.0, 9.375]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Street",
+      "position": [0.0, 0.0, 8.5]
+    }
+  ],
+  "seats": [
+    {
+      "name": "seat_1",
+      "height": 0.75,
+      "position": [-5.5, 0.75, -4.5]
+    },
+    {
+      "name": "seat_2",
+      "height": 0.75,
+      "position": [-3.5, 0.75, -4.5]
+    },
+    {
+      "name": "seat_3",
+      "height": 0.75,
+      "position": [-1.5, 0.75, -4.5]
+    },
+    {
+      "name": "seat_4",
+      "height": 0.75,
+      "position": [0.25, 0.75, -4.5]
+    },
+    {
+      "name": "seat_5",
+      "height": 0.5,
+      "position": [-4.25, 0.5, -2.75],
+      "yaw": 90
+    },
+    {
+      "name": "seat_6",
+      "height": 0.5,
+      "position": [-4.25, 0.5, -1.75],
+      "yaw": 90
+    },
+    {
+      "name": "seat_7",
+      "height": 0.5,
+      "position": [-6.5, 0.5, 0.25]
+    },
+    {
+      "name": "seat_8",
+      "height": 0.5,
+      "position": [2.375, 0.5, -0.25],
+      "yaw": 270
+    },
+    {
+      "name": "seat_9",
+      "height": 0.5,
+      "position": [4.625, 0.5, -0.25],
+      "yaw": 90
+    },
+    {
+      "name": "seat_10",
+      "height": 0.5,
+      "position": [5.625, 0.5, -0.25],
+      "yaw": 270
+    },
+    {
+      "name": "seat_11",
+      "height": 0.5,
+      "position": [7.875, 0.5, -0.25],
+      "yaw": 90
+    },
+    {
+      "name": "seat_12",
+      "height": 0.5,
+      "position": [2.625, 0.5, -3.5],
+      "yaw": 270
+    },
+    {
+      "name": "seat_13",
+      "height": 0.5,
+      "position": [4.875, 0.5, -3.5],
+      "yaw": 90
+    },
+    {
+      "name": "seat_14",
+      "height": 0.5,
+      "position": [5.625, 0.5, -3.5],
+      "yaw": 270
+    },
+    {
+      "name": "seat_15",
+      "height": 0.5,
+      "position": [7.875, 0.5, -3.5],
+      "yaw": 90
+    },
+    {
+      "name": "seat_16",
+      "height": 0.5,
+      "position": [-7.75, 0.5, 6.25],
+      "yaw": 270
+    },
+    {
+      "name": "seat_17",
+      "height": 0.5,
+      "position": [-5.25, 0.5, 6.25],
+      "yaw": 90
+    },
+    {
+      "name": "seat_18",
+      "height": 0.5,
+      "position": [-6.5, 0.5, 5.0],
+      "yaw": 180
+    },
+    {
+      "name": "seat_19",
+      "height": 0.5,
+      "position": [5.25, 0.5, 6.25],
+      "yaw": 270
+    },
+    {
+      "name": "seat_20",
+      "height": 0.5,
+      "position": [7.75, 0.5, 6.25],
+      "yaw": 90
+    },
+    {
+      "name": "seat_21",
+      "height": 0.5,
+      "position": [6.5, 0.5, 5.0],
+      "yaw": 180
+    },
+    {
+      "name": "seat_22",
+      "height": 0.5,
+      "position": [-11.0, 0.5, 8.0],
+      "yaw": 270
+    },
+    {
+      "name": "seat_23",
+      "height": 0.5,
+      "position": [-8.5, 0.5, 8.0],
+      "yaw": 90
+    },
+    {
+      "name": "seat_24",
+      "height": 0.5,
+      "position": [-9.75, 0.5, 6.75],
+      "yaw": 180
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "card",
+      "eye": [2.6, 2.0, -0.9],
+      "target": [-5.0, 1.15, -7.0],
+      "fov": 64.0
+    },
+    {
+      "name": "start",
+      "eye": [1.0, 2.0, 10.4],
+      "target": [-0.5, 1.9, 0.0],
+      "fov": 60.0
+    },
+    {
+      "name": "bar",
+      "eye": [2.5, 2.0, -0.5],
+      "target": [-4.5, 1.2, -8.0],
+      "fov": 60.0
+    },
+    {
+      "name": "fire",
+      "eye": [-1.5, 2.2, -4.5],
+      "target": [-8.5, 0.8, -1.0],
+      "fov": 60.0
+    },
+    {
+      "name": "tables",
+      "eye": [-1.5, 2.2, -5.5],
+      "target": [7.5, 0.8, -1.5],
+      "fov": 60.0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "sign_board",
+      "name": "menu",
+      "position": [-3.5, 1.0, -8.45],
+      "settings": {
+        "text": "Coffee 2 · Tea 2 · Cocoa 3\nCarrot cake 4",
+        "colour": "#5d4030",
+        "size": "medium",
+        "mount": "wall"
+      }
+    },
+    {
+      "kind": "npc",
+      "name": "barista",
+      "position": [-3.0, 0.0, -7.6],
+      "yaw": 180.0,
+      "settings": {
+        "title": "Milo",
+        "look": "builtin:bo",
+        "lines": [
+          "Morning! What can I get you?",
+          "The carrot cake came out of the oven ten minutes ago.",
+          "Sit anywhere you like. The fire is nicest when it rains."
+        ]
+      }
+    },
+    {
+      "kind": "button",
+      "name": "jukebox",
+      "position": [8.0, 0.0, -7.5],
+      "yaw": 270.0,
+      "settings": {
+        "prompt": "Play a tune",
+        "colour": "#c4623c",
+        "press": [
+          {
+            "do": "sound",
+            "sound": "tune"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture1",
+      "position": [-8.5, 0.0, 0.5],
+      "yaw": 90.0,
+      "settings": {
+        "image": "builtin:flower",
+        "size": 1.25,
+        "height": 1.25,
+        "frame": "wood"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture2",
+      "position": [8.5, 0.0, -4.75],
+      "yaw": 270.0,
+      "settings": {
+        "image": "builtin:hills",
+        "size": 2.0,
+        "height": 1.5,
+        "frame": "wood"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture3",
+      "position": [8.5, 0.0, -1.75],
+      "yaw": 270.0,
+      "settings": {
+        "image": "builtin:balloons",
+        "size": 1.25,
+        "height": 1.5,
+        "frame": "wood"
+      }
+    },
+    {
+      "kind": "block_letters",
+      "name": "name",
+      "position": [0.0, 3.0, 3.5],
+      "settings": {
+        "text": "CAFE",
+        "colour": "#f3ead9",
+        "size": "medium"
+      }
+    },
+    {
+      "kind": "portal",
+      "name": "home",
+      "position": [10.5, 0.0, 8.5],
+      "yaw": 225.0,
+      "settings": {
+        "address": "../plaza",
+        "title": "Back to the plaza",
+        "frame": "door",
+        "surface": "shimmer",
+        "colour": "#8fae8b"
+      }
+    }
+  ],
+  "editor": {
+    "camera": {
+      "focus": [0.0, 0.5, -1.0],
+      "yaw": 35.0,
+      "pitch": -45.0,
+      "distance": 28.0
+    },
+    "grid": 0.0,
+    "layer": 0
+  }
+}

@@ -5,6 +5,7 @@
   "category": "light_sound",
   "summary": "Glowing block letters that light the wall behind them",
   "min_app": "0.4.0",
+  "hangs": "",
   "answers": [
     "on",
     "off"

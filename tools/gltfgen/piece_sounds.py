@@ -38,6 +38,36 @@ def tone(notes: list[tuple[float, float, float]], seconds: float, decay: float, 
     return [v / peak * 0.8 for v in out]
 
 
+def tune() -> list[float]:
+    """Four bars of a lazy cafe waltz for a jukebox: a bass note and two chords
+    to the bar, with a tune over them."""
+    beat = 0.5
+    bars = ((130.8, (329.6, 392.0, 493.9)), (110.0, (261.6, 329.6, 392.0)), (146.8, (261.6, 349.2, 440.0)),
+            (98.0, (246.9, 349.2, 392.0)))
+    melody = ((0, 784.0, 1.5), (1.5, 659.3, 0.5), (2, 587.3, 1), (3, 659.3, 2), (5, 523.3, 1), (6, 587.3, 1), (7, 698.5, 1),
+              (8, 880.0, 1), (9, 784.0, 2), (11, 659.3, 0.5), (11.5, 587.3, 0.5))
+    n = int(RATE * beat * 3 * len(bars))
+    out = [0.0] * n
+
+    def ring(at: float, freq: float, seconds: float, gain: float, decay: float) -> None:
+        first = int(at * RATE)
+        for i in range(min(int(seconds * RATE), n - first)):
+            u = i / RATE
+            env = math.exp(-u * decay) * min(1.0, u * 120, (seconds - u) * 40)
+            out[first + i] += gain * env * (math.sin(2 * math.pi * freq * u) + 0.25 * math.sin(4 * math.pi * freq * u))
+
+    for bar, (bass, chord) in enumerate(bars):
+        start = bar * 3 * beat
+        ring(start, bass, 1.3, 0.8, 1.6)
+        for k in (1, 2):
+            for freq in chord:
+                ring(start + k * beat, freq, 0.45, 0.22, 5.0)
+    for at, freq, beats in melody:
+        ring(at * beat, freq, beats * beat + 0.15, 0.6, 2.2)
+    peak = max(abs(v) for v in out)
+    return [v / peak * 0.7 for v in out]
+
+
 def sound(samples: list[float]) -> bytes:
     """samples: -1 to 1."""
     return wav(int(max(-1.0, min(1.0, v)) * 32767) for v in samples)
@@ -50,6 +80,7 @@ SOUNDS = {
     "door": lambda: tone([(0.0, 110.0, 1.0), (0.0, 165.0, 0.5)], 0.5, 7.0, noise=0.4),
     "fanfare": lambda: tone([(0.0, 523.3, 1.0), (0.14, 659.3, 1.0), (0.28, 784.0, 1.0), (0.42, 1046.5, 1.2)],
                              1.2, 3.5),
+    "tune": tune,
     "whoosh": lambda: tone([(0.0, 220.0, 0.2)], 0.6, 5.0, noise=1.0),
 }
 

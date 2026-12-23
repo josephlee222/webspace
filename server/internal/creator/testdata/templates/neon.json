@@ -1,0 +1,10 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Noodles, and the chimes in the tea shop"},
+    {"join": "ada"},
+    {"move": "ada", "to": [-8.5, 0.25, -4.9]},
+    {"interact": "cook", "who": "ada"},
+    {"move": "ada", "to": [-7, 0.25, 5]}
+  ]
+}

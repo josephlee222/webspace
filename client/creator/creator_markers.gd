@@ -5,6 +5,9 @@ extends Node3D
 ## a rebuild while it is dragged, and the one picked for a tap (pick()). The
 ## selected piece's marker is lit and its bounds outlined.
 
+## A picture came in: sync() again to show it.
+signal picture_ready
+
 const SELECT_COLOUR := Color(1.0, 0.82, 0.3)
 
 var build := CreatorPieceBuild.new()
@@ -59,6 +62,25 @@ func sync(pieces: CreatorPieces, moving := "") -> void:
 			remove_child(v)
 			v.free()
 	select(_selected if seen.has(_selected) else "")
+
+
+## Shows the pictures of `photos`, each piece again once its picture is in.
+func use_photos(photos: CreatorPhotos) -> void:
+	if build.photos.loaded.is_connected(_on_picture):
+		build.photos.loaded.disconnect(_on_picture)
+	build.photos = photos
+	photos.loaded.connect(_on_picture)
+
+
+func _on_picture(file: String) -> void:
+	var again := false
+	for n: String in _views:
+		var v: CreatorPieceView = _views[n]
+		if v.shows(file):
+			v.built_from = []
+			again = true
+	if again:
+		picture_ready.emit()
 
 
 func clear() -> void:

@@ -1,15 +1,15 @@
 class_name CreateSection
 extends VBoxContainer
 ## The start page's Create section: My spaces, each a card that opens the
-## editor (its menu renames or deletes it), and New space, which opens the
-## NewSpaceSheet. Spaces live on this device until they are published.
+## editor (its menu renames it, keeps it as a template or deletes it), and New
+## space, which opens the New space page. Spaces live on this device until
+## they are published.
 
 const PICTURE_DP := 72.0
 
 var list: VBoxContainer
 var empty: EmptyState
 var new_button: Button
-var sheet: NewSpaceSheet
 var menu: Menu
 var _model: StartModel
 
@@ -18,32 +18,16 @@ func _init(m: StartModel) -> void:
 	_model = m
 	name = "Create"
 	B.spacing(self, &"2xl")
-	new_button = B.named(B.button(tr("New space"), &"filled", open_new, &"accent"), "New") as Button
+	new_button = B.named(B.button(tr("New space"), &"filled", _model.new_space, &"accent"), "New") as Button
 	B.icon(new_button, &"plus", 20)
 	new_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var head := SectionHeader.make(tr("My spaces"))
 	head.add_trailing(new_button)
 	list = B.named(B.vbox(&""), "List") as VBoxContainer
 	empty = EmptyState.make(&"box", tr("Make your first space"),
-		tr("Start from a lawn, a garden, an island or a room, then build it with blocks."), tr("New space"))
-	empty.action_button.pressed.connect(open_new)
+		tr("Start from a finished game or place, or from blank ground, and change what you like."), tr("New space"))
+	empty.action_button.pressed.connect(_model.new_space)
 	B.add(self, [head, list, empty])
-	sheet = NewSpaceSheet.new()
-	sheet.create_pressed.connect(func(title: String, template: String) -> void:
-		sheet.close()
-		_model.create_space(title, template))
-
-
-## A sheet never attached goes with the section.
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(sheet) and sheet.get_parent() == null:
-		sheet.free()
-
-
-## The sheet goes into the screen's top level, over the page.
-func attach_sheet(host: Control) -> void:
-	if sheet.get_parent() == null:
-		host.add_child(sheet)
 
 
 func render() -> void:
@@ -53,14 +37,8 @@ func render() -> void:
 	var spaces := _model.my_spaces()
 	empty.visible = spaces.is_empty()
 	new_button.visible = not spaces.is_empty()
-	new_button.disabled = _model.creating()
 	for s: Dictionary in spaces:
 		list.add_child(_card(s))
-
-
-func open_new() -> void:
-	sheet.show_templates(StartModel.templates())
-	sheet.open()
 
 
 func _card(s: Dictionary) -> ListRow:
@@ -83,6 +61,7 @@ func _open_menu(at: Control, id: String, title: String) -> void:
 	menu = Menu.make([
 		{id = &"open", text = "Open in the editor", icon = &"pencil"},
 		{id = &"rename", text = "Rename", icon = &"pencil"},
+		{id = &"template", text = "Save as template", icon = &"copy"},
 		{id = &"delete", text = "Delete", icon = &"trash-2", destructive = true},
 	], title)
 	menu.picked.connect(_on_menu.bind(id, title))
@@ -95,6 +74,8 @@ func _on_menu(what: StringName, id: String, title: String) -> void:
 			_model.open_project(id)
 		&"rename":
 			_rename(id, title)
+		&"template":
+			_save_template(id, title)
 		&"delete":
 			_delete(id, title)
 
@@ -107,6 +88,17 @@ func _rename(id: String, current: String) -> void:
 	d.chosen.connect(func(what: StringName, text: String) -> void:
 		if what == &"save":
 			_model.rename_project(id, text))
+	d.open()
+
+
+func _save_template(id: String, current: String) -> void:
+	var d := Dialog.make(tr("Save as template"), tr("Keeps a copy to start new spaces from, on this device."))
+	d.add_field("", current, tr("Name"))
+	d.add_action(Dialog.CANCEL, tr("Cancel"))
+	d.add_action(&"save", tr("Save"), &"accent")
+	d.chosen.connect(func(what: StringName, text: String) -> void:
+		if what == &"save":
+			_model.save_template(id, text if text.strip_edges() != "" else current))
 	d.open()
 
 

@@ -23,6 +23,7 @@ var pieces: CreatorPieces
 var piece_tool := CreatorPieceTool.new()
 var history := CreatorHistory.new()
 var game := CreatorGame.new()
+var photos := CreatorPhotos.new()
 var stage: CreatorStage
 var cam: CreatorCamera
 var tool := Tool.BLOCKS
@@ -55,6 +56,11 @@ func reset() -> void:
 	pieces = CreatorPieces.new(project.source.doc)
 	history.reset(project.source.world, pieces)
 	piece_tool.markers = stage.markers if stage else null
+	photos.open(project.source.dir)
+	if stage:
+		stage.markers.use_photos(photos)
+		if not stage.markers.picture_ready.is_connected(piece_tool.redraw):
+			stage.markers.picture_ready.connect(piece_tool.redraw)
 	piece_tool.cam = cam
 	game.reset(pieces, history)
 	piece_tool.reset(pieces, history, game)
@@ -67,6 +73,7 @@ func clear() -> void:
 	edit.cancel()
 	select.clear()
 	pieces = null
+	photos.open("")
 	game.reset(null, null)
 	piece_tool.selected = ""
 	piece_tool.placing = ""

@@ -1,0 +1,20 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Along the course, into the water, back to a checkpoint, and up to the star"},
+    {"join": "ada"},
+    {"wait": 5.2},
+    {"expect": {"game_phase": "playing"}},
+    {"move": "ada", "to": [3.75, 1.0, 14.5]},
+    {"move": "ada", "to": [15.25, 1.0, 14.25]},
+    {"note": "A fall into the water costs no points and ends nothing"},
+    {"move": "ada", "to": [8.0, -0.5, 5.0]},
+    {"wait": 0.2},
+    {"move": "ada", "to": [15.0, 1.0, -13.5]},
+    {"wait": 1},
+    {"move": "ada", "to": [-3.25, 1.0, -14.25]},
+    {"wait": 1},
+    {"move": "ada", "to": [0.0, 7.0, -1.0]},
+    {"expect": {"player.game_wins": 1, "game_phase": "results", "game_says": "ada wins"}, "who": "ada"}
+  ]
+}

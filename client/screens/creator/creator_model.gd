@@ -5,6 +5,7 @@ extends ScreenModel
 ## - `project` (CreatorProject): the open project's source, saving, checks.
 ## - `layers` (CreatorLayers): its layers and their colours.
 ## - `tools` (CreatorTools): the tool, the pointer, pieces, stamps, undo.
+## - `yours` (CreatorYours): the template's "Make it yours" list.
 ## - `publisher` (CreatorPublisher): Test on server and Publish.
 ##
 ## This opens and closes them together and moves the camera. The 3D parts
@@ -22,6 +23,8 @@ var edit := CreatorEdit.new()
 var project := CreatorProject.new()
 var layers := CreatorLayers.new(project, edit)
 var tools := CreatorTools.new(project, layers, edit)
+## The template's "Make it yours" list.
+var yours := CreatorYours.new(project, tools)
 ## AppCreator gives it.
 var publisher: CreatorPublisher
 var stage: CreatorStage:
@@ -40,8 +43,10 @@ var look_rev := 0  ## Up by one on each sky or weather change (CreatorLook).
 
 func _init() -> void:
 	project.opened.connect(_on_opened)
-	for part: RefCounted in [project, layers, tools]:
+	for part: RefCounted in [project, layers, tools, yours]:
 		part.connect(&"changed", notify_changed)
+	project.changed.connect(yours.check)
+	tools.changed.connect(yours.check)
 
 
 ## Opens project `id`; it is ready after a few tick()s.
@@ -58,6 +63,7 @@ func close() -> void:
 	if stage:
 		stage.clear()
 		stage.ghost.hide_all()
+	yours.clear()
 	tools.clear()
 	edit.world = null
 
@@ -81,6 +87,7 @@ func _on_opened() -> void:
 	_restore_view()
 	layers.reset()
 	tools.reset()
+	yours.reset()
 
 
 ## The camera, grid height and layer the project was left with

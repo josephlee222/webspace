@@ -56,6 +56,14 @@ static func place_tools(world: Rect2, margin: float, bars: Array[Control], plane
 	put(plane, at)
 
 
+## The "Make it yours" list at the bottom left of `room`; `under` is where the
+## tool bar ends.
+static func place_yours(yours: CreatorYoursPanel, room: Rect2, under: float) -> void:
+	if yours.visible:
+		yours.fit(room.end.y - under, room.size.y, room.size.x)
+		put(yours, Vector2(room.position.x, room.end.y - yours.get_combined_minimum_size().y))
+
+
 ## The world's top-left corner: under the top bar, right of the rail, in
 ## the screen's own units (the safe area's).
 static func bars_corner(top_bar: CreatorTopBar, rail: CreatorRail) -> Vector2:

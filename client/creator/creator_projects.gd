@@ -2,16 +2,13 @@ class_name CreatorProjects
 extends RefCounted
 ## The spaces a creator makes in the app (docs/creating.md): one folder each
 ## under user://creator/<id>/, holding project.json (title, template, when it
-## was made and last saved) and source/, the voxel space source (voxspace.json
-## + voxels/*.vox) the editor saves and wsd builds. New spaces start as a copy
-## of a bundled template (res://creator/ templates, made by
-## tools/gltfgen/templates.py). File work: call from a worker thread (rule 4)
-## when it may be slow (create copies a few hundred kilobytes).
+## was made and last saved, how far its "Make it yours" list is) and source/,
+## the voxel space source (voxspace.json + voxels/*.vox) the editor saves and
+## wsd builds. New spaces start as a copy of a template (CreatorTemplates).
+## File work: call from a worker thread (rule 4) when it may be slow (create
+## copies a few hundred kilobytes).
 
 const ROOT := "user://creator"
-const TEMPLATES := "res://creator/templates"
-## The bundled templates, in the order New space shows them.
-const TEMPLATE_NAMES: Array[String] = ["lawn", "garden", "island", "room"]
 const META := "project.json"
 const SOURCE_DIR := "source"
 const SOURCE_FILE := "voxspace.json"
@@ -45,28 +42,32 @@ func list() -> Array[Dictionary]:
 
 
 ## A new project from a template, titled `title`: its id, or "" when the
-## template is unknown or the files could not be written.
-func create(title: String, template: String) -> String:
-	if template not in TEMPLATE_NAMES:
+## template is unknown or the files could not be written. `templates` has the
+## person's own ones.
+func create(title: String, template: String, templates := CreatorTemplates.new()) -> String:
+	var from := templates.source_dir(template)
+	if from == "":
 		return ""
-	var id := _new_id()
+	var id := new_id(root)
 	var dir := folder(id)
 	if DirAccess.make_dir_recursive_absolute(source_dir(id)) != OK:
 		return ""
-	if not _copy_tree(TEMPLATES.path_join(template), source_dir(id)) or not _set_source_title(id, title):
-		_remove_tree(dir)
+	if not copy_tree(from, source_dir(id)) or not _set_source_title(id, title):
+		remove_tree(dir)
 		return ""
 	var now := Time.get_unix_time_from_system()
-	if not _write_meta(id, {"title": clean_title(title), "template": template, "made": now, "changed": now}):
-		_remove_tree(dir)
+	# A space from a template of one's own is made one's own already.
+	if not _write_meta(id, {"title": clean_title(title), "template": templates.base_of(template), "made": now, "changed": now,
+			"done": [], "yours_away": template.begins_with(CreatorTemplates.MINE)}):
+		remove_tree(dir)
 		return ""
 	return id
 
 
 func remove(id: String) -> bool:
-	if not _valid_id(id) or not DirAccess.dir_exists_absolute(folder(id)):
+	if not valid_id(id) or not DirAccess.dir_exists_absolute(folder(id)):
 		return false
-	return _remove_tree(folder(id))
+	return remove_tree(folder(id))
 
 
 ## Renames a project and its space (voxspace.json manifest.title).
@@ -87,9 +88,20 @@ func touch(id: String) -> void:
 		_write_meta(id, m)
 
 
-## {id, title, template, made, changed}, or {} for no such project.
+## Keeps how far the "Make it yours" list is: the lines done, and whether the
+## list was put away.
+func set_yours(id: String, done: Array, away: bool) -> void:
+	var m := meta(id)
+	if not m.is_empty():
+		m.done = done
+		m.yours_away = away
+		_write_meta(id, m)
+
+
+## {id, title, template (a bundled one's name), made, changed, done,
+## yours_away}, or {} for no such project.
 func meta(id: String) -> Dictionary:
-	if not _valid_id(id):
+	if not valid_id(id):
 		return {}
 	var text := FileAccess.get_file_as_string(folder(id).path_join(META))
 	var data: Variant = JSON.parse_string(text) if text != "" else null
@@ -102,6 +114,8 @@ func meta(id: String) -> Dictionary:
 		"template": String(d.get("template", "")),
 		"made": float(d.get("made", 0.0)),
 		"changed": float(d.get("changed", 0.0)),
+		"done": (d.get("done", []) as Array).map(func(i: Variant) -> int: return int(i)) if d.get("done") is Array else [],
+		"yours_away": bool(d.get("yours_away", false)),
 	}
 
 
@@ -121,19 +135,20 @@ static func clean_title(title: String) -> String:
 	return t if t != "" else "My space"
 
 
-func _new_id() -> String:
+## An id no folder in `where` has.
+static func new_id(where: String) -> String:
 	var bytes := Crypto.new().generate_random_bytes(ID_LENGTH)
 	while true:
 		var id := ""
 		for b in bytes:
 			id += ID_CHARS[b % ID_CHARS.length()]
-		if not DirAccess.dir_exists_absolute(folder(id)):
+		if not DirAccess.dir_exists_absolute(where.path_join(id)):
 			return id
 		bytes = Crypto.new().generate_random_bytes(ID_LENGTH)
 	return ""
 
 
-static func _valid_id(id: String) -> bool:
+static func valid_id(id: String) -> bool:
 	if id.length() != ID_LENGTH:
 		return false
 	for c in id:
@@ -154,7 +169,8 @@ func _set_source_title(id: String, title: String) -> bool:
 
 
 func _write_meta(id: String, m: Dictionary) -> bool:
-	var keep := {"title": m.title, "template": m.template, "made": m.made, "changed": m.changed}
+	var keep := {"title": m.title, "template": m.template, "made": m.made, "changed": m.changed, "done": m.done,
+		"yours_away": m.yours_away}
 	return write_file(folder(id).path_join(META), JSON.stringify(keep, "  ").to_utf8_buffer())
 
 
@@ -175,7 +191,7 @@ static func write_file(path: String, bytes: PackedByteArray) -> bool:
 	return DirAccess.rename_absolute(part, path) == OK
 
 
-static func _copy_tree(from: String, to: String) -> bool:
+static func copy_tree(from: String, to: String) -> bool:
 	if not DirAccess.dir_exists_absolute(from):
 		return false
 	DirAccess.make_dir_recursive_absolute(to)
@@ -186,16 +202,16 @@ static func _copy_tree(from: String, to: String) -> bool:
 		if not write_file(to.path_join(name), bytes):
 			return false
 	for name in DirAccess.get_directories_at(from):
-		if not _copy_tree(from.path_join(name), to.path_join(name)):
+		if not copy_tree(from.path_join(name), to.path_join(name)):
 			return false
 	return true
 
 
-static func _remove_tree(path: String) -> bool:
+static func remove_tree(path: String) -> bool:
 	if not DirAccess.dir_exists_absolute(path):
 		return true
 	for name in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(name))
 	for name in DirAccess.get_directories_at(path):
-		_remove_tree(path.path_join(name))
+		remove_tree(path.path_join(name))
 	return DirAccess.remove_absolute(path) == OK

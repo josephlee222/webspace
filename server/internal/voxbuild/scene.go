@@ -105,6 +105,7 @@ type Scene struct {
 	edges          string
 	layers         []*layer
 	props          []*prop
+	pictures       []*picture
 	lanes          []*lane
 	colliders      []*collider
 	hulls          []hull // convex collider points
@@ -368,6 +369,16 @@ func (s *Scene) meshAll() error {
 		}
 		p.mesh = m
 	}
+	for _, p := range s.pictures {
+		if p.grid == nil {
+			continue
+		}
+		m, err := meshGrid(p.grid, 16, s.voxelMaterials, s.anims, nil, true)
+		if err != nil {
+			return err
+		}
+		p.mesh = m
+	}
 	for _, lm := range s.laneModels() {
 		if len(lm.grid.Pal.Neon) > 0 && s.anims == nil {
 			s.anims = &animTable{}
@@ -392,7 +403,7 @@ func (s *Scene) Triangles() int {
 			}
 		}
 	}
-	return n
+	return n + pictureTriangles*len(s.pictures)
 }
 
 func (s *Scene) meshes() []meshed {
@@ -401,6 +412,9 @@ func (s *Scene) meshes() []meshed {
 		out = append(out, l.mesh)
 	}
 	for _, p := range s.props {
+		out = append(out, p.mesh)
+	}
+	for _, p := range s.pictures {
 		out = append(out, p.mesh)
 	}
 	for _, lm := range s.laneModels() {
@@ -593,6 +607,19 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 		if children := voxelChildren(p.name, p.mesh); len(children) > 0 {
 			node.Set("children", children)
 		}
+		roots = append(roots, addNode(node))
+	}
+	assets := &pictureAssets{g: g, images: &images, textures: &textures, samplers: &samplers, materials: &materials,
+		texture: map[[32]byte]int{}, material: map[string]int{}, sampler: map[bool]int{}}
+	for _, p := range s.pictures {
+		children := voxelChildren(p.name, p.mesh)
+		meshes = append(meshes, pyjson.NewObject("name", p.name+"_picture", "primitives", []any{p.quad(g, assets.add(p))}))
+		children = append(children, addNode(pyjson.NewObject("name", p.name+"_picture", "mesh", pyjson.Int(len(meshes)-1))))
+		node := pyjson.NewObject("name", p.name, "translation", p.t)
+		if p.yaw != 0 {
+			node.Set("rotation", yawQuat(p.yaw))
+		}
+		node.Set("children", children)
 		roots = append(roots, addNode(node))
 	}
 	roots = append(roots, s.laneNodes(addNode, voxelChildren)...)

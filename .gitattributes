@@ -17,6 +17,7 @@ samples/*/thumbnail.png -filter -diff -merge binary
 client/avatar/portraits/*.png -filter -diff -merge binary
 # The New space sheet's template pictures (templates.py).
 client/creator/thumbs/*.png -filter -diff -merge binary
+client/creator/thumbs/*.webp -filter -diff -merge binary
 # The Stamps sheet's pictures (stamps.py): small, plain git
 client/creator/stamps/thumbs/*.png -filter -diff -merge binary
 # Doc pictures: small, plain git
@@ -26,6 +27,8 @@ client/tests/screens/baseline/*.png -filter -diff -merge binary
 *.ttf binary
 # Voxel layers (MagicaVoxel .vox) of voxel space sources stay in plain git
 *.vox binary
+# The piece library's built-in pictures (pictures.py): small, plain git
+server/internal/pieces/library/pictures/*.png -filter -diff -merge binary
 # wsd's voxel builder: the kit's grain texture it embeds and the
 # kit's builds its tests compare with, small, plain git (CI checks out no LFS)
 server/internal/voxbuild/voxel_grain.png -filter -diff -merge binary

@@ -207,9 +207,9 @@ func build() -> Dictionary:
 		_fail(f)
 		return f
 	var s := server(link.origin)
-	if source_version() > CreatorGame.PLAIN_VERSION:
+	if source_version() > CreatorPieces.PLAIN_VERSION:
 		var who_am_i := await s.me()
-		if not who_am_i.ok or int(who_am_i.body.get("voxspace", CreatorGame.PLAIN_VERSION)) < source_version():
+		if not who_am_i.ok or int(who_am_i.body.get("voxspace", CreatorPieces.PLAIN_VERSION)) < source_version():
 			if who_am_i.ok:
 				who_am_i = {ok = false, error = "local", message = tr(
 					"%s runs an older version that can't play games yet. Ask its host to update it, or turn the game off.")
@@ -348,7 +348,7 @@ static func unpack(p: CreatorProjects, title: String, zip: PackedByteArray) -> S
 	if reader.open(tmp) == OK:
 		id = p.create(title, "lawn")
 		var dir := p.source_dir(id)
-		if id != "" and CreatorProjects._remove_tree(dir):
+		if id != "" and CreatorProjects.remove_tree(dir):
 			for f in reader.get_files():
 				if f.ends_with("/") or f.begins_with("/") or f.contains(".."):
 					continue

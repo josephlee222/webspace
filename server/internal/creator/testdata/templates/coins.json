@@ -1,0 +1,32 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Twenty coins of the ones about the island win the round"},
+    {"join": "ada"},
+    {"join": "bo"},
+    {"wait": 10.2},
+    {"expect": {"game_phase": "playing"}},
+    {"move": "ada", "to": [0.0, 0.25, 9.0]},
+    {"move": "ada", "to": [-3, 0.0, 10.5]},
+    {"move": "ada", "to": [3.5, 0.25, 10]},
+    {"move": "ada", "to": [0.25, 0.0, 14]},
+    {"move": "ada", "to": [0.25, 0.0, 17]},
+    {"move": "ada", "to": [0.25, 0.0, 19.5]},
+    {"move": "ada", "to": [-8, 0.25, 7.5]},
+    {"move": "ada", "to": [-10.5, 0.25, 4]},
+    {"move": "ada", "to": [-12.5, 0.25, 0.5]},
+    {"move": "ada", "to": [-13, -0.25, -4]},
+    {"move": "ada", "to": [-3.25, 3.25, -6.5]},
+    {"move": "ada", "to": [-7.25, 3.25, -6]},
+    {"move": "ada", "to": [-5, 0.25, -3]},
+    {"move": "ada", "to": [-1.25, 2.0, -8.75]},
+    {"move": "ada", "to": [2.5, 0.25, -11]},
+    {"move": "ada", "to": [6.5, 0.25, -8.5]},
+    {"move": "ada", "to": [4.0, 0.25, -3.5]},
+    {"move": "ada", "to": [8.0, 0.25, -4]},
+    {"move": "ada", "to": [10, 4.0, 0]},
+    {"expect": {"player.game_score": 19, "game_phase": "playing"}, "who": "ada"},
+    {"move": "ada", "to": [8, 0.25, 4.5]},
+    {"expect": {"player.game_score": 20, "game_phase": "results", "game_says": "ada wins"}, "who": "ada"}
+  ]
+}

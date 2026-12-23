@@ -1,0 +1,236 @@
+{
+  "format": "webspace-voxspace",
+  "version": 10,
+  "manifest": {
+    "title": "My space",
+    "description": "An island race to 20 coins",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#58a8ee",
+        "horizon": "#b4e0f4",
+        "ground": "#4aa6d0"
+      },
+      "sun": {
+        "yaw": 40,
+        "elevation": 52,
+        "color": "#fff3dc",
+        "energy": 1.4
+      },
+      "ambient": {
+        "color": "#e8f0ff",
+        "energy": 0.6
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "none"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 160000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-21.0, -1.0, -21.0],
+        "hi": [21.0, 5.5, 21.0]
+      },
+      "materials": {
+        "water": [
+          {
+            "index": 14,
+            "flow": [0.05, 0.02]
+          },
+          {
+            "index": 15,
+            "flow": [0.0, 0.6]
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-5.75, 0.0, -0.5],
+        "hi": [15.75, 1.25, 15.625]
+      },
+      "materials": {
+        "glow": [5, 6]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-16.75, 0.25, -13.75],
+        "hi": [21.0, 6.25, 13.5]
+      },
+      "collide": "none"
+    },
+    {
+      "name": "plants",
+      "file": "voxels/plants.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-10.625, 0.25, -6.125],
+        "hi": [7.125, 0.875, 6.625]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Beach",
+      "position": [0.0, 0.25, 11.5]
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "card",
+      "eye": [2.0, 9.5, 22.0],
+      "target": [-1.0, 0.0, 0.0],
+      "fov": 50.0
+    },
+    {
+      "name": "start",
+      "eye": [0.0, 2.2, 14.5],
+      "target": [-1.0, 2.4, 0.0],
+      "fov": 60.0
+    },
+    {
+      "name": "pool",
+      "eye": [-0.5, 2.6, 5.5],
+      "target": [-5.0, 1.6, -2.0],
+      "fov": 60.0
+    },
+    {
+      "name": "jetty",
+      "eye": [-6.0, 2.5, 13.0],
+      "target": [6.0, 0.5, 14.0],
+      "fov": 60.0
+    }
+  ],
+  "game": {
+    "title": "Coin rush",
+    "round": {
+      "seconds": 240,
+      "players": 2
+    },
+    "win": {
+      "by": "first",
+      "target": 20
+    },
+    "rules": [
+      {
+        "when": {
+          "on": "round_start"
+        },
+        "then": [
+          {
+            "do": "toast",
+            "text": "Grab the coins!"
+          }
+        ]
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "kind": "pickup",
+      "name": "coins",
+      "position": [0.0, 0.25, 9.0],
+      "settings": {
+        "respawn": 12,
+        "more": [
+          [-3, 0.0, 10.5],
+          [3.5, 0.25, 10],
+          [0.25, 0.0, 14],
+          [0.25, 0.0, 17],
+          [0.25, 0.0, 19.5],
+          [-8, 0.25, 7.5],
+          [-10.5, 0.25, 4],
+          [-12.5, 0.25, 0.5],
+          [-13, -0.25, -4],
+          [-3.25, 3.25, -6.5],
+          [-7.25, 3.25, -6],
+          [-5, 0.25, -3],
+          [-1.25, 2.0, -8.75],
+          [2.5, 0.25, -11],
+          [6.5, 0.25, -8.5],
+          [4.0, 0.25, -3.5],
+          [8.0, 0.25, -4],
+          [10, 4.0, 0],
+          [8, 0.25, 4.5],
+          [5.5, 0.25, 6.5],
+          [12.5, 0.25, 4.25],
+          [14.25, 0.25, 4.25],
+          [16, 0.0, 4.25],
+          [18, 0.0, 3],
+          [18, 0.0, 6],
+          [-8.5, 0.25, 2.5],
+          [-3, 0.25, 4],
+          [3, 0.25, 3.0],
+          [0, 0.25, 0.25],
+          [-9.5, 1.75, -9.5],
+          [-5, 1.75, -12.5],
+          [10.5, 3.25, -3.0],
+          [5.25, 0.25, 1.0],
+          [-6.5, -0.25, 11],
+          [7, 0.25, 9.5]
+        ]
+      }
+    },
+    {
+      "kind": "round_board",
+      "name": "scores",
+      "position": [-7.0, 0.25, 6.75],
+      "yaw": 40.0
+    },
+    {
+      "kind": "sign_board",
+      "name": "welcome",
+      "position": [4.0, 0.25, 7.5],
+      "yaw": -40.0,
+      "settings": {
+        "text": "First to 20 coins wins. There are some behind the waterfall!",
+        "colour": "#8a5a3a"
+      }
+    },
+    {
+      "kind": "portal",
+      "name": "home",
+      "position": [-9.25, -0.5, 11.25],
+      "yaw": 135.0,
+      "settings": {
+        "address": "../plaza",
+        "title": "Back to the plaza",
+        "frame": "arch",
+        "surface": "shimmer"
+      }
+    }
+  ],
+  "editor": {
+    "camera": {
+      "focus": [0.0, 0.0, 0.0],
+      "yaw": 38.0,
+      "pitch": -40.0,
+      "distance": 38.0
+    },
+    "grid": 0.0,
+    "layer": 0
+  }
+}

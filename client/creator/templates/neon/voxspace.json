@@ -1,0 +1,514 @@
+{
+  "format": "webspace-voxspace",
+  "version": 10,
+  "manifest": {
+    "title": "My space",
+    "description": "A rainy night market with neon signs",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#0a0d24",
+        "horizon": "#43285e",
+        "ground": "#141522"
+      },
+      "sun": {
+        "yaw": 30,
+        "elevation": 55,
+        "color": "#9fb0ff",
+        "energy": 0.35
+      },
+      "ambient": {
+        "color": "#9a90d8",
+        "energy": 0.55
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "night",
+        "horizon": "city",
+        "skyline": "megacity"
+      },
+      "fog": {
+        "color": "#2a1c4c",
+        "density": 0.006
+      },
+      "weather": {
+        "rain": 0.35,
+        "wet": 0.75,
+        "wind": 2.0,
+        "wind_yaw": 20.0
+      }
+    }
+  },
+  "budget": {
+    "triangles": 160000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-20.0, -0.5, -11.0],
+        "hi": [20.0, 11.0, 11.0]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 9,
+            "strength": 1.1
+          },
+          {
+            "index": 10,
+            "strength": 1.1
+          },
+          {
+            "index": 11,
+            "strength": 0.9
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-19.75, 0.25, -7.25],
+        "hi": [19.75, 7.625, 8.75]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 1,
+            "strength": 1.7,
+            "spill": 1.6
+          },
+          {
+            "index": 2,
+            "light": {
+              "energy": 1.8,
+              "range": 5.5
+            }
+          },
+          {
+            "index": 3,
+            "strength": 1.4,
+            "spill": 1.8
+          },
+          {
+            "index": 6,
+            "strength": 1.5,
+            "spill": 1.0
+          },
+          {
+            "index": 7,
+            "strength": 1.4
+          },
+          {
+            "index": 9,
+            "strength": 1.5,
+            "spill": 1.0
+          },
+          {
+            "index": 10,
+            "strength": 1.4
+          },
+          {
+            "index": 12,
+            "strength": 1.5,
+            "spill": 1.0
+          },
+          {
+            "index": 13,
+            "strength": 1.4
+          },
+          {
+            "index": 15,
+            "strength": 1.5,
+            "spill": 1.0
+          },
+          {
+            "index": 16,
+            "strength": 1.4
+          },
+          {
+            "index": 17,
+            "strength": 1.7,
+            "spill": 1.6
+          },
+          {
+            "index": 26,
+            "strength": 1.7,
+            "spill": 1.6
+          },
+          {
+            "index": 36,
+            "strength": 1.7,
+            "spill": 1.6
+          },
+          {
+            "index": 40,
+            "strength": 1.7,
+            "spill": 1.6
+          },
+          {
+            "index": 47,
+            "strength": 1.7,
+            "spill": 1.6
+          },
+          {
+            "index": 63,
+            "strength": 1.5
+          },
+          {
+            "index": 64,
+            "strength": 1.8,
+            "spill": 1.5
+          },
+          {
+            "index": 65,
+            "light": {
+              "energy": 1.6,
+              "range": 5.0
+            }
+          },
+          {
+            "index": 66,
+            "strength": 1.3,
+            "spill": 1.4
+          },
+          {
+            "index": 68,
+            "strength": 1.3,
+            "spill": 1.4
+          },
+          {
+            "index": 69,
+            "strength": 1.3,
+            "spill": 1.4
+          },
+          {
+            "index": 70,
+            "strength": 1.5,
+            "spill": 1.2
+          },
+          {
+            "index": 72,
+            "strength": 1.5,
+            "spill": 1.2
+          },
+          {
+            "index": 73,
+            "strength": 1.5,
+            "spill": 1.2
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-2.0, 2.75, 5.5],
+        "hi": [2.0, 5.25, 8.5]
+      },
+      "collide": "none"
+    },
+    {
+      "name": "plants",
+      "file": "voxels/plants.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-19.125, 0.625, 4.125],
+        "hi": [-11.875, 2.875, 6.875]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Street",
+      "position": [-16.0, 0.0, 0.5],
+      "yaw": 270
+    }
+  ],
+  "seats": [
+    {
+      "name": "seat_1",
+      "height": 0.5,
+      "position": [-18.5, 0.75, -5.5]
+    },
+    {
+      "name": "seat_2",
+      "height": 0.5,
+      "position": [-17.0, 0.75, -5.5]
+    },
+    {
+      "name": "seat_3",
+      "height": 0.5,
+      "position": [-15.5, 0.75, -5.5]
+    },
+    {
+      "name": "seat_4",
+      "height": 0.5,
+      "position": [-14.0, 0.75, -5.5]
+    },
+    {
+      "name": "seat_5",
+      "height": 0.75,
+      "position": [-11.0, 1.0, -3.75]
+    },
+    {
+      "name": "seat_6",
+      "height": 0.75,
+      "position": [-9.75, 1.0, -3.75]
+    },
+    {
+      "name": "seat_7",
+      "height": 0.75,
+      "position": [-8.5, 1.0, -3.75]
+    },
+    {
+      "name": "seat_8",
+      "height": 0.75,
+      "position": [-7.25, 1.0, -3.75]
+    },
+    {
+      "name": "seat_9",
+      "height": 0.75,
+      "position": [-6.0, 1.0, -3.75]
+    },
+    {
+      "name": "seat_10",
+      "height": 0.5,
+      "position": [-9.875, 0.75, 5.25],
+      "yaw": 270
+    },
+    {
+      "name": "seat_11",
+      "height": 0.5,
+      "position": [-7.625, 0.75, 5.25],
+      "yaw": 90
+    },
+    {
+      "name": "seat_12",
+      "height": 0.5,
+      "position": [-6.375, 0.75, 5.25],
+      "yaw": 270
+    },
+    {
+      "name": "seat_13",
+      "height": 0.5,
+      "position": [-4.125, 0.75, 5.25],
+      "yaw": 90
+    },
+    {
+      "name": "seat_14",
+      "height": 0.5,
+      "position": [2.0, 0.75, 8.625],
+      "yaw": 90
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "card",
+      "eye": [-13.5, 2.3, 2.6],
+      "target": [2.0, 2.7, -2.4],
+      "fov": 68.0
+    },
+    {
+      "name": "start",
+      "eye": [-18.8, 2.4, 0.8],
+      "target": [-6.0, 2.2, -0.5],
+      "fov": 60.0
+    },
+    {
+      "name": "noodles",
+      "eye": [-5.8, 2.0, -0.6],
+      "target": [-9.6, 1.3, -6.0],
+      "fov": 60.0
+    },
+    {
+      "name": "east",
+      "eye": [13.5, 2.2, -1.5],
+      "target": [-4.0, 2.4, 1.0],
+      "fov": 60.0
+    },
+    {
+      "name": "yard",
+      "eye": [3.0, 2.4, -2.5],
+      "target": [-1.0, 1.2, 9.0],
+      "fov": 60.0
+    },
+    {
+      "name": "corner",
+      "eye": [9.0, 2.2, 2.0],
+      "target": [16.0, 1.6, -6.5],
+      "fov": 60.0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "neon_sign",
+      "name": "sign1",
+      "position": [-16.25, 3.5, -3.625],
+      "settings": {
+        "text": "ARCADE",
+        "colour": "#ff4fb8",
+        "anim": "pulse"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign2",
+      "position": [-8.5, 3.5, -3.625],
+      "settings": {
+        "text": "NOODLES",
+        "colour": "#ffb03a",
+        "anim": "still"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign3",
+      "position": [-1.0, 3.5, -3.625],
+      "settings": {
+        "text": "FRESH",
+        "colour": "#4dffa0",
+        "anim": "still"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign4",
+      "position": [6.75, 3.5, -3.625],
+      "settings": {
+        "text": "RECORDS",
+        "colour": "#a06bff",
+        "anim": "still"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign5",
+      "position": [15.5, 3.5, -3.625],
+      "settings": {
+        "text": "TO LET",
+        "colour": "#35e0ff",
+        "anim": "flicker"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign6",
+      "position": [-15.5, 3.5, 3.625],
+      "yaw": 180.0,
+      "settings": {
+        "text": "PLANTS",
+        "colour": "#4dffa0",
+        "anim": "still"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign7",
+      "position": [-7.0, 3.5, 3.625],
+      "yaw": 180.0,
+      "settings": {
+        "text": "TEA",
+        "colour": "#ff4a4a",
+        "anim": "still"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign8",
+      "position": [7.25, 3.5, 3.625],
+      "yaw": 180.0,
+      "settings": {
+        "text": "TOYS",
+        "colour": "#ffb03a",
+        "anim": "blink"
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "sign9",
+      "position": [15.75, 3.5, 3.625],
+      "yaw": 180.0,
+      "settings": {
+        "text": "GARAGE",
+        "colour": "#35e0ff",
+        "anim": "still"
+      }
+    },
+    {
+      "kind": "npc",
+      "name": "cook",
+      "position": [-8.5, 0.25, -6.5],
+      "yaw": 180.0,
+      "settings": {
+        "title": "Ren",
+        "look": "builtin:bo",
+        "lines": [
+          "Sit, sit! Noodles in two minutes.",
+          "The rain is good for business. Everybody wants something hot.",
+          "That shop on the corner has stood empty for a year. You should open something."
+        ]
+      }
+    },
+    {
+      "kind": "sound_spot",
+      "name": "chimes",
+      "position": [-7.0, 0.25, 5.0],
+      "settings": {
+        "sound": "chime",
+        "volume": 0.5,
+        "radius": 1.5
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "mural",
+      "position": [-19.5, 0.0, 0.0],
+      "yaw": 90.0,
+      "settings": {
+        "image": "builtin:city",
+        "size": 2.25,
+        "height": 0.5,
+        "frame": "black",
+        "lit": true
+      }
+    },
+    {
+      "kind": "portal",
+      "name": "home",
+      "position": [18.75, 0.0, 0.0],
+      "yaw": 270.0,
+      "settings": {
+        "address": "../plaza",
+        "title": "Back to the plaza",
+        "frame": "gate",
+        "surface": "swirl",
+        "colour": "#a06bff"
+      }
+    }
+  ],
+  "editor": {
+    "camera": {
+      "focus": [-2.0, 1.0, 0.0],
+      "yaw": 30.0,
+      "pitch": -40.0,
+      "distance": 34.0
+    },
+    "grid": 0.0,
+    "layer": 0
+  }
+}

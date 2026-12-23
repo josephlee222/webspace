@@ -69,6 +69,9 @@ func build() -> void:
 	model.walk_end_requested.connect(end_walk)
 	model.changed.connect(_on_model_changed)
 	Router.route_changed.connect(_on_route)
+	(Router.model(&"new_space") as NewSpaceModel).created.connect(func(id: String) -> void:
+		Router.close(&"new_space")
+		open_project(id))
 	walk_back = B.named(B.button(tr("Back to the editor"), &"filled", end_walk, &"accent"), "WalkBack") as Button
 	B.icon(walk_back, &"chevron-left", 20)
 	walk_back.visible = false

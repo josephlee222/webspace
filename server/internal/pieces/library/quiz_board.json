@@ -39,7 +39,8 @@
       "min": 5,
       "max": 60,
       "default": 15
-    }
+    },
+    {"name": "size", "type": "choice", "title": "Size", "choices": ["medium", "large"], "help": "2.5 or 5 m wide", "default": "medium"}
   ],
   "example": {
     "name": "quiz",
@@ -72,7 +73,7 @@
       {
         "name": "${name}_board",
         "$model": {
-          "voxel": 0.0625,
+          "voxel": {"$lookup": "size", "in": {"medium": 0.0625, "large": 0.125}},
           "colours": [
             "#283246",
             "#5a4632"
@@ -107,9 +108,9 @@
       {
         "name": "${name}",
         "position": {
-          "$at": [0, 1.5, 0.01]
+          "$at": {"$lookup": "size", "in": {"medium": [0, 1.5, 0.01], "large": [0, 3, 0.02]}}
         },
-        "size": [2.5, 1.875],
+        "size": {"$lookup": "size", "in": {"medium": [2.5, 1.875], "large": [5, 3.75]}},
         "yaw": {
           "$yaw": 0
         }

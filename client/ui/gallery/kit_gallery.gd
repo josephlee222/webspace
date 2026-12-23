@@ -513,6 +513,11 @@ func _tiles() -> void:
 		faces.add_tile(Tile.face(StringName(n.to_lower()), n))
 	faces.selected_id = &"fox"
 	s.add_child(faces)
+	var pictures := TileGrid.new()
+	for n: String in ["Hills", "City", "Waves", "Flower"]:
+		pictures.add_tile(Tile.picture_only(StringName(n.to_lower()), n, _sample_picture()))
+	pictures.selected_id = &"city"
+	s.add_child(pictures)
 	var words := FitGrid.make(4)
 	for w: String in ["maple", "river", "candle", "orbit", "velvet", "summit"]:
 		words.add_child(StatusChip.make(w))

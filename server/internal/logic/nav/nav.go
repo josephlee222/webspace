@@ -116,6 +116,9 @@ func (g *Graph) Point(i int) Vec { return g.pts[i] }
 // Nearest is the point closest to p, or -1 for an empty graph. Height
 // counts double, so a floor above or below loses to one at the same level.
 func (g *Graph) Nearest(p Vec) int {
+	if g == nil {
+		return -1
+	}
 	best, bd := -1, math.Inf(1)
 	for i, q := range g.pts {
 		dx, dy, dz := p[0]-q[0], (p[1]-q[1])*2, p[2]-q[2]

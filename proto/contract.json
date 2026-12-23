@@ -166,6 +166,7 @@
       "MaxGameZones": {"value": 32, "about": "zone pieces of a game"},
       "MaxGameLives": {"value": 20, "about": "lives each player starts a round with"},
       "MaxGamePlayers": {"value": 16, "about": "players a round may wait for"},
+      "MaxStandIns": {"value": 7, "about": "stand-in players in a draft"},
       "MaxGameTarget": {"value": 10000, "about": "the score a game is played to"},
       "MinRoundSeconds": {"value": 15.0, "about": "the shortest round", "schema": ["logic#/properties/game/properties/round/properties/seconds/minimum"]},
       "MaxRoundSeconds": {"value": 3600.0, "about": "the longest round: every round ends when its time is up", "schema": ["logic#/properties/game/properties/round/properties/seconds/maximum"]},

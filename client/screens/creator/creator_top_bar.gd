@@ -204,7 +204,8 @@ func show_state(m: CreatorModel) -> void:
 	var tone := &"danger" if problem else (&"warn" if not m.project.problems.is_empty() else &"good")
 	budget_icon.icon_name = &"circle-alert" if not m.project.problems.is_empty() else &"circle-check"
 	budget_icon.tone = tone
-	budget_bar.color = Ui.tone(tone, &"fill")
+	# The bar is about triangles only; the icon is about everything.
+	budget_bar.color = Ui.tone(CreatorChecks.budget_tone(m.project.problems), &"fill")
 	budget.tooltip_text = tr("%d problems to fix") % m.project.problems.size() if not m.project.problems.is_empty() \
 		else tr("Triangles used of this space's budget")
 	changed = changed or _problems != m.project.problems.size()

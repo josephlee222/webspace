@@ -32,6 +32,7 @@ import (
 //	POST   /api/create/spaces/{id}/publish  {"base": live revision}
 //	POST   /api/create/spaces/{id}/rollback {"revision"}
 //	PUT    /api/create/spaces/{id}/editors  {"editors":[key...]}
+//	PUT    /api/create/spaces/{id}/stand_ins  {"count"}: players in the draft to try a game with
 //	DELETE /api/create/spaces/{id}
 //	GET    /api/create/spaces/{id}/source.zip[?revision=n]
 //
@@ -105,6 +106,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+APIPrefix+"/spaces/{id}/publish", s.authed(true, s.handlePublish))
 	mux.HandleFunc("POST "+APIPrefix+"/spaces/{id}/rollback", s.authed(true, s.handleRollback))
 	mux.HandleFunc("PUT "+APIPrefix+"/spaces/{id}/editors", s.authed(true, s.handleEditors))
+	mux.HandleFunc("PUT "+APIPrefix+"/spaces/{id}/stand_ins", s.authed(true, s.handleStandIns))
 	mux.HandleFunc("DELETE "+APIPrefix+"/spaces/{id}", s.authed(true, s.handleDelete))
 	mux.HandleFunc("GET "+APIPrefix+"/spaces/{id}/source.zip", s.authed(false, s.handleSource))
 }
@@ -425,6 +427,20 @@ func (s *Service) handleEditors(w http.ResponseWriter, r *http.Request, a Actor)
 		return
 	}
 	if err := s.SetEditors(a, r.PathValue("id"), req.Editors); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Service) handleStandIns(w http.ResponseWriter, r *http.Request, a Actor) {
+	var req struct {
+		Count int `json:"count"`
+	}
+	if !readJSON(w, r, &req, maxJSON) {
+		return
+	}
+	if err := s.SetStandIns(a, r.PathValue("id"), req.Count); err != nil {
 		s.fail(w, err)
 		return
 	}

@@ -457,6 +457,7 @@ func _panels() -> void:
 	# scheme, since the world behind them is.
 	var chip_pad := [UiTokens.SPACE_MD, UiTokens.SPACE_XS + 2, UiTokens.SPACE_LG - 2, UiTokens.SPACE_XS + 2]
 	_panel(&"ScrimChip", _flat(Color(_c(&"overlay"), 0.86), UiTokens.RADIUS_FULL, chip_pad))
+	_panel(&"ScrimBox", _flat(Color(_c(&"overlay"), 0.86), UiTokens.RADIUS_XL, chip_pad))  # WorldPanel.tall
 	_panel(&"TooltipBubble", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_FULL, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
 	var snack_pad := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
 	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, snack_pad), UiTokens.SHADOW_TOAST)))

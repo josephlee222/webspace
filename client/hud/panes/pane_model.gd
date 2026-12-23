@@ -239,7 +239,7 @@ static func text_of(v: Variant) -> String:
 	if v == null:
 		return ""
 	if v is float:
-		return str(int(v)) if is_equal_approx(v, roundf(v)) and absf(v) < 1e15 else String.num(v, 3)
+		return Text.number(v, 3)
 	if v is bool:
 		return "true" if v else "false"
 	if v is Array or v is Dictionary:

@@ -207,6 +207,15 @@ func build() -> Dictionary:
 		_fail(f)
 		return f
 	var s := server(link.origin)
+	if source_version() > CreatorGame.PLAIN_VERSION:
+		var who_am_i := await s.me()
+		if not who_am_i.ok or int(who_am_i.body.get("voxspace", CreatorGame.PLAIN_VERSION)) < source_version():
+			if who_am_i.ok:
+				who_am_i = {ok = false, error = "local", message = tr(
+					"%s runs an older version that can't play games yet. Ask its host to update it, or turn the game off.")
+					% CreatorServer.host_of(link.origin)}
+			_fail(who_am_i)
+			return who_am_i
 	_work(tr("Uploading…"))
 	var up := await CreatorUpload.upload(s, link.id, projects.source_dir(project_id), _on_progress)
 	if not up.ok:
@@ -224,10 +233,27 @@ func build() -> Dictionary:
 	return r
 
 
-## Test on server: builds, then hands the draft's address over.
-func test() -> Dictionary:
+## The voxspace.json version of the saved source (a server builds up to its
+## own newest one).
+func source_version() -> int:
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(
+		projects.source_dir(project_id).path_join(CreatorProjects.SOURCE_FILE)))
+	return int(doc.get("version", 0)) if doc is Dictionary else 0
+
+
+## Test on server: builds, then hands the draft's address over. Try a round
+## also puts `stand_ins` players in it who walk about, so one person can see
+## a game for several.
+func test(stand_ins := 0) -> Dictionary:
 	var r := await build()
 	if r.ok and bool(report.get("ok", false)):
+		if stand_ins > 0:
+			_work(tr("Bringing in stand-in players…"))
+			var put := await server(link.origin).set_stand_ins(link.id, stand_ins)
+			if not put.ok:
+				_fail(put)
+				return put
+			_idle()
 		var path := String(link.path) + "~draft"
 		var s := server(link.origin)
 		draft_ready.emit(CreatorServers.address_of(link.origin, path), link.origin, path, s.authorization())

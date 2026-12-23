@@ -9,7 +9,7 @@ extends RefCounted
 ## Something a view shows changed.
 signal changed
 
-enum Tool { BLOCKS, PAINT, SELECT, PIECES, STAMPS }
+enum Tool { BLOCKS, PAINT, SELECT, PIECES, STAMPS, GAME }
 
 ## Grid plane limits, metres.
 const PLANE_MIN := -32.0
@@ -22,6 +22,7 @@ var select: CreatorSelect
 var pieces: CreatorPieces
 var piece_tool := CreatorPieceTool.new()
 var history := CreatorHistory.new()
+var game := CreatorGame.new()
 var stage: CreatorStage
 var cam: CreatorCamera
 var tool := Tool.BLOCKS
@@ -44,6 +45,7 @@ func _init(p: CreatorProject, l: CreatorLayers, e: CreatorEdit) -> void:
 	select = CreatorSelect.new(e)
 	piece_tool.edit = e
 	piece_tool.edited.connect(_after_pieces)
+	game.edited.connect(_after_game)
 	layers.chosen.connect(_on_layer_chosen)
 	layers.dropped.connect(update_ghost)
 
@@ -54,7 +56,8 @@ func reset() -> void:
 	history.reset(project.source.world, pieces)
 	piece_tool.markers = stage.markers if stage else null
 	piece_tool.cam = cam
-	piece_tool.reset(pieces, history)
+	game.reset(pieces, history)
+	piece_tool.reset(pieces, history, game)
 	select.clear()
 	_apply_mirror()  # the mirror stays on from one project to the next
 
@@ -64,6 +67,7 @@ func clear() -> void:
 	edit.cancel()
 	select.clear()
 	pieces = null
+	game.reset(null, null)
 	piece_tool.selected = ""
 	piece_tool.placing = ""
 	hover = {}
@@ -82,12 +86,17 @@ func set_tool(t: Tool) -> void:
 	edit.painting = t == Tool.PAINT
 	edit.cancel()
 	edit.picking = false
-	if t != Tool.PIECES:
+	if t != Tool.PIECES and t != Tool.GAME:
 		piece_tool.placing = ""
-	if t != Tool.SELECT and t != Tool.PIECES:
+	if not picks_pieces():
 		piece_tool.select("")
 	update_ghost()
 	changed.emit()
+
+
+## Taps pick and move pieces with this tool.
+func picks_pieces() -> bool:
+	return tool in [Tool.SELECT, Tool.PIECES, Tool.GAME]
 
 
 func set_shape(s: CreatorEdit.Shape) -> void:
@@ -172,7 +181,7 @@ func pointer_left() -> void:
 func tap(at: Vector2) -> void:
 	if not _can_build():
 		return
-	if tool == Tool.PIECES or tool == Tool.SELECT:
+	if picks_pieces():
 		if piece_tool.tap(at):
 			Haptics.tick()
 		elif tool == Tool.SELECT and piece_tool.selected == "" and not _over_selection(at):
@@ -223,7 +232,7 @@ func pick_at(at: Vector2) -> void:
 func begin(at: Vector2) -> void:
 	if not _can_build():
 		return
-	if tool == Tool.PIECES or tool == Tool.SELECT:
+	if picks_pieces():
 		if piece_tool.begin(at):
 			Haptics.tick()
 		elif tool == Tool.SELECT:
@@ -350,7 +359,7 @@ func update_ghost() -> void:
 		Tool.STAMPS:
 			area = select.stamp_area(hover) if not edit.picking else null
 			kind = CreatorGhost.Kind.PLACE
-		Tool.PIECES:
+		Tool.PIECES, Tool.GAME:
 			area = null
 		_:
 			area = edit.preview(hover) if not edit.picking else null
@@ -449,11 +458,11 @@ func deselect() -> void:
 	changed.emit()
 
 
-## Pieces: the next tap places a `kind`.
-func add_piece(kind: String) -> void:
-	if tool != Tool.PIECES:
+## Pieces and Game: the next tap places a `kind` with `settings`.
+func add_piece(kind: String, settings := {}) -> void:
+	if tool != Tool.PIECES and tool != Tool.GAME:
 		set_tool(Tool.PIECES)
-	piece_tool.start_placing(kind)
+	piece_tool.start_placing(kind, settings)
 	changed.emit()
 
 
@@ -471,6 +480,12 @@ func _over_selection(at: Vector2) -> bool:
 func _after_pieces() -> void:
 	if project.source:
 		project.edited_doc()
+
+
+## A change to the game: its teams' colours show on their pieces.
+func _after_game() -> void:
+	piece_tool.redraw()
+	_after_pieces()
 
 
 ## A paste or stamp may have added colours (and glow or water) to the layer.

@@ -95,6 +95,11 @@ const STATES := {
 	"editor-problems": [&"editor_problems", PHONE_SPACE, true],
 	"editor-pieces": [&"editor_pieces", PHONE_SPACE, true],
 	"editor-piece": [&"editor_piece", PHONE_SPACE, true],
+	"editor-game-start": [&"editor_game_start", PHONE, true],
+	"editor-game-setup": [&"editor_game_setup", PHONE, true],
+	"editor-game-rules": [&"editor_game_rules", PHONE, true],
+	"editor-game-rule": [&"editor_game_rule", PHONE_SPACE, true],
+	"editor-game-next": [&"editor_game_next", PHONE, true],
 	"editor-stamps": [&"editor_stamps", PHONE, true],
 	"editor-select": [&"editor_select", PHONE_SPACE, false],
 	"editor-publish": [&"editor_publish", PHONE, false],
@@ -137,7 +142,7 @@ const MOTION_STEP := 0.04
 const DEFAULTS := ["start-places", "history", "settings-display", "error-not-found", "space-hud"]
 ## States also shot in the light scheme: controls on dark scrims over the
 ## world, the editor's panels, and a game's pane sheets.
-const LIGHT := ["editor", "editor-select", "editor-piece", "space-build", "space-quiz-answer", "space-farm-mabel",
+const LIGHT := ["editor", "editor-select", "editor-piece", "editor-game-rules", "space-build", "space-quiz-answer", "space-farm-mabel",
 	"space-person-card"]
 
 ## The largest UI size (phones are audited at it, and resized to it while a

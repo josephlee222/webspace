@@ -27,6 +27,7 @@ type Space struct {
 	Districts []*District
 	// AutoColliders is how many collider boxes were made from voxels.
 	AutoColliders int
+	navExtra      bool // nobody asked for the nav graph: build without one if it can't be made
 }
 
 // FolderName is the source folder's own name, which names
@@ -56,6 +57,10 @@ func Build(dir string) (*Space, error) {
 	sp := &Space{Dir: dir, Name: FolderName(dir), Doc: doc, Models: exp.Models, Files: exp.Files}
 	if err := sp.fill(); err != nil {
 		return nil, err
+	}
+	if src.Has("game") && sp.Scene.nav == nil {
+		// Stand-in players find their way with it (Try a round).
+		sp.Scene.nav, sp.navExtra = "auto", true
 	}
 	if err := sp.loadDistricts(); err != nil {
 		return nil, err

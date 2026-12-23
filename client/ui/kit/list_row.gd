@@ -109,6 +109,13 @@ var subtitle: String:
 		_refresh()
 
 
+## Lets a long title take more lines instead of ending in "…".
+func wrap_title() -> void:
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	title_label.clip_text = false
+
+
 ## A leading icon from res://ui/icons.
 func set_icon(icon_name: StringName) -> void:
 	_icon_name = icon_name

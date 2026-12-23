@@ -2,6 +2,7 @@
   "format": "webspace-piece/1",
   "kind": "hazard",
   "title": "Hazard",
+  "icon": "triangle-alert",
   "category": "games",
   "summary": "Lava, spikes or water: touching it sends people back or takes a life",
   "min_app": "0.5.0",

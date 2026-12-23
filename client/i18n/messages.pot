@@ -29,6 +29,13 @@ msgstr ""
 msgid "%d here"
 msgstr ""
 
+#: creator/pieces/steps.json
+#, c-format
+msgid "%d life"
+msgid_plural "%d lives"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/places.gd
 #, c-format
 msgid "%d min"
@@ -46,6 +53,11 @@ msgid_plural "%d more bones follow their parents."
 msgstr[0] ""
 msgstr[1] ""
 
+#: screens/creator/creator_game_rules.gd
+#, c-format
+msgid "%d of %d rules. Rules run on the server, so nobody can cheat by changing their app."
+msgstr ""
+
 #: ui/kit/rating_stars.gd
 #, c-format
 msgid "%d of %d stars"
@@ -60,6 +72,13 @@ msgstr ""
 #, c-format
 msgid "%d person here now"
 msgid_plural "%d people here now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: creator/pieces/steps.json
+#, c-format
+msgid "%d point"
+msgid_plural "%d points"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -160,6 +179,23 @@ msgstr ""
 msgid "%s px"
 msgstr ""
 
+#: creator/creator_publisher.gd
+#, c-format
+msgid "%s runs an older version that can't play games yet. Ask its host to update it, or turn the game off."
+msgstr ""
+
+#: creator/pieces/steps.json
+#, c-format
+msgid "%s second"
+msgid_plural "%s seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: creator/creator_pieces.gd
+#, c-format
+msgid "%s start"
+msgstr ""
+
 #: creator/creator_hints.gd
 #, c-format
 msgid "%s the piece to move it · R turns it"
@@ -178,6 +214,11 @@ msgstr ""
 #: hud/portal_model.gd
 #, c-format
 msgid "%s · not secure"
+msgstr ""
+
+#: creator/creator_lines.gd
+#, c-format
+msgid "%s's"
 msgstr ""
 
 #: screens/creator/creator_param_fields.gd
@@ -214,6 +255,10 @@ msgstr ""
 msgid "0: next round"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "0: nobody goes out"
+msgstr ""
+
 #: screens/identity/identity_steps.gd
 msgid "24 words to write on paper"
 msgstr ""
@@ -244,6 +289,10 @@ msgstr ""
 
 #: creator/pieces/npc.json
 msgid "A character who says their lines, greets newcomers, wanders and can walk visitors somewhere"
+msgstr ""
+
+#: creator/creator_game_check.gd
+msgid "A counter has no name."
 msgstr ""
 
 #: creator/pieces/steps.json
@@ -288,6 +337,10 @@ msgstr ""
 
 #: creator/pieces/steps.json
 msgid "A player reaches a score"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "A player reaches {points}"
 msgstr ""
 
 #: screens/start/start_model.gd
@@ -336,8 +389,16 @@ msgstr ""
 msgid "A start, checkpoints in order and a finish, with the best time on a board"
 msgstr ""
 
+#: creator/creator_game_check.gd
+msgid "A team has no name."
+msgstr ""
+
 #: creator/pieces/steps.json
 msgid "A team reaches a score"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "A team reaches {points}"
 msgstr ""
 
 #: creator/pieces/scoreboard.json
@@ -377,6 +438,10 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Add a counter"
+msgstr ""
+
 #: screens/creator/creator_dialogs.gd screens/creator/creator_inspector.gd
 msgid "Add a layer"
 msgstr ""
@@ -391,6 +456,10 @@ msgstr ""
 
 #: screens/creator/creator_list_fields.gd
 msgid "Add a question"
+msgstr ""
+
+#: screens/creator/creator_game_rules.gd
+msgid "Add a rule"
 msgstr ""
 
 #: screens/creator/creator_publish_dialogs.gd screens/creator/creator_publish_sheet.gd
@@ -429,6 +498,14 @@ msgstr ""
 msgid "Add what happens"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "Add {by} to their score at {game}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Add {by} to {counter}"
+msgstr ""
+
 #: screens/build/build_model.gd
 msgid "Added to your stamps in Create"
 msgstr ""
@@ -447,6 +524,10 @@ msgstr ""
 
 #: screens/creator/creator_problems.gd
 msgid "All good"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "All points count towards one score"
 msgstr ""
 
 #: app/settings_schema.gd
@@ -490,6 +571,10 @@ msgstr ""
 
 #: creator/pieces/team_start.json
 msgid "Any"
+msgstr ""
+
+#: creator/creator_pieces.gd
+msgid "Any team"
 msgstr ""
 
 #: hud/chat/person_card.gd
@@ -697,6 +782,10 @@ msgstr ""
 msgid "Blossom tree"
 msgstr ""
 
+#: creator/creator_game.gd
+msgid "Blue"
+msgstr ""
+
 #: creator/stamps/stamps.json
 msgid "Blue flowers"
 msgstr ""
@@ -769,6 +858,10 @@ msgstr ""
 
 #: screens/identity/identity_steps.gd
 msgid "Bring back an identity you backed up: the same you on every server, with what spaces saved."
+msgstr ""
+
+#: creator/creator_publisher.gd
+msgid "Bringing in stand-in players…"
 msgstr ""
 
 #: screens/shortcuts/shortcuts_screen.gd
@@ -951,6 +1044,10 @@ msgstr ""
 msgid "Choose…"
 msgstr ""
 
+#: ui/kit/radio_list.gd
+msgid "Chosen"
+msgstr ""
+
 #: screens/creator/creator_space_settings.gd
 msgid "City"
 msgstr ""
@@ -1042,6 +1139,10 @@ msgstr ""
 msgid "Close tab"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "Close {door}"
+msgstr ""
+
 #: creator/pieces/door.json
 msgid "Closed"
 msgstr ""
@@ -1070,6 +1171,10 @@ msgstr ""
 msgid "Coin hunt"
 msgstr ""
 
+#: creator/creator_game.gd
+msgid "Coin rush"
+msgstr ""
+
 #: creator/pieces/coin_hunt.json
 msgid "Coins"
 msgstr ""
@@ -1086,7 +1191,7 @@ msgstr ""
 msgid "Coins to start with"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd creator/pieces/block_letters.json creator/pieces/button.json creator/pieces/checkpoint.json
+#: screens/creator/creator_game_setup.gd screens/creator/creator_inspector.gd creator/pieces/block_letters.json creator/pieces/button.json
 msgid "Colour"
 msgstr ""
 
@@ -1181,6 +1286,10 @@ msgstr ""
 msgid "Copy the share link"
 msgstr ""
 
+#: screens/creator/creator_game_rules.gd
+msgid "Copy this rule"
+msgstr ""
+
 #: screens/build/build_model.gd
 msgid "Couldn't add it to your stamps"
 msgstr ""
@@ -1231,8 +1340,21 @@ msgstr ""
 msgid "Couldn't save the stamp."
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Countdown before a round"
+msgstr ""
+
 #: creator/pieces/pickup.json creator/pieces/steps.json
 msgid "Counter"
+msgstr ""
+
+#: creator/creator_game.gd
+#, c-format
+msgid "Counter %d"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Counters"
 msgstr ""
 
 #: app/settings_schema.gd
@@ -1371,7 +1493,7 @@ msgstr ""
 msgid "Display name"
 msgstr ""
 
-#: screens/creator/creator_action_bar.gd screens/identity/identity_steps.gd screens/start/welcome_card.gd
+#: screens/creator/creator_action_bar.gd screens/creator/creator_game_rules.gd screens/identity/identity_steps.gd screens/start/welcome_card.gd
 msgid "Done"
 msgstr ""
 
@@ -1440,7 +1562,11 @@ msgstr ""
 msgid "Dry"
 msgstr ""
 
-#: screens/creator/creator_steps_editor.gd screens/history/history_model.gd
+#: screens/creator/creator_game_setup.gd
+msgid "Each player's wins and the last results are there next time"
+msgstr ""
+
+#: screens/creator/creator_game_rules.gd screens/creator/creator_steps_editor.gd screens/history/history_model.gd
 msgid "Earlier"
 msgstr ""
 
@@ -1474,6 +1600,18 @@ msgstr ""
 
 #: creator/pieces/steps.json
 msgid "End the round"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "End the round: nobody wins"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "End the round: they win"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "End the round: {who} wins"
 msgstr ""
 
 #: hud/chat/chat_log.gd
@@ -1512,12 +1650,36 @@ msgstr ""
 msgid "Every few seconds of a round"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Every player has their own"
+msgstr ""
+
 #: screens/identity/identity_model.gd
 msgid "Every word is known, but they don't fit together. Check for a typo or two swapped words."
 msgstr ""
 
-#: app/settings_schema.gd creator/creator_piece_tool.gd creator/pieces/build_bench.json creator/pieces/steps.json
+#: creator/pieces/steps.json
+msgid "Every {seconds} of a round"
+msgstr ""
+
+#: app/settings_schema.gd creator/creator_lines.gd creator/pieces/build_bench.json creator/pieces/steps.json
 msgid "Everyone"
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Everyone for themselves. Most coins when the time is up wins."
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Everyone plays for themselves."
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Everyone together"
+msgstr ""
+
+#: creator/creator_game_check.gd
+msgid "Everything is in place. Ready to play."
 msgstr ""
 
 #: creator/pieces/steps.json
@@ -1587,6 +1749,10 @@ msgstr ""
 
 #: creator/pieces/portal.json
 msgid "Fire"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "First to a score"
 msgstr ""
 
 #: screens/identity/identity_steps.gd
@@ -1693,7 +1859,7 @@ msgstr ""
 msgid "GDExtension bindings"
 msgstr ""
 
-#: creator/pieces/scoreboard.json creator/pieces/steps.json
+#: screens/creator/creator_game_inspector.gd screens/creator/creator_inspectors.gd screens/creator/creator_rail.gd creator/pieces/scoreboard.json
 msgid "Game"
 msgstr ""
 
@@ -1717,12 +1883,20 @@ msgstr ""
 msgid "Get the update"
 msgstr ""
 
+#: creator/creator_game.gd
+msgid "Get to the zone!"
+msgstr ""
+
 #: creator/pieces/steps.json
 msgid "Give or take lives"
 msgstr ""
 
 #: creator/pieces/steps.json
 msgid "Give or take points"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Give {who:them} {by}"
 msgstr ""
 
 #: creator/pieces/pickup.json
@@ -1782,8 +1956,16 @@ msgstr ""
 msgid "Going in %.1f s"
 msgstr ""
 
+#: creator/creator_game.gd
+msgid "Grab the coins!"
+msgstr ""
+
 #: app/settings_schema.gd
 msgid "Graphics quality"
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Green"
 msgstr ""
 
 #: creator/pieces/npc.json
@@ -1846,6 +2028,10 @@ msgstr ""
 msgid "Hide password"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "Hide {piece}"
+msgstr ""
+
 #: app/settings_schema.gd
 msgid "High"
 msgstr ""
@@ -1864,6 +2050,14 @@ msgstr ""
 
 #: screens/settings/settings_screen.gd
 msgid "History cleared"
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Hold the zone"
+msgstr ""
+
+#: screens/creator/creator_steps_editor.gd
+msgid "Holds when this is not so"
 msgstr ""
 
 #: screens/address/address_model.gd
@@ -1890,12 +2084,20 @@ msgstr ""
 msgid "I wrote them down"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Icon"
+msgstr ""
+
 #: app/settings_schema.gd screens/identity/identity_screen.gd
 msgid "Identity"
 msgstr ""
 
 #: screens/identity/identity_steps.gd
 msgid "Identity restored"
+msgstr ""
+
+#: screens/creator/creator_game_rules.gd screens/creator/creator_steps_editor.gd
+msgid "If"
 msgstr ""
 
 #: screens/settings/setting_rows.gd
@@ -2047,6 +2249,10 @@ msgstr ""
 msgid "Keep the paper safe. Settings > Identity can show the words again."
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Keep wins between visits"
+msgstr ""
+
 #: creator/pieces/pickup.json
 msgid "Key"
 msgstr ""
@@ -2096,11 +2302,15 @@ msgstr ""
 msgid "Largest texture"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd creator/creator_game.gd
+msgid "Last one standing"
+msgstr ""
+
 #: app/settings_schema.gd
 msgid "Last space"
 msgstr ""
 
-#: screens/creator/creator_steps_editor.gd
+#: screens/creator/creator_game_rules.gd screens/creator/creator_steps_editor.gd
 msgid "Later"
 msgstr ""
 
@@ -2116,7 +2326,7 @@ msgstr ""
 msgid "Layer"
 msgstr ""
 
-#: screens/creator/creator_screen.gd
+#: screens/creator/creator_inspectors.gd screens/creator/creator_screen.gd
 msgid "Layer, colour and space"
 msgstr ""
 
@@ -2218,6 +2428,14 @@ msgstr ""
 msgid "Lives"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Lives and wins"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Lives each"
+msgstr ""
+
 #: ui/kit/progress_ring.gd ui/kit/skeleton.gd
 msgid "Loading"
 msgstr ""
@@ -2281,6 +2499,10 @@ msgstr ""
 
 #: creator/stamps/stamps.json
 msgid "Mailbox"
+msgstr ""
+
+#: screens/creator/creator_pieces_sheet.gd
+msgid "Make it a game"
 msgstr ""
 
 #: screens/creator/creator_revisions_view.gd
@@ -2391,6 +2613,10 @@ msgstr ""
 msgid "More of them"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Most points when the time is up"
+msgstr ""
+
 #: input/input_remap.gd
 #, c-format
 msgid "Mouse %d"
@@ -2418,6 +2644,10 @@ msgstr ""
 
 #: input/input_remap.gd
 msgid "Move right"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Move them to {team}"
 msgstr ""
 
 #: app/hud_controller.gd
@@ -2460,6 +2690,10 @@ msgstr ""
 msgid "Muted in this space: their messages no longer reach anyone."
 msgstr ""
 
+#: creator/creator_game.gd
+msgid "My game"
+msgstr ""
+
 #: screens/start/new_space_sheet.gd screens/start/start_model.gd creator/creator_projects.gd
 msgid "My space"
 msgstr ""
@@ -2480,7 +2714,7 @@ msgstr ""
 msgid "NPC lines in chat"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd screens/creator/creator_dialogs.gd screens/start/start_screen.gd creator/pieces/npc.json
+#: screens/avatar_import/avatar_import_screen.gd screens/creator/creator_dialogs.gd screens/creator/creator_game_setup.gd screens/start/start_screen.gd
 msgid "Name"
 msgstr ""
 
@@ -2548,6 +2782,14 @@ msgstr ""
 msgid "No room: you are on your own here"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "No round is on"
+msgstr ""
+
+#: screens/creator/creator_game_rules.gd
+msgid "No rules yet. A rule says when something happens, and what happens then."
+msgstr ""
+
 #: screens/creator/creator_publish_sheet.gd
 msgid "No server yet"
 msgstr ""
@@ -2564,7 +2806,7 @@ msgstr ""
 msgid "No stamps match"
 msgstr ""
 
-#: creator/creator_piece_tool.gd creator/pieces/build_bench.json creator/pieces/steps.json
+#: creator/creator_lines.gd creator/pieces/build_bench.json creator/pieces/steps.json
 msgid "Nobody"
 msgstr ""
 
@@ -2573,11 +2815,15 @@ msgstr ""
 msgid "Nobody can open it any more. The space stays on this device, and the server's host can bring it back for %d days."
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "Nobody holds {zone} alone"
+msgstr ""
+
 #: screens/app_code/app_code_model.gd
 msgid "Nobody used the code, so it is no longer valid."
 msgstr ""
 
-#: screens/creator/creator_param_fields.gd screens/creator/creator_space_settings.gd creator/pieces/portal.json
+#: screens/creator/creator_game_setup.gd screens/creator/creator_param_fields.gd screens/creator/creator_space_settings.gd creator/pieces/portal.json
 msgid "None"
 msgstr ""
 
@@ -2609,12 +2855,21 @@ msgstr ""
 msgid "Not secure"
 msgstr ""
 
+#: creator/creator_lines.gd
+#, c-format
+msgid "Not: %s"
+msgstr ""
+
 #: creator/pieces/hazard.json
 msgid "Nothing"
 msgstr ""
 
 #: screens/history/history_screen.gd
 msgid "Nothing found"
+msgstr ""
+
+#: creator/creator_game_check.gd
+msgid "Nothing gives points yet: put down some coins."
 msgstr ""
 
 #: screens/creator/creator_steps_editor.gd
@@ -2632,6 +2887,10 @@ msgstr ""
 
 #: screens/site/site_model.gd
 msgid "Nothing open"
+msgstr ""
+
+#: creator/creator_game_check.gd
+msgid "Nothing takes a life yet: put down some lava."
 msgstr ""
 
 #: ui/kit/data_table.gd
@@ -2660,6 +2919,10 @@ msgstr ""
 
 #: creator/pieces/steps.json
 msgid "Number"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Numbers of your own that rules can change, such as keys found."
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -2698,12 +2961,32 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Once enough people are here"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "One for everybody"
+msgstr ""
+
 #: creator/pieces/lamp.json
 msgid "Only at night"
 msgstr ""
 
+#: screens/creator/creator_steps_editor.gd
+msgid "Only if…"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Only one player is in {zone}"
+msgstr ""
+
 #: creator/pieces/steps.json
 msgid "Only one team is in a zone"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Only one team is in {zone}"
 msgstr ""
 
 #: app/app_panes.gd screens/history/history_screen.gd screens/identity/identity_steps.gd screens/start/start_screen.gd
@@ -2752,6 +3035,10 @@ msgstr ""
 
 #: screens/creator/creator_publish_dialogs.gd
 msgid "Open theirs as a copy"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Open {door}"
 msgstr ""
 
 #: screens/settings/setting_custom_rows.gd
@@ -2920,6 +3207,10 @@ msgstr ""
 msgid "Pick-up"
 msgstr ""
 
+#: screens/creator/creator_pieces_sheet.gd
+msgid "Pick-ups and round boards are for games with rounds and points."
+msgstr ""
+
 #: creator/stamps/stamps.json
 msgid "Picket fence"
 msgstr ""
@@ -2928,7 +3219,7 @@ msgstr ""
 msgid "Picnic table"
 msgstr ""
 
-#: screens/creator/creator_screen.gd creator/pieces/steps.json
+#: screens/creator/creator_inspectors.gd creator/pieces/steps.json
 msgid "Piece"
 msgstr ""
 
@@ -2973,11 +3264,19 @@ msgid "Play a sound"
 msgstr ""
 
 #: creator/pieces/steps.json
+msgid "Play the {sound} sound"
+msgstr ""
+
+#: creator/pieces/steps.json
 msgid "Player"
 msgstr ""
 
 #: creator/pieces/round_board.json
 msgid "Players listed"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Players needed"
 msgstr ""
 
 #: creator/pieces/sound_spot.json
@@ -3088,6 +3387,15 @@ msgstr ""
 msgid "Pumpkin"
 msgstr ""
 
+#: creator/creator_game_check.gd
+#, c-format
+msgid "Put down a start for %s."
+msgstr ""
+
+#: creator/creator_game_check.gd
+msgid "Put it down"
+msgstr ""
+
 #: screens/settings/licences.gd
 msgid "QR Code generator (nayuki)"
 msgstr ""
@@ -3169,6 +3477,10 @@ msgstr ""
 msgid "Recovery phrase words"
 msgstr ""
 
+#: creator/creator_game.gd
+msgid "Red"
+msgstr ""
+
 #: creator/stamps/stamps.json
 msgid "Red flowers"
 msgstr ""
@@ -3205,6 +3517,14 @@ msgstr ""
 msgid "Remove this answer"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Remove this counter"
+msgstr ""
+
+#: screens/creator/creator_game_rules.gd
+msgid "Remove this rule"
+msgstr ""
+
 #: screens/start/start_screen.gd
 msgid "Removed from history"
 msgstr ""
@@ -3219,6 +3539,10 @@ msgstr ""
 
 #: screens/start/start_screen.gd
 msgid "Rename bookmark"
+msgstr ""
+
+#: screens/creator/creator_dialogs.gd screens/creator/creator_game_inspector.gd
+msgid "Rename the game"
 msgstr ""
 
 #: screens/creator/creator_dialogs.gd
@@ -3352,8 +3676,51 @@ msgstr ""
 msgid "Round board"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Round lasts"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Rounds"
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Rounds and a clock. The rules are up to you."
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Rounds start when someone presses a button"
+msgstr ""
+
+#: creator/creator_game_check.gd
+msgid "Rounds wait for a button: put one down."
+msgstr ""
+
+#: screens/creator/creator_game_inspector.gd
+msgid "Rounds with a clock, points and winners. Pick how it starts; you can change everything after."
+msgstr ""
+
 #: creator/pieces/field_of_plots.json creator/pieces/scoreboard.json
 msgid "Rows"
+msgstr ""
+
+#: screens/creator/creator_game_rules.gd
+#, c-format
+msgid "Rule %d"
+msgstr ""
+
+#: creator/creator_game_check.gd
+#, c-format
+msgid "Rule %d needs a %s."
+msgstr ""
+
+#: screens/creator/creator_game_rules.gd creator/creator_checks.gd creator/creator_game_check.gd
+#, c-format
+msgid "Rule %d: %s"
+msgstr ""
+
+#: screens/creator/creator_game_inspector.gd
+msgid "Rules"
 msgstr ""
 
 #: input/input_remap.gd
@@ -3445,12 +3812,24 @@ msgstr ""
 msgid "Say something (Enter to send, Esc to close)"
 msgstr ""
 
+#: creator/creator_game_check.gd
+msgid "Say what happens."
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Say “{text}”"
+msgstr ""
+
 #: screens/app_code/app_code_view.gd
 msgid "Scan this with your phone's camera and open it in the app, to be the same person here, with your coins and roles."
 msgstr ""
 
 #: creator/pieces/steps.json
 msgid "Score"
+msgstr ""
+
+#: screens/creator/creator_game_setup.gd
+msgid "Score to reach"
 msgstr ""
 
 #: creator/pieces/scoreboard.json
@@ -3526,7 +3905,19 @@ msgid "Send report"
 msgstr ""
 
 #: creator/pieces/steps.json
+msgid "Send the event {event}"
+msgstr ""
+
+#: creator/pieces/steps.json
 msgid "Send to the start or a spot"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Send {who:them} back to the start"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Send {who:them} to {to}"
 msgstr ""
 
 #: app/places.gd
@@ -3573,8 +3964,16 @@ msgstr ""
 msgid "Set by tapping"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "Set {counter} to {by}"
+msgstr ""
+
 #: app/commands.gd screens/address/address_model.gd screens/avatar_import/avatar_import_screen.gd screens/creator/creator_action_bar.gd
 msgid "Settings"
+msgstr ""
+
+#: screens/creator/creator_game_inspector.gd
+msgid "Setup"
 msgstr ""
 
 #: screens/creator/creator_tool_bar.gd creator/pieces/zone.json
@@ -3621,12 +4020,20 @@ msgstr ""
 msgid "Show frame rate"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Show it on the screen"
+msgstr ""
+
 #: screens/creator/creator_piece_inspector.gd screens/creator/creator_problems.gd
 msgid "Show me"
 msgstr ""
 
 #: ui/kit/text_field.gd
 msgid "Show password"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Show {piece}"
 msgstr ""
 
 #: creator/pieces/zone.json
@@ -3720,6 +4127,10 @@ msgid "Someone enters a zone"
 msgstr ""
 
 #: creator/pieces/steps.json
+msgid "Someone enters {zone}"
+msgstr ""
+
+#: creator/pieces/steps.json
 msgid "Someone joins"
 msgstr ""
 
@@ -3732,7 +4143,15 @@ msgid "Someone leaves a zone"
 msgstr ""
 
 #: creator/pieces/steps.json
+msgid "Someone leaves {zone}"
+msgstr ""
+
+#: creator/pieces/steps.json
 msgid "Someone presses a button"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Someone presses {button}"
 msgstr ""
 
 #: screens/creator/creator_publish_dialogs.gd
@@ -3749,6 +4168,10 @@ msgstr ""
 
 #: creator/pieces/steps.json
 msgid "Someone touches a piece"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Someone touches {piece}"
 msgstr ""
 
 #: hud/chat/person_card.gd
@@ -3887,8 +4310,20 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Start by itself"
+msgstr ""
+
+#: creator/creator_pieces.gd
+msgid "Start for any team"
+msgstr ""
+
 #: screens/start/create_section.gd
 msgid "Start from a lawn, a garden, an island or a room, then build it with blocks."
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Start from nothing"
 msgstr ""
 
 #: app/error_catalog.gd app/settings_schema.gd
@@ -3899,7 +4334,7 @@ msgstr ""
 msgid "Start the name with a letter; use letters, digits and _."
 msgstr ""
 
-#: creator/pieces/steps.json
+#: creator/creator_game_check.gd creator/pieces/steps.json
 msgid "Start the round"
 msgstr ""
 
@@ -3907,12 +4342,28 @@ msgstr ""
 msgid "Start the timer"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "Start the timer: {seconds}"
+msgstr ""
+
 #: creator/pieces/door.json
 msgid "Starts"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Starts each round at"
+msgstr ""
+
 #: creator/pieces/lamp.json creator/pieces/neon_sign.json
 msgid "Starts on"
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Stay off the lava!"
+msgstr ""
+
+#: screens/creator/creator_steps_editor.gd
+msgid "Step"
 msgstr ""
 
 #: hud/portal_model.gd
@@ -3979,6 +4430,14 @@ msgstr ""
 msgid "Switch a light on"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "Switch {piece} off"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Switch {piece} on"
+msgstr ""
+
 #: app/settings_schema.gd
 msgid "System"
 msgstr ""
@@ -3997,6 +4456,22 @@ msgstr ""
 
 #: creator/pieces/steps.json
 msgid "Take the visitor to a spawn point"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Take them to {spawn}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Take {by} from their score at {game}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Take {by} from {counter}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Take {by} from {who:them}"
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -4058,6 +4533,11 @@ msgstr ""
 msgid "Team"
 msgstr ""
 
+#: creator/creator_game.gd creator/creator_pieces.gd
+#, c-format
+msgid "Team %d"
+msgstr ""
+
 #: creator/pieces/team_start.json
 msgid "Team 1"
 msgstr ""
@@ -4078,12 +4558,16 @@ msgstr ""
 msgid "Team start"
 msgstr ""
 
-#: creator/pieces/steps.json
+#: screens/creator/creator_game_setup.gd creator/pieces/steps.json
 msgid "Teams"
 msgstr ""
 
 #: creator/pieces/teleport_pad.json
 msgid "Teleport pad"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "Tell {who:them} “{text}”"
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -4130,12 +4614,20 @@ msgstr ""
 msgid "That password didn't work. Try again, or look around on your own."
 msgstr ""
 
+#: creator/creator_lines.gd
+msgid "That player"
+msgstr ""
+
 #: creator/creator_publisher.gd
 msgid "That source couldn't be opened."
 msgstr ""
 
 #: app/error_catalog.gd
 msgid "That space is no longer on {host}."
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "That team"
 msgstr ""
 
 #: screens/identity/identity_model.gd
@@ -4205,8 +4697,16 @@ msgstr ""
 msgid "The files arrived but the scene failed to load on this device."
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "The game is off. Its pieces are still here."
+msgstr ""
+
 #: app/error_catalog.gd
 msgid "The lines below show what is over the limit. Lower those in your 3D tool, then import it again."
+msgstr ""
+
+#: screens/creator/creator_steps_editor.gd
+msgid "The opposite"
 msgstr ""
 
 #: app/error_catalog.gd
@@ -4284,10 +4784,10 @@ msgid "The space's host gets your report with the room's last 20 chat lines. The
 msgstr ""
 
 #: creator/pieces/steps.json
-msgid "Their start, unless you pick a spot"
+msgid "Their start"
 msgstr ""
 
-#: creator/creator_piece_tool.gd
+#: creator/creator_lines.gd
 msgid "Their team"
 msgstr ""
 
@@ -4295,7 +4795,7 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
-#: screens/creator/creator_steps_editor.gd
+#: screens/creator/creator_game_rules.gd screens/creator/creator_steps_editor.gd
 msgid "Then"
 msgstr ""
 
@@ -4318,7 +4818,15 @@ msgid "These 24 words bring back you on any server and device. Write them on pap
 msgstr ""
 
 #: creator/pieces/steps.json
+msgid "They are not on {team}"
+msgstr ""
+
+#: creator/pieces/steps.json
 msgid "They are on a team"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "They are on {team}"
 msgstr ""
 
 #: hud/chat/person_card.gd
@@ -4458,6 +4966,10 @@ msgstr ""
 msgid "This way is closed for now"
 msgstr ""
 
+#: creator/creator_game.gd
+msgid "Three lives each. Stay off the lava longer than everyone else."
+msgstr ""
+
 #: app/places.gd
 msgid "Thu"
 msgstr ""
@@ -4518,6 +5030,10 @@ msgstr ""
 msgid "Triangles used of this space's budget"
 msgstr ""
 
+#: screens/creator/creator_publish_sheet.gd creator/creator_game_check.gd
+msgid "Try a round"
+msgstr ""
+
 #: screens/start/start_screen.gd
 #, c-format
 msgid "Try a sample: %s · built into the app, works offline"
@@ -4556,8 +5072,25 @@ msgstr ""
 msgid "Turn and tilt"
 msgstr ""
 
+#: screens/creator/creator_game_setup.gd
+msgid "Turn the game off"
+msgstr ""
+
+#: screens/creator/creator_game_inspector.gd
+msgid "Turn this space into a game"
+msgstr ""
+
 #: screens/build/build_keys.gd
 msgid "Turn with keys"
+msgstr ""
+
+#: creator/creator_game_check.gd
+#, c-format
+msgid "Two teams are called %s."
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Two teams. A point for every second only one of them is in the zone."
 msgstr ""
 
 #: screens/address/address_screen.gd screens/start/start_screen.gd hud/space_toolbar.gd
@@ -4605,7 +5138,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/build/build_tools.gd screens/creator/creator_top_bar.gd screens/start/start_screen.gd hud/browser_shell.gd
+#: screens/build/build_tools.gd screens/creator/creator_game_setup.gd screens/creator/creator_top_bar.gd screens/start/start_screen.gd
 msgid "Undo"
 msgstr ""
 
@@ -4820,6 +5353,10 @@ msgstr ""
 msgid "Wheel up"
 msgstr ""
 
+#: screens/creator/creator_game_rules.gd
+msgid "When"
+msgstr ""
+
 #: creator/pieces/pickup.json
 msgid "When it gives a counter"
 msgstr ""
@@ -4876,15 +5413,19 @@ msgstr ""
 msgid "Who may build"
 msgstr ""
 
-#: creator/pieces/steps.json
+#: screens/creator/creator_game_setup.gd creator/pieces/steps.json
 msgid "Who wins"
 msgstr ""
 
-#: creator/creator_piece_tool.gd
+#: creator/creator_lines.gd
 msgid "Whoever did it"
 msgstr ""
 
-#: creator/creator_piece_tool.gd
+#: creator/pieces/steps.json
+msgid "Whoever did it, else everyone"
+msgstr ""
+
+#: creator/creator_lines.gd
 msgid "Whoever has the most points"
 msgstr ""
 
@@ -4929,6 +5470,10 @@ msgstr ""
 
 #: creator/creator_server.gd
 msgid "X-WSD-Create: 1"
+msgstr ""
+
+#: creator/creator_game.gd
+msgid "Yellow"
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -5069,8 +5614,20 @@ msgstr ""
 msgid "drag"
 msgstr ""
 
+#: creator/creator_lines.gd
+msgid "everyone"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "everyone's"
+msgstr ""
+
 #: creator/creator_hints.gd
 msgid "hold, then drag"
+msgstr ""
+
+#: creator/creator_pieces.gd
+msgid "it is for a game. Turn one on with the Game tool, or delete it."
 msgstr ""
 
 #: creator/creator_source.gd
@@ -5105,6 +5662,18 @@ msgstr ""
 msgid "no voxspace.json in %s"
 msgstr ""
 
+#: creator/creator_lines.gd
+msgid "nobody"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "nobody did anything here, so there is no one it can be for."
+msgstr ""
+
+#: creator/creator_pieces.gd
+msgid "nobody did anything here: pick who it is for."
+msgstr ""
+
 #: screens/spaces/spaces_model.gd
 msgid "nobody yet"
 msgstr ""
@@ -5118,6 +5687,10 @@ msgid "not secure"
 msgstr ""
 
 #: creator/creator_pieces.gd
+msgid "pick a counter."
+msgstr ""
+
+#: creator/creator_pieces.gd
 #, c-format
 msgid "pick a piece for %s."
 msgstr ""
@@ -5125,6 +5698,10 @@ msgstr ""
 #: creator/creator_pieces.gd
 #, c-format
 msgid "pick a spawn point for %s."
+msgstr ""
+
+#: creator/creator_pieces.gd
+msgid "pick which counter it gives."
 msgstr ""
 
 #: ui/kit/choice_button.gd
@@ -5140,6 +5717,22 @@ msgstr ""
 msgid "someone"
 msgstr ""
 
+#: creator/creator_game_check.gd
+msgid "take a life"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "that player"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "that team"
+msgstr ""
+
+#: creator/creator_pieces.gd
+msgid "the game has no lives. Set how many under Game, Setup."
+msgstr ""
+
 #: creator/creator_publisher.gd
 msgid "the host"
 msgstr ""
@@ -5147,6 +5740,28 @@ msgstr ""
 #: creator/creator_library.gd
 #, c-format
 msgid "the piece library is missing from %s"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "their"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "their team"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "them"
+msgstr ""
+
+#: creator/creator_pieces.gd
+#, c-format
+msgid "there is no %s any more."
+msgstr ""
+
+#: creator/creator_pieces.gd
+#, c-format
+msgid "there is no counter “%s” any more."
 msgstr ""
 
 #: creator/creator_pieces.gd
@@ -5157,6 +5772,26 @@ msgstr ""
 #: creator/creator_pieces.gd
 #, c-format
 msgid "there is no spawn point “%s” any more."
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "they"
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "this app doesn't know this line. Update the app to change it."
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "this needs a game. Turn one on with the Game tool."
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "this needs lives. Set how many under Game, Setup."
+msgstr ""
+
+#: creator/creator_lines.gd
+msgid "this needs teams. Set how many under Game, Setup."
 msgstr ""
 
 #: app/error_catalog.gd
@@ -5181,6 +5816,26 @@ msgstr ""
 
 #: creator/creator_publisher.gd
 msgid "you"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "{counter} is above {value}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "{counter} is below {value}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "{counter} is exactly {value}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "{door} is closed"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "{door} is open"
 msgstr ""
 
 #: app/error_catalog.gd
@@ -5215,6 +5870,10 @@ msgstr ""
 msgid "{month} {day}"
 msgstr ""
 
+#: creator/pieces/steps.json
+msgid "{percent} times in 100"
+msgstr ""
+
 #: app/error_catalog.gd
 msgid "{title} has no free places right now. You can look around on your own; we'll join you when a place opens up."
 msgstr ""
@@ -5229,6 +5888,14 @@ msgstr ""
 
 #: app/error_catalog.gd
 msgid "{title}'s room is closed to you. You can still look around on your own."
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "{who:their} score is above {value}"
+msgstr ""
+
+#: creator/pieces/steps.json
+msgid "{who:their} score is below {value}"
 msgstr ""
 
 #: creator/creator_pieces.gd

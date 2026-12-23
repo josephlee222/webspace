@@ -201,6 +201,9 @@ func _rows() -> void:
 	s.add_child(stars)
 	s.add_child(SegmentedRow.new("Chat over the world", ["All", "Mentions", "Off"], 0))
 	s.add_child(StepperRow.new("Seeds to buy", 1, 9, 3, "Five coins each"))
+	s.add_child(RadioList.make(["Most points when the time is up", "First to a score", "Last one standing"], 0))
+	s.add_child(TonePill.make("Only one team is in the zone", &"warn"))
+	s.add_child(TonePill.make("Give that team 1 point", &"good"))
 	var grid := B.wrap_row(&"xs", [ColourSwatch.make(Color("#e05a4f"), 48.0, "Red"),
 		ColourSwatch.make(Color("#4f8fe0"), 48.0, "Blue")])
 	s.add_child(FieldRow.make("Colour", "Any control under its words", grid, FieldRow.Place.BELOW))

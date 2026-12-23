@@ -182,6 +182,7 @@ const (
 	MaxGameZones    = 32     // zone pieces of a game
 	MaxGameLives    = 20     // lives each player starts a round with
 	MaxGamePlayers  = 16     // players a round may wait for
+	MaxStandIns     = 7      // stand-in players in a draft
 	MaxGameTarget   = 10000  // the score a game is played to
 	MinRoundSeconds = 15.0   // the shortest round
 	MaxRoundSeconds = 3600.0 // the longest round: every round ends when its time is up

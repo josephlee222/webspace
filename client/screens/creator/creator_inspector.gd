@@ -96,7 +96,7 @@ func show_state(m: CreatorModel) -> void:
 		return
 	var l: Dictionary = layers[_layer]
 	layer_title.text = l.name
-	cube_size.text = tr("%s m") % String.num(l.voxel)
+	cube_size.text = tr("%s m") % Text.number(l.voxel)
 	# No signal: showing the state must not change it.
 	collide.check.set_pressed_no_signal(l.collide)
 	shown.check.set_pressed_no_signal(l.visible)
@@ -123,7 +123,7 @@ func _fill_layers(m: CreatorModel, layers: Array[Dictionary]) -> void:
 		c.queue_free()
 	for i in layers.size():
 		var l: Dictionary = layers[i]
-		var row := ListRow.make(l.name, tr("%s m · %s cubes") % [String.num(l.voxel), String.num_int64(l.cubes)],
+		var row := ListRow.make(l.name, tr("%s m · %s cubes") % [Text.number(l.voxel), String.num_int64(l.cubes)],
 			&"lock" if l.locked else &"layers")
 		row.name = "Layer%d" % i
 		row.selected = i == m.layers.current()

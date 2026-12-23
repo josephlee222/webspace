@@ -6,7 +6,7 @@ extends RefCounted
 ## between the param's min and max; whole numbers steppers; yes/no a switch;
 ## colours a row of swatches; choices a segmented control or a menu (looks,
 ## sounds, spawn points, other pieces); a place is set by tapping the world.
-## Lists (lines, places, questions) are CreatorListFields and When/Then lines
+## Lists (lines, places, questions) are CreatorListFields and If/Then lines
 ## CreatorStepsEditor.
 ##
 ## Every control calls `set_value` with the whole new value.
@@ -19,6 +19,9 @@ const SWATCH_DP := 30.0
 ## control; more open a menu.
 const SEGMENTS_MAX := 3
 const SEGMENT_CHARS := 10
+## A slider over more than this moves in whole numbers.
+const SLIDER_MAX_RANGE := 20.0
+const NONE := &"_none"  # the menu id for leaving a setting out
 
 var model: CreatorModel
 ## Builds the inspector again (a list row added or removed).
@@ -61,8 +64,7 @@ func field(p: Dictionary, value: Variant, set_value: Callable) -> Control:
 		"points", "lines", "questions":
 			c = lists.field(p, title, help, value, set_value)
 		"steps":
-			c = steps.field(p, title, CreatorLibrary.then_lines(value),
-				func(then: Array) -> void: set_value.call(CreatorLibrary.with_then(value, then)))
+			c = steps.field(p, title, value, set_value)
 		_:
 			c = Text.muted(title)
 	c.name = "Param_" + String(p.name)
@@ -84,9 +86,11 @@ func _text(p: Dictionary, title: String, help: String, value: String, set_value:
 func _number(p: Dictionary, title: String, help: String, value: float, set_value: Callable) -> Control:
 	var lo := float(p.get("min", 0.0))
 	var hi := float(p.get("max", maxf(lo + 1.0, value)))
-	var step := 0.1 if hi - lo <= 20.0 else 1.0
+	if p.has("unit") and hi - lo > SLIDER_MAX_RANGE:
+		return _int({min = maxi(ceili(lo), 1), max = hi}, title, help, roundi(value), set_value)  # 1 to 600 seconds: too fine for a slider
+	var step := 0.1 if hi - lo <= SLIDER_MAX_RANGE else 1.0
 	var s := SliderRow.new(title, lo, hi, step, clampf(value, lo, hi), help)
-	s.format = func(v: float) -> String: return String.num(snappedf(v, step))
+	s.format = func(v: float) -> String: return Text.number(v)
 	s.value_changed.connect(func(v: float) -> void:
 		var n := snappedf(v, step)
 		set_value.call(int(n) if step >= 1.0 else n))
@@ -107,30 +111,37 @@ func _colour(title: String, value: String, set_value: Callable) -> Control:
 	for hex: String in shown:
 		var sw := ColourSwatch.make(Color.html(hex) if Color.html_is_valid(hex) else Ui.color(&"surface"), SWATCH_DP, hex)
 		sw.selected = hex == value.to_lower()
-		sw.pressed.connect(func() -> void: set_value.call(hex))
+		sw.pressed.connect(func() -> void:
+			for other: ColourSwatch in row.get_children():
+				other.selected = other == sw
+			set_value.call(hex))
 		row.add_child(sw)
 	return _labelled(title, "", row, true)
 
 
 func _choice(title: String, help: String, choices: Array, value: String, set_value: Callable) -> Control:
-	var short := choices.size() <= SEGMENTS_MAX
-	for ch: Variant in choices:
-		short = short and String(ch).length() <= SEGMENT_CHARS
-	if not short:
+	var game := model.tools.game
+	# "team1" is one of the game's teams: by its name, and only those there are.
+	var shown := choices.filter(func(ch: Variant) -> bool:
+		return ch == value or not game.is_on() or CreatorPieces.team_number(ch) <= game.pieces.teams().size())
+	var names: Array = shown.map(func(ch: Variant) -> String:
+		return game.pieces.team_name(ch) if CreatorPieces.team_number(ch) > 0 else tr(String(ch).capitalize()))
+	if shown.size() > SEGMENTS_MAX or names.any(func(n: String) -> bool: return n.length() > SEGMENT_CHARS):
 		var items: Array = []
-		for ch: Variant in choices:
-			items.append({id = StringName(String(ch)), text = tr(String(ch).capitalize()), checked = String(ch) == value})
-		return _menu_button(title, help, tr(String(value).capitalize()), items, set_value)
-	var labels: Array = choices.map(func(ch: Variant) -> String: return tr(String(ch).capitalize()))
-	var seg := SegmentedControl.make(labels, maxi(choices.find(value), 0))
-	seg.selected.connect(func(i: int) -> void: set_value.call(String(choices[i])))
+		for i in shown.size():
+			items.append({id = StringName(String(shown[i])), text = names[i], checked = shown[i] == value, data = true})
+		return _menu_button(title, help, names[maxi(shown.find(value), 0)], items, set_value)
+	var seg := SegmentedControl.make(names, maxi(shown.find(value), 0))
+	seg.selected.connect(func(i: int) -> void: set_value.call(String(shown[i])))
 	return _labelled(title, help, seg, true)
 
 
-## Looks, sounds, spawn points and other pieces: a menu of what there is.
+## Looks, sounds, spawn points, other pieces, teams and counters: a menu of
+## what there is. One that may be left out has a choice for that first
+## (`none`: what happens then, "Their start").
 func _pick(p: Dictionary, title: String, help: String, value: String, set_value: Callable) -> Control:
 	var items: Array = []
-	var shown := value
+	var shown := CreatorPieces.pretty(value)
 	for opt: Dictionary in model.tools.piece_tool.choices(p):
 		items.append({id = StringName(opt.id), text = opt.text, checked = opt.id == value, data = opt.get("data", false)})
 		if opt.id == value:
@@ -139,18 +150,24 @@ func _pick(p: Dictionary, title: String, help: String, value: String, set_value:
 		shown = tr("Choose…")
 	if items.is_empty():
 		help = tr("Add one first: there is nothing to pick yet.")
+	elif p.get("optional", false):
+		var none := tr(String(p.get("none", "None")))
+		items.push_front({id = NONE, text = none, checked = value == "", data = true})
+		shown = none if value == "" else shown
 	return _menu_button(title, help, shown, items, set_value)
 
 
 func _menu_button(title: String, help: String, shown: String, items: Array, set_value: Callable) -> Control:
-	var b := B.button(shown, &"outline")
-	B.data(b)
-	B.icon(b, &"chevron-down", 18)
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var b := CreatorStepsEditor.menu_button(shown)
 	b.disabled = items.is_empty()
 	b.pressed.connect(func() -> void:
 		var menu := Menu.make(items, title)
-		menu.picked.connect(func(id: StringName) -> void: set_value.call(String(id)))
+		menu.picked.connect(func(id: StringName) -> void:
+			for item: Dictionary in items:
+				item.checked = item.id == id
+				if item.checked:
+					b.text = item.text
+			set_value.call("" if id == NONE else String(id)))
 		menu.open_at(b))
 	return _labelled(title, help, b, true)
 
@@ -171,8 +188,8 @@ func _point(p: Dictionary, title: String, help: String, value: Variant, set_valu
 static func point_text(v: Variant) -> String:
 	if not v is Array or (v as Array).size() < 3:
 		return TranslationServer.translate("None")
-	return TranslationServer.translate("%s, %s, %s m") % [String.num(snappedf(float(v[0]), 0.01)),
-		String.num(snappedf(float(v[1]), 0.01)), String.num(snappedf(float(v[2]), 0.01))]
+	return TranslationServer.translate("%s, %s, %s m") % [Text.number(v[0]),
+		Text.number(v[1]), Text.number(v[2])]
 
 
 ## Title (and help) over or beside a control.

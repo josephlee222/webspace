@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/gltfstat"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/space"
 )
@@ -90,6 +91,21 @@ func loadLogicOf(sp *Space) (*logic.Program, []string) {
 		return nil, []string{err.Error()}
 	}
 	return p, problems
+}
+
+// Spawns is where the spawn points of the space served at path stand, by name,
+// and which one people arrive at. Rooms ask when they put stand-in players in
+// a draft.
+func (s *Site) Spawns(path string) (map[string]gltfstat.Spawn, string) {
+	sp, ok := s.reg.Load().byPath[path]
+	if !ok {
+		return nil, ""
+	}
+	points, first, err := space.Spawns(sp.dir)
+	if err != nil {
+		s.log.Warn("spawn points", "space", path, "err", err)
+	}
+	return points, first
 }
 
 // listed reports whether a space goes on the front page and the space

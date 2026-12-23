@@ -36,6 +36,7 @@ var published: Banner
 var revisions: CreatorRevisionsView
 var delete: Button
 var _origin := ""
+var _stand_ins := 0  # Try a round: how many join the test
 var _shown_conflict := false
 
 
@@ -101,9 +102,10 @@ func _build_where() -> void:
 
 
 ## Opens on the publisher's state; `start_test` runs Test on server at once
-## when the space has its address.
-func open_for(start_test := false) -> void:
+## when the space has its address, with `stand_ins` players for Try a round.
+func open_for(start_test := false, stand_ins := 0) -> void:
 	var p := model.publisher
+	_stand_ins = stand_ins
 	if _origin == "" and not p.servers.servers.is_empty():
 		_origin = String(p.servers.servers[0].origin)
 	_fill_address()
@@ -136,6 +138,7 @@ func show_state() -> void:
 	where_label.text = p.address().trim_prefix("https://")
 	report.show_report(model, p.report)
 	buttons.visible = linked  # first a server and an address
+	test.text = tr("Try a round") if _stand_ins > 0 else tr("Test on server")
 	test.disabled = working or not linked or not model.is_ready()
 	publish.disabled = test.disabled
 	publish.text = tr("Publish anyway") if not _warnings(p).is_empty() else tr("Publish")
@@ -190,7 +193,7 @@ func _choose() -> void:
 
 
 func _test() -> void:
-	await model.publisher.test()
+	await model.publisher.test(_stand_ins)
 
 
 ## Publishes; warnings on show count as seen once Publish anyway is pressed.

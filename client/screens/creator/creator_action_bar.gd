@@ -9,6 +9,8 @@ extends WorldPanel
 ## - Pieces: Add a piece (the Pieces sheet); with a piece selected also
 ##   Turn, Raise, Lower, Copy, Delete and, on a phone, Settings (the
 ##   inspector's sheet).
+## - Game: the same for its pieces; on a phone Settings opens the Game panel
+##   while no piece is selected.
 ## - Stamps: the stamp in use (opens the Stamps sheet) and Turn.
 
 signal add_piece_pressed
@@ -74,11 +76,12 @@ func fit(room: float) -> void:
 
 func show_state(m: CreatorModel) -> void:
 	var t := m.tools.tool
-	visible = m.is_ready() and t in [CreatorTools.Tool.SELECT, CreatorTools.Tool.PIECES, CreatorTools.Tool.STAMPS]
+	visible = m.is_ready() and (m.tools.picks_pieces() or t == CreatorTools.Tool.STAMPS)
 	var piece := m.tools.selected_piece() != ""
 	var cubes := t == CreatorTools.Tool.SELECT and m.tools.select.has_selection() and not piece
 	var fixed := piece and m.tools.pieces != null and m.tools.pieces.is_fixed(m.tools.selected_piece())
-	add_piece.visible = t == CreatorTools.Tool.PIECES
+	var game := t == CreatorTools.Tool.GAME
+	add_piece.visible = t == CreatorTools.Tool.PIECES or (game and m.tools.game.is_on())
 	add_piece.label_shown = not _compact and not piece
 	stamp.visible = t == CreatorTools.Tool.STAMPS
 	stamp.label = m.tools.stamps().entry(m.tools.stamp_name).get("title", tr("Choose a stamp"))
@@ -92,7 +95,7 @@ func show_state(m: CreatorModel) -> void:
 	paste.visible = t == CreatorTools.Tool.SELECT and not piece and not m.tools.select.clipboard.is_empty()
 	save_stamp.visible = cubes
 	delete.visible = (piece and not fixed) or cubes
-	settings.visible = piece and _compact
+	settings.visible = (piece or game) and _compact
 	done.visible = piece or cubes
 	# Select with nothing selected and nothing to paste: no empty pill.
 	visible = visible and _row_shows_any()

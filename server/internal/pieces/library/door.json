@@ -2,6 +2,7 @@
   "format": "webspace-piece/1",
   "kind": "door",
   "title": "Door",
+  "icon": "door-open",
   "category": "interactive",
   "summary": "A door that buttons and pads open and close",
   "answers": [

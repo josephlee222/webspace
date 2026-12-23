@@ -10,10 +10,17 @@ extends WorldPanel
 
 var label: Label
 var icon_rect: TextureRect
+## The icon's own colour (a team's); PLAIN is the words' colour.
+var icon_colour := PLAIN:
+	set(v):
+		icon_colour = v
+		_refresh_icon()
 var key_cap: KeyCap
 var _icon := &""
 
 const ICON_DP := 16.0
+## icon_colour: no colour of its own.
+const PLAIN := Color(0, 0, 0, 0)
 
 
 static func make(text_: String, icon := &"") -> ScrimChip:
@@ -91,5 +98,5 @@ func as_data() -> ScrimChip:
 
 
 func _refresh_icon() -> void:
-	icon_rect.texture = Ui.icon(_icon, ICON_DP, Ui.color(&"world_text")) if _icon != &"" else null
+	icon_rect.texture = Ui.icon(_icon, ICON_DP, Ui.color(&"world_text") if icon_colour == PLAIN else icon_colour) if _icon != &"" else null
 	icon_rect.visible = _icon != &""

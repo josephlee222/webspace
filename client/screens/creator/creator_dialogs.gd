@@ -5,6 +5,9 @@ extends RefCounted
 ## Stamps sheets, save a selection as a stamp and rename a piece. CreatorScreen
 ## adds the sheets to itself (sheets()).
 
+## The Pieces sheet's Make it a game.
+signal game_wanted
+
 var model: CreatorModel
 var pieces_sheet := CreatorPiecesSheet.new()
 var stamps_sheet := CreatorStampsSheet.new()
@@ -13,6 +16,7 @@ var stamps_sheet := CreatorStampsSheet.new()
 func _init(m: CreatorModel) -> void:
 	model = m
 	pieces_sheet.picked.connect(m.tools.add_piece)
+	pieces_sheet.game_wanted.connect(func() -> void: game_wanted.emit())
 	stamps_sheet.picked.connect(m.tools.choose_stamp)
 	stamps_sheet.remove_requested.connect(func(name: String) -> void:
 		m.tools.stamps().remove_saved(name)
@@ -28,7 +32,8 @@ func sheets() -> Array[Sheet]:
 func open_pieces(compact: bool) -> void:
 	pieces_sheet.edge = _edge(pieces_sheet, compact)
 	var pieces := model.tools.pieces
-	pieces_sheet.show_library(pieces.lib if pieces else CreatorLibrary.shared(), pieces != null and not pieces.game().is_empty())
+	pieces_sheet.show_library(pieces.lib if pieces else CreatorLibrary.shared(), pieces != null and pieces.has_game(),
+		"games" if model.tools.tool == CreatorTools.Tool.GAME else "")
 	pieces_sheet.open()
 
 
@@ -83,6 +88,19 @@ func rename_piece() -> void:
 	d.open()
 
 
+func rename_game() -> void:
+	var game := model.tools.game
+	var d := Dialog.make(tr("Rename the game"))
+	var field := d.add_field("", String(game.value("title")), tr("Name"))
+	field.edit.max_length = Contract.MAX_GAME_TITLE
+	d.add_action(Dialog.CANCEL, tr("Cancel"))
+	d.add_action(&"save", tr("Rename"), &"accent")
+	d.chosen.connect(func(id: StringName, text: String) -> void:
+		if id == &"save":
+			game.set_value("title", text.strip_edges()))
+	d.open()
+
+
 func rename() -> void:
 	var m := model
 	var d := Dialog.make(tr("Rename the space"))
@@ -100,7 +118,7 @@ func add_layer() -> void:
 	var d := Dialog.make(tr("Add a layer"), tr("Pick its cube size: small cubes for detail, big ones for hills."))
 	var field := d.add_field(tr("Name"), "", tr("For example trees"))
 	for v: float in CreatorLayers.CUBE_SIZES:
-		d.add_action(StringName(str(v)), tr("%s m") % String.num(v), &"accent" if v == 0.25 else &"neutral")
+		d.add_action(StringName(str(v)), tr("%s m") % Text.number(v), &"accent" if v == 0.25 else &"neutral")
 	d.chosen.connect(func(id: StringName, text: String) -> void:
 		if String(id).is_valid_float():
 			var e := m.layers.add(text if text != "" else field.text, float(String(id)))

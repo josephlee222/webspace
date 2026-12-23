@@ -81,6 +81,12 @@ func test_only_listed_icons_are_bundled() -> void:
 	for path in _scripts("res://"):
 		for m in re.search_all(FileAccess.get_file_as_string(path)):
 			used[StringName(m.get_string(1))] = path
+	# And the ones the piece library asks for.
+	var named := RegEx.create_from_string("\"icon\": \"([a-z0-9-]+)\"")
+	for f in DirAccess.get_files_at(CreatorLibrary.DIR):
+		if f.ends_with(".json"):
+			for m in named.search_all(FileAccess.get_file_as_string(CreatorLibrary.DIR.path_join(f))):
+				used[StringName(m.get_string(1))] = f
 	for name in used:
 		assert_true(UiIcons.has(name), "%s asks for unlisted icon %s" % [used[name], name])
 	for name in UiIcons.NAMES:

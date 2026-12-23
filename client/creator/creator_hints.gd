@@ -18,6 +18,8 @@ static func text(m: CreatorModel, touch: bool) -> String:
 	match m.tools.tool:
 		CreatorTools.Tool.PIECES:
 			return _pieces(m, touch, hold)
+		CreatorTools.Tool.GAME:
+			return _pieces(m, touch, hold) if m.tools.piece_tool.placing != "" or m.tools.piece_tool.selected != "" else ""
 		CreatorTools.Tool.SELECT:
 			return _select(m, touch, hold)
 	if e.locked.has(e.layer):
@@ -70,6 +72,12 @@ static func _select(m: CreatorModel, touch: bool, hold: String) -> String:
 ## every word a capital).
 static func _first_up(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1)
+
+
+## Stand-in players for Try a round: enough to start one with the creator,
+## and at least two, so there is somebody to play against.
+static func stand_ins(m: CreatorModel) -> int:
+	return clampi(int(m.tools.game.value("round.players")) - 1, 2, Contract.MAX_STAND_INS)
 
 
 static func saved_text(m: CreatorModel) -> String:

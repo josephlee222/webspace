@@ -221,7 +221,12 @@ func (r *Room) flushLogic() {
 			Name: ef.Name, URL: ef.URL})
 		if ef.To != 0 {
 			for _, c := range r.clients {
-				if c.id == ef.To && c.Protocol >= LogicProtocol {
+				if c.id != ef.To {
+					continue
+				}
+				if c.standIn != nil && ef.Kind == "teleport" {
+					r.sendStandIn(c, ef.Name, r.mgr.now())
+				} else if c.Protocol >= LogicProtocol {
 					r.reliable(c, frame)
 				}
 			}

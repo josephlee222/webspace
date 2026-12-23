@@ -1,7 +1,7 @@
 class_name CreatorRail
 extends PanelContainer
-## The editor's tool rail down the left: Select, Blocks, Paint, Pieces, Stamps
-## and Layers (which shows or hides the inspector), each an icon over its name
+## The editor's tool rail down the left: Select, Blocks, Paint, Pieces, Stamps,
+## Game and Layers (which shows or hides the inspector), each an icon over its name
 ## on desktop and an icon alone on a phone. The tool in use is filled with the
 ## accent colour (a ToolGroup).
 
@@ -10,11 +10,14 @@ signal layers_pressed
 ## Pieces and Stamps open their sheets as well as picking the tool.
 signal pieces_pressed
 signal stamps_pressed
+## Game shows its panel as well.
+signal game_pressed
 
 const SIDE_DP := 56.0
 const SIDE_COMPACT_DP := 48.0
 const TOOLS := {&"select": CreatorTools.Tool.SELECT, &"blocks": CreatorTools.Tool.BLOCKS,
-	&"paint": CreatorTools.Tool.PAINT, &"pieces": CreatorTools.Tool.PIECES, &"stamps": CreatorTools.Tool.STAMPS}
+	&"paint": CreatorTools.Tool.PAINT, &"pieces": CreatorTools.Tool.PIECES, &"stamps": CreatorTools.Tool.STAMPS,
+	&"game": CreatorTools.Tool.GAME}
 
 var tools: ToolGroup
 var select: IconButton
@@ -22,6 +25,7 @@ var blocks: IconButton
 var paint: IconButton
 var pieces: IconButton
 var stamps: IconButton
+var game: IconButton
 var layers: IconButton
 ## Pads the buttons clear of a sideways phone's notch and the gesture bar:
 ## the rail itself reaches the screen's edge (CreatorLayout.place_bars).
@@ -37,7 +41,8 @@ func _init() -> void:
 		{id = &"blocks", icon = &"box", text = "Blocks"},
 		{id = &"paint", icon = &"paintbrush", text = "Paint"},
 		{id = &"pieces", icon = &"puzzle", text = "Pieces"},
-		{id = &"stamps", icon = &"stamp", text = "Stamps"}])
+		{id = &"stamps", icon = &"stamp", text = "Stamps"},
+		{id = &"game", icon = &"gamepad-2", text = "Game"}])
 	tools.add_section(&"view", ToolGroup.Kind.TOGGLES, [{id = &"layers", icon = &"layers", text = "Layers"}])
 	tools.picked.connect(_picked)
 	tools.toggled.connect(func(_id: StringName, _on: bool) -> void: layers_pressed.emit())
@@ -46,6 +51,7 @@ func _init() -> void:
 	paint = tools.button(&"paint")
 	pieces = tools.button(&"pieces")
 	stamps = tools.button(&"stamps")
+	game = tools.button(&"game")
 	layers = tools.button(&"layers")
 	# Scrolls on a phone too short for every button under the bar.
 	var column := B.scroll(B.inset(tools, [&"sm", &"sm"]))
@@ -58,6 +64,8 @@ func _picked(id: StringName) -> void:
 		pieces_pressed.emit()
 	elif id == &"stamps":
 		stamps_pressed.emit()
+	elif id == &"game":
+		game_pressed.emit()
 	else:
 		tool_picked.emit(TOOLS[id])
 

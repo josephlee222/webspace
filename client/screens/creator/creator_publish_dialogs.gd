@@ -38,14 +38,15 @@ func connect_bar(bar: CreatorTopBar, compact: Callable) -> void:
 
 
 ## Opens the Publish sheet (`test`: and runs Test on server once the space
-## has its address): from the bottom on an upright phone, else on the right.
-func open(compact: bool, test := false) -> void:
+## has its address, with `stand_ins` players for Try a round): from the bottom
+## on an upright phone, else on the right.
+func open(compact: bool, test := false, stand_ins := 0) -> void:
 	if model.publisher == null:
 		return
 	watch()
 	var area := sheet.get_viewport_rect().size if sheet.is_inside_tree() else Vector2.ONE
 	sheet.edge = Sheet.Edge.BOTTOM if compact and area.y > area.x else Sheet.Edge.RIGHT
-	sheet.open_for(test)
+	sheet.open_for(test, stand_ins)
 
 
 ## Follows the model's publisher (it arrives after the screen is built).

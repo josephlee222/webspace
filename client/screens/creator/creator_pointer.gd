@@ -26,6 +26,19 @@ func _init(m: CreatorModel, g: BuildGestures) -> void:
 	gestures = g
 
 
+## Sends what the gestures make of the pointer to the tools and the camera.
+func connect_tools() -> void:
+	gestures.tapped.connect(model.tools.tap)
+	gestures.turned.connect(model.turn)
+	gestures.zoomed.connect(func(steps: float) -> void: model.zoom(steps, last))
+	gestures.panned.connect(func(px: Vector2) -> void: model.pan(px, view_height))
+	gestures.paint_started.connect(func(at: Vector2) -> void:
+		Haptics.long_press()
+		model.tools.begin(at))
+	gestures.painted.connect(model.tools.drag)
+	gestures.paint_ended.connect(model.tools.end)
+
+
 ## One event over the world; `xf` maps it to viewport pixels. True when it
 ## was a pointer event (the screen accepts it).
 func handle(event: InputEvent, xf: Transform2D) -> bool:

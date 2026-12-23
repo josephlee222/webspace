@@ -143,13 +143,14 @@ A piece is a `webspace-piece/1` file in `server/internal/pieces/library/<kind>.j
 | Field | Meaning |
 | --- | --- |
 | `kind`, `title`, `category`, `summary` | The file's name; how the editor's library lists it (`arrive`, `signs`, `light_sound`, `people`, `interactive`, `games`) |
+| `icon` | Its icon in the editor, from `client/ui/icons`; the category's without one |
 | `min_app` | The oldest app the piece works in |
 | `yaw_step` | `90`: the piece turns only in quarter turns |
 | `answers` | The events other pieces' When/Then lines may send it: a `show` line sends `<name>_show`, so a piece that answers `show` has a rule `{"when": "emit", "name": "${name}_show", ...}` |
 | `events` | What can happen at it, for a game's When lines: `{"enter": {"when": "zone.enter", "zone": "${name}"}}` |
 | `uses` | Shared parts it needs once however many pieces ask (`library/shared/<name>.json`): `back`, the way back to a start or a checkpoint |
 | `game` | `true`: only for a space with a `game` |
-| `params` | What the inspector shows: `name`, `type`, `title`, `default`, `help`, and per type `min`, `max`, `max_length`, `choices`, `kinds`, `answers` or `event` (which pieces a `piece` may name), `min_items`, `max_items`, `player` (steps: there is a visitor), `charset` (`font`: block letters), `optional` |
+| `params` | What the inspector shows: `name`, `type`, `title`, `default`, `help`, and per type `min`, `max`, `max_length`, `choices`, `kinds`, `answers` or `event` (which pieces a `piece` may name), `min_items`, `max_items`, `player` (steps: there is a visitor), `charset` (`font`: block letters), `optional` (may be left empty) and `none` (what the editor calls that) |
 | `values` | Values worked out from the settings, such as a crop's price: `{"price": {"$lookup": "crop", "in": {"carrot": 5, "wheat": 3}}}` |
 | `example` | A position, yaw, settings and `with` (other pieces it needs): its expected expansion and the piece's logic test build it |
 | `build` | What the piece becomes: the source lists (`spawns`, `portals`, `lights`, `colliders`, `props`, `zones`, `interactables`, `panes`, `npcs`, `sets`, `canvases`), `logic` (`things`, `lights`, `panes`, `sounds`, `portals`, `palettes`, `hud`), `nav`, `rules` (the sections of a rules file) and `files` (path: JSON, or `{"$library": "sounds/x.wav"}`) |

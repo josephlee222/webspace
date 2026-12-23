@@ -51,6 +51,10 @@ static func run(doc: Dictionary, world: WebspaceVoxelWorld, triangles: int) -> A
 	_check_spawns(pieces.spawn_points(), world, out)
 	for p in pieces.problems():
 		out.append(_item(&"piece", Level.PROBLEM, p.text, pieces.box_of(p.name) if p.name != "" else null))
+	var game := CreatorGame.new()
+	game.reset(pieces, null)
+	for p in CreatorGameCheck.problems(game):
+		out.append(_item(&"game", Level.PROBLEM, translate("Rule %d: %s") % [p.rule + 1, p.text] if p.rule >= 0 else p.text, null))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.level) < int(b.level))
 	return out
 
@@ -61,6 +65,16 @@ static func blocks(items: Array[Dictionary]) -> bool:
 		if p.level == Level.PROBLEM:
 			return true
 	return false
+
+
+## How the triangles stand: over the budget, near it or fine.
+static func budget_tone(items: Array[Dictionary]) -> StringName:
+	for p in items:
+		if p.id == &"budget":
+			return &"danger"
+		if p.id == &"budget_near":
+			return &"warn"
+	return &"good"
 
 
 ## The box round every layer's cubes, metres; null when there are none.

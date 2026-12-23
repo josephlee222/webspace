@@ -3,12 +3,12 @@ extends Screen
 ## The space editor (docs/creating.md, mockups "Main" and "PhoneEditor"): the
 ## top bar (CreatorTopBar), the tool rail on the left (CreatorRail), the tool's
 ## options over the world (CreatorToolBar for blocks and paint,
-## CreatorActionBar for select, pieces and stamps), the grid height on the
-## right, the colours along the bottom (PaletteBar) and the inspector
-## (CreatorInspector, or CreatorPieceInspector while a piece is selected):
-## docked on the right on desktop, in a sheet on a phone. The Pieces and Stamps
-## sheets and the dialogs are CreatorDialogs'. The rest of the screen is the
-## world, drawn by AppCreator's CreatorStage behind this view.
+## CreatorActionBar for select, pieces, stamps and game), the grid height on
+## the right, the colours along the bottom (PaletteBar; the Game tool has what
+## the game needs next there, CreatorGamePill) and the inspectors
+## (CreatorInspectors): docked on the right on desktop, in a sheet on a phone.
+## The Pieces and Stamps sheets and the dialogs are CreatorDialogs'. The rest
+## of the screen is the world, drawn by AppCreator's CreatorStage behind it.
 ##
 ## Pointer: BuildGestures sorts touches and the left button into tap, turn,
 ## pinch, pan and draw. On desktop the right button erases on a click and
@@ -33,7 +33,9 @@ var palette: PaletteBar
 var panel: PanelContainer
 var inspector: CreatorInspector
 var piece_inspector: CreatorPieceInspector
-var inspectors: VBoxContainer
+var inspectors: CreatorInspectors
+var game_pill: CreatorGamePill
+var game_labels := CreatorGameLabels.new()
 var inspector_sheet: Sheet
 var problems: CreatorProblems
 var plane_box: PanelContainer
@@ -76,6 +78,7 @@ func build() -> void:
 	rail.tool_picked.connect(m.tools.set_tool)
 	rail.layers_pressed.connect(_toggle_inspector)
 	rail.pieces_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorTools.Tool.PIECES, _compact))
+	rail.game_pressed.connect(_open_game)
 	rail.stamps_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorTools.Tool.STAMPS, _compact))
 	tool_bar = CreatorToolBar.new()
 	tool_bar.shape_picked.connect(m.tools.set_shape)
@@ -91,22 +94,20 @@ func build() -> void:
 	palette = B.named(PaletteBar.make(CreatorLayout.SHOWN_DESK, CreatorLayout.SWATCH_DP, true), "Palette") as PaletteBar
 	palette.picked.connect(m.layers.set_colour)  # PaletteBar indexes are 1-based, like colours
 	palette.more_pressed.connect(_open_inspector)
+	dialogs.game_wanted.connect(_open_game)
+	game_pill = CreatorGamePill.new(m)
+	game_pill.try_pressed.connect(func() -> void: publishing.open(_compact, true, CreatorHints.stand_ins(m)))
+	game_pill.rule_wanted.connect(func(i: int) -> void:
+		inspectors.game.open_rule(i)
+		_open_inspector())
 	_build_inspector(m)
 	_build_overlays(m)
-	B.add(self, [panel, rail, top_bar, tool_bar, action_bar, plane_box, hint, box_pill, palette, status, inspector_sheet,
-		problems])
+	B.add(self, [game_labels, panel, rail, top_bar, tool_bar, action_bar, plane_box, hint, box_pill, game_pill, palette, status,
+		inspector_sheet, problems])
 	B.add(self, dialogs.sheets() + publishing.sheets())
 	_sheets.assign([inspector_sheet, problems] + dialogs.sheets() + publishing.sheets())
-	gestures.tapped.connect(m.tools.tap)
-	gestures.turned.connect(m.turn)
-	gestures.zoomed.connect(func(steps: float) -> void: m.zoom(steps, pointer.last))
-	gestures.panned.connect(func(px: Vector2) -> void: m.pan(px, size.y))
-	gestures.paint_started.connect(func(at: Vector2) -> void:
-		Haptics.long_press()
-		m.tools.begin(at))
-	gestures.painted.connect(m.tools.drag)
-	gestures.paint_ended.connect(m.tools.end)
 	pointer = CreatorPointer.new(m, gestures)
+	pointer.connect_tools()
 	Bind.on(self, model.changed, refresh)
 	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
 	Bind.layout(self, _layout)
@@ -115,20 +116,10 @@ func build() -> void:
 
 
 func _build_inspector(m: CreatorModel) -> void:
-	inspector = CreatorInspector.new()
-	inspector.layer_picked.connect(m.layers.choose)
-	inspector.visible_toggled.connect(m.layers.set_visible)
-	inspector.locked_toggled.connect(func(on: bool) -> void: m.layers.set_locked(m.layers.current(), on))
-	inspector.collide_toggled.connect(func(on: bool) -> void: m.layers.set_collide(m.layers.current(), on))
-	inspector.kind_picked.connect(func(k: CreatorPalette.Kind) -> void: m.layers.set_colour_kind(m.layers.colour(), k))
-	inspector.colour_edited.connect(func(c: Color) -> void: m.layers.edit_colour(m.layers.colour(), c))
-	inspector.add_layer_pressed.connect(dialogs.add_layer)
-	inspector.delete_layer_pressed.connect(dialogs.delete_layer)
-	inspector.space.horizon_picked.connect(func(h: StringName) -> void: CreatorLook.pick_horizon(m, h))
-	inspector.space.rain_picked.connect(func(i: int) -> void: CreatorLook.pick_rain_level(m, i))
-	piece_inspector = CreatorPieceInspector.new(m)
-	piece_inspector.rename_pressed.connect(dialogs.rename_piece)
-	inspectors = B.named(B.vbox(&"", [inspector, piece_inspector]), "Inspectors") as VBoxContainer
+	inspectors = CreatorInspectors.new(m, dialogs)
+	inspector = inspectors.layer
+	piece_inspector = inspectors.piece
+	inspectors.game.started.connect(func() -> void: inspector_sheet.close())  # a phone: the pill says what is next
 	panel = B.named(B.card(B.scroll(B.inset(inspectors, &"lg")), &"Page"), "Panel") as PanelContainer
 	inspector_sheet = Sheet.new()
 	inspector_sheet.name = "InspectorSheet"
@@ -136,6 +127,7 @@ func _build_inspector(m: CreatorModel) -> void:
 	inspector_sheet.sheet_fraction = 0.7
 	inspector_sheet.add_scroll_body()
 	inspector_sheet.closed.connect(func() -> void: _move_inspector(false))
+	inspector_sheet.closed.connect(refresh)  # what it covered comes back (the game pill)
 	problems = CreatorProblems.new()
 	problems.show_me.connect(m.show_problem)
 
@@ -191,20 +183,19 @@ func refresh() -> void:
 	var m: CreatorModel = model
 	publishing.watch()  # the publisher arrives after build()
 	top_bar.show_state(m)
-	rail.show_state(m, _inspector_showing())
 	tool_bar.show_state(m)
 	action_bar.show_state(m)
 	_show_piece(m)
+	rail.show_state(m, _inspector_showing() and inspector.visible)
 	palette.set_colours(CreatorLayout.bar_colours(m))
 	palette.set_selected(m.layers.colour())
 	if _inspector_showing():
-		if piece_inspector.visible:
-			piece_inspector.show_state(m)
-		else:
-			inspector.show_state(m)
+		inspectors.fill(m)
+	game_pill.show_state(m, _compact and inspector_sheet.is_open())
+	game_labels.show_state(m)
 	if problems.is_open():
 		problems.show_problems(m.project.problems)
-	plane_label.text = tr("%s m") % String.num(snappedf(m.tools.plane_height, 0.001))
+	plane_label.text = tr("%s m") % Text.number(m.tools.plane_height, 3)
 	hint.text = CreatorHints.text(m, InputMode.current == InputMode.Kind.TOUCH)
 	hint.visible = hint.text != "" and m.is_ready()
 	box_pill.visible = m.tools.has_pending_box()
@@ -214,8 +205,9 @@ func refresh() -> void:
 	if m.project.state == CreatorProject.State.FAILED:
 		status.set_content(&"triangle-alert", tr("Couldn't open the space"), m.project.error)
 	tool_bar.visible = tool_bar.visible and ready
-	plane_box.visible = ready
-	palette.visible = ready
+	var building := ready and m.tools.tool != CreatorTools.Tool.GAME
+	plane_box.visible = building
+	palette.visible = building
 	if is_inside_tree():
 		_place()
 
@@ -264,7 +256,11 @@ func _place() -> void:
 	CreatorLayout.place_tools(world, m, [tool_bar, action_bar], plane_box)
 	var pal := palette.get_combined_minimum_size()
 	CreatorLayout.put(palette, Vector2(world.position.x + (world.size.x - pal.x) * 0.5, world.end.y - m - pal.y))
-	var above := palette.position.y - gap
+	var above := palette.position.y - gap if palette.visible else world.end.y - m
+	if game_pill.visible:
+		game_pill.fit(world.size.x - 2.0 * m)
+		var need := game_pill.get_combined_minimum_size()
+		CreatorLayout.put(game_pill, Vector2(world.position.x + (world.size.x - need.x) * 0.5, above - need.y))
 	var pill := box_pill.get_combined_minimum_size()
 	CreatorLayout.put(box_pill, Vector2(world.position.x + (world.size.x - pill.x) * 0.5, above - pill.y))
 	var h := CreatorLayout.wrap(hint, world.size.x - 2.0 * m)
@@ -274,9 +270,11 @@ func _place() -> void:
 ## Desktop: shows or hides the docked panel. Phone: opens the sheet.
 func _toggle_inspector() -> void:
 	if _compact:
+		inspectors.to_layers(model)
 		_open_inspector()
 		return
-	_panel_open = not _panel_open
+	_panel_open = not _panel_open or not inspector.visible
+	inspectors.to_layers(model)
 	_layout()
 
 
@@ -299,13 +297,18 @@ func _move_inspector(to_sheet: bool) -> void:
 		target.add_child(inspectors)
 
 
-## The piece inspector takes the layer inspector's place while a piece is
-## selected; picking one on desktop shows the panel.
+## The Game tool: its panel beside the world, or the sheet on a phone.
+func _open_game() -> void:
+	(model as CreatorModel).tools.set_tool(CreatorTools.Tool.GAME)
+	_open_inspector()
+
+
+## The inspector for what is picked; picking a piece on desktop shows the
+## panel.
 func _show_piece(m: CreatorModel) -> void:
 	var piece := m.tools.selected_piece()
-	piece_inspector.visible = piece != ""
-	inspector.visible = piece == ""
-	inspector_sheet.title = tr("Piece") if piece != "" else tr("Layer, colour and space")
+	inspectors.choose(m)
+	inspector_sheet.title = inspectors.title
 	if piece != _piece:
 		_piece = piece
 		if piece != "" and not _compact and not _panel_open:
@@ -336,6 +339,7 @@ func _process(delta: float) -> void:
 	m.tick(delta)
 	if not m.is_ready():
 		return
+	game_labels.follow(m.cam.camera if m.cam else null, _world())
 	gestures.update(Time.get_ticks_msec())
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return  # typing a name, not flying

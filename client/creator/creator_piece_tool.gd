@@ -17,11 +17,9 @@ signal edited
 const RAISE_M := 0.25
 ## A copy lands this far beside the original.
 const COPY_OFFSET := Vector3(1.0, 0.0, 1.0)
-## Who a line is for, as a creator reads it (docs/game-rules.md).
-const WHO := {"player": "Whoever did it", "team": "Their team", "everyone": "Everyone",
-	"score": "Whoever has the most points", "nobody": "Nobody"}
 
 var pieces: CreatorPieces
+var game: CreatorGame
 var history: CreatorHistory
 var markers: CreatorMarkers
 var edit: CreatorEdit
@@ -30,6 +28,8 @@ var cam: CreatorCamera
 var selected := ""
 ## A kind waiting to be placed by the next tap, or "".
 var placing := ""
+## Settings the waiting piece starts with, besides its kind's own.
+var placing_settings := {}
 ## The piece being dragged, or "".
 var dragging := ""
 ## A place setting waiting for a tap in the world: {} or {key, index}
@@ -39,9 +39,10 @@ var point_pick := {}
 var _grab := Vector3.ZERO
 
 
-func reset(p: CreatorPieces, h: CreatorHistory) -> void:
+func reset(p: CreatorPieces, h: CreatorHistory, g: CreatorGame = null) -> void:
 	pieces = p
 	history = h
+	game = g
 	selected = ""
 	placing = ""
 	dragging = ""
@@ -61,8 +62,9 @@ func select(name: String) -> void:
 		markers.select(selected)
 
 
-func start_placing(kind: String) -> void:
+func start_placing(kind: String, settings := {}) -> void:
 	placing = kind if pieces and pieces.lib.has(kind) else ""
+	placing_settings = settings
 	point_pick = {}
 
 
@@ -115,6 +117,10 @@ func tap(at: Vector2) -> bool:
 		placing = ""
 		if name == "":
 			return false
+		for key: String in placing_settings:
+			pieces.set_setting(name, key, placing_settings[key])
+		if game:
+			game.placed(name)
 		selected = name
 		_changed()
 		return true
@@ -180,7 +186,9 @@ func _set_point(at: Array) -> void:
 	set_setting(key, list)
 
 
-## What a looks, sound, spawn, piece, team or counter setting `p` may name: [{id, text}].
+## What a looks, sound, spawn, piece, team, who or counter setting `p` may
+## name: [{id, text}]. A line's who field also carries its `roles`
+## (CreatorLines).
 func choices(p: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	match String(p.get("type", "")):
@@ -197,25 +205,28 @@ func choices(p: Dictionary) -> Array[Dictionary]:
 				out.append({id = s.name, text = s.title, data = true})
 		"piece":
 			for n in pieces.pieces_for(p.get("kinds", []), String(p.get("answers", "")), String(p.get("event", ""))):
-				out.append({id = n, text = n, data = true})
+				out.append({id = n, text = pieces.label(n), data = true})
 		"team":
 			out = _teams()
 		"who":
+			var lines := CreatorLines.new(pieces)
+			var roles: Dictionary = p.get("roles", {player = true, team = true})
 			for who: String in p.get("choices", []):
 				if who == "teams":
 					out.append_array(_teams())
-				elif WHO.has(who):
-					out.append({id = who, text = tr(WHO[who])})
+				elif lines.who_fits(who, roles) and not (who == "team" and pieces.teams().is_empty() and not roles.get("found", false)):
+					out.append({id = who, text = lines.who_title(who, roles)})
 		"counter":
-			for c: Dictionary in pieces.game().get("counters", []):
-				out.append({id = c.name, text = String(c.get("title", c.name)), data = true})
+			for c in pieces.counters():
+				out.append({id = c, text = pieces.counter_title(c), data = true})
 	return out
 
 
 func _teams() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for t: Dictionary in pieces.game().get("teams", []):
-		out.append({id = "team%d" % (out.size() + 1), text = String(t.get("name", "")), data = true})
+	for i in pieces.teams().size():
+		var id := "team%d" % (i + 1)
+		out.append({id = id, text = pieces.team_name(id), data = true})
 	return out
 
 

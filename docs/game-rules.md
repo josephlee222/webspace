@@ -4,7 +4,7 @@ Turn a voxel space into a game with rounds: teams, a clock, points, lives and wi
 
 **For:** space makers who want a team arena, a coin rush, an obstacle run or a last-one-standing game, and contributors adding lines to the list.
 
-A game is the `game` part of `voxspace.json` (version 10, 0.5.0). The build turns it into ordinary [space rules](logic.md), so a space may have a game, [pieces](pieces.md) and rules of its own at once. The room runs the rules; apps only show the clock, the scores and the result, so nobody can give themselves points.
+In the app, the editor's **Game** tool makes one with menus ([creating.md](creating.md#games)). A game is the `game` part of `voxspace.json` (version 10, 0.5.0). The build turns it into ordinary [space rules](logic.md), so a space may have a game, [pieces](pieces.md) and rules of its own at once. The room runs the rules; apps only show the clock, the scores and the result, so nobody can give themselves points.
 
 ```json
 "game": {
@@ -148,6 +148,8 @@ When, If and Then lines are data: `server/internal/pieces/library/steps.json`. A
 - a **When** line `rules`: the space rules that start it (`{"$event": "enter", "of": "zone"}` is the event of the piece the field names);
 - an **If** line `test`: an expression;
 - a **Then** line `do`: actions.
+
+The editor writes a line as a sentence from `says`, with `{field}` where a value goes and `{who:them}` or `{who:their}` for a person: `"Give {who:them} {by}"`. Where the words depend on a value it is a list, and the first whose `with` holds is used (`"<0"`: below zero, `"*"`: anything picked). An If line's `says_not` is its opposite, a When line has an `icon`, a number's `unit` its words for one and for more, and an optional field's `none` what leaving it empty means. `build.py strings` collects them all for translators.
 
 `player`, `teams`, `lives` and `game` say what a line needs. For each `who` field the line can use `${who_side}`, `${who_if}` (an `each_player` condition) and `${who_score}`, for a counter `${counter_var}`, `${counter_each}` and `${counter_value}`, for a team `${team_n}`. The round itself is `library/shared/round.json`.
 

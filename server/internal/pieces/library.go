@@ -44,8 +44,8 @@ const (
 )
 
 var (
-	paramKeys    = []string{"name", "type", "title", "help", "default", "min", "max", "max_length", "choices", "kinds", "answers", "event", "min_items", "max_items", "player", "charset", "optional"}
-	templateKeys = []string{"format", "kind", "title", "category", "summary", "min_app", "yaw_step", "answers", "events", "uses", "game", "params", "values", "example", "build"}
+	paramKeys    = []string{"name", "type", "title", "help", "default", "min", "max", "max_length", "choices", "kinds", "answers", "event", "min_items", "max_items", "player", "charset", "optional", "none"}
+	templateKeys = []string{"format", "kind", "title", "icon", "category", "summary", "min_app", "yaw_step", "answers", "events", "uses", "game", "params", "values", "example", "build"}
 	// ListKeys are the source's lists a piece adds to.
 	ListKeys      = []string{"spawns", "portals", "lights", "colliders", "props", "zones", "interactables", "panes", "npcs", "sets", "canvases"}
 	buildKeys     = append(slices.Clone(ListKeys), "logic", "nav", "rules", "files")
@@ -379,8 +379,8 @@ func checkLineDef(name string, v any, does string, keys []string) error {
 	w := "steps.json " + name
 	st, _ := v.(*pyjson.Object)
 	if !reLogicName.MatchString(name) || st == nil ||
-		unknownKey(st, []string{"title", "player", "game", "teams", "lives", "fields"}, keys) != "" {
-		return errf("%s: title, player, game, teams, lives, fields, %s", w, strings.Join(keys, " and "))
+		unknownKey(st, []string{"title", "icon", "says", "says_not", "player", "game", "teams", "lives", "fields"}, keys) != "" {
+		return errf("%s: title, icon, says, says_not, player, game, teams, lives, fields, %s", w, strings.Join(keys, " and "))
 	}
 	if _, ok := get(st, "title").(string); !ok || !st.Has(does) {
 		return errf("%s: title and %s are required", w, does)

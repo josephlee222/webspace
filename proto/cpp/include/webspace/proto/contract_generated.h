@@ -179,9 +179,9 @@ inline constexpr int kDeletedSpaceDays = 7;  // days a creator space's host can 
 // Remixing (docs/creating.md).
 inline constexpr int kMaxRemixMessage = 200;  // characters of a request to remix a space
 inline constexpr int kRemixAskAgainDays = 7;  // days until someone told Not now may ask to remix the space again
-inline constexpr int kMaxCredits = 16;  // spaces the credits of a remix name
-inline constexpr int kMaxCreditTitle = 64;  // characters of a credited space's title
-inline constexpr int kMaxCreditAddress = 256;  // bytes of a credited space's address
+inline constexpr size_t kMaxCredits = 16;  // spaces the credits of a remix name
+inline constexpr size_t kMaxCreditTitle = 64;  // characters of a credited space's title
+inline constexpr size_t kMaxCreditAddress = 256;  // bytes of a credited space's address
 
 // Text (regular expressions).
 inline constexpr const char* kNamePattern = "[A-Za-z_][A-Za-z0-9_]{0,31}";  // a name in logic, rules, panes and pieces (MaxNameLen)

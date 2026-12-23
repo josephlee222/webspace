@@ -10,6 +10,9 @@ extends Node
 ## closes (saving) and the draft opens like any space, with a Back to the
 ## editor button; leaving the draft forgets the token.
 ##
+## Remixing: the copy made on About this space opens in the editor, and the
+## start page shows how many people ask to remix each of this person's spaces.
+##
 ## Invite links (webspace://host/_invite/<code>) ask first, then sign in,
 ## redeem the code and keep the server for Publish.
 
@@ -19,6 +22,7 @@ var publisher := CreatorPublisher.new()
 var back_button: Button
 ## The draft being tested: {project, origin, path}, or {}.
 var testing := {}
+var requests := CreatorRequests.new()
 
 
 func _init(owner_app: Node, part: AppCreator) -> void:
@@ -44,6 +48,14 @@ func build() -> void:
 	model.changed.connect(func() -> void:
 		if model.project.id != publisher.project_id and model.project.state == CreatorProject.State.READY:
 			publisher.open_project(model.project.id, model.project.projects))
+	var info := Router.model(&"space_info") as SpaceInfoModel
+	info.server_for = publisher.server
+	info.remixed.connect(open_remix)
+	var start := Router.model(&"start") as StartModel
+	requests.counted.connect(func() -> void: start.show_requests(requests.counts))
+	publisher.changed.connect(func() -> void:
+		if not publisher.space.is_empty():
+			requests.note(publisher.project_id, publisher.remix.asks().size()))
 	back_button = B.named(B.button(tr("Back to the editor"), &"filled", back_to_editor, &"accent"), "DraftBack") as Button
 	B.icon(back_button, &"chevron-left", 20)
 	back_button.visible = false
@@ -53,7 +65,11 @@ func build() -> void:
 	app.runtime.closed.connect(func() -> void: _left(""))
 	Router.route_changed.connect(func(id: StringName, open: bool) -> void:
 		if id == AppCreator.ROUTE and open:
-			_stop_testing())
+			_stop_testing()
+		elif id == &"start" and open:
+			requests.check(start.projects, publisher.server))
+	if Router.is_open(&"start"):
+		requests.check(start.projects, publisher.server)
 
 
 ## Test on server's draft: the editor closes and the draft opens.
@@ -74,6 +90,14 @@ func back_to_editor() -> void:
 	if id != "":
 		app.tabs.go_home()  # the draft goes: its world must not draw behind the editor
 		creator.open_project(id)
+
+
+## A remix is on this device: into the editor with it.
+func open_remix(id: String) -> void:
+	Router.close(&"space_info")
+	app.tabs.go_home()
+	creator.open_project(id)
+	Snackbar.say(tr("This copy is yours to change. Publish it when it's ready."))
 
 
 ## Something else opened (`url`: a portal, another address), or nothing

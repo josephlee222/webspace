@@ -150,6 +150,15 @@ Dictionary manifest_to_dict(const core::Manifest& m) {
     d["url"] = to_godot(m.url.str());
     d["title"] = to_godot(m.title);
     d["description"] = to_godot(m.description);
+    Array credits;
+    for (const auto& c : m.credits) {
+        Dictionary cd;
+        cd["title"] = to_godot(c.title);
+        cd["by"] = to_godot(c.by);
+        cd["address"] = to_godot(c.address);
+        credits.push_back(cd);
+    }
+    d["credits"] = credits;
     d["thumbnail"] = m.thumbnail ? to_godot(m.thumbnail->str()) : String();
     d["scene"] = asset_dict(m.scene);
     d["scene_desktop"] = m.scene_desktop ? asset_dict(*m.scene_desktop) : Dictionary();

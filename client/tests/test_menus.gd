@@ -94,7 +94,7 @@ func test_phone_menu_is_an_action_sheet_headed_by_the_space() -> void:
 	var m := MenuModel.new()
 	m.touch = true
 	m.can_quit = false
-	assert_eq(_ids(m), [&"share", &"bookmark", &"people", &"history", &"tabs", &"settings", &"home"] as Array[StringName])
+	assert_eq(_ids(m), [&"space_info", &"share", &"bookmark", &"people", &"history", &"tabs", &"settings", &"home"] as Array[StringName])
 	for item: Dictionary in m.items():
 		assert_eq(item.get("shortcut", ""), "", "no shortcuts on touch")
 	m.bookmarked = true
@@ -120,8 +120,8 @@ func test_phone_menu_is_an_action_sheet_headed_by_the_space() -> void:
 	assert_true(mn.side, "a side panel on a sideways phone")
 	assert_eq(mn.panel.theme_type_variation, &"SideActionSheet")
 	assert_true(mn.header_close.visible, "a close button in the header")
-	assert_eq(mn.list.ids(), [&"share", &"bookmark", &"people", &"history", &"tabs", &"settings"] as Array[StringName],
-		"one column")
+	assert_eq(mn.list.ids(), [&"space_info", &"share", &"bookmark", &"people", &"history", &"tabs", &"settings"]
+		as Array[StringName], "one column")
 	assert_true(mn.fit_scroll.is_ancestor_of(mn.list), "which scrolls")
 	assert_eq(mn.footer_list.ids()[0], &"home", "the last group (Leave, Quit on desktop) along the bottom")
 	assert_almost_eq(mn.panel.get_rect().end.x, 844.0 + mn.edge_inset.insets.z, 1.0, "flush with the right edge")

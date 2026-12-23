@@ -38,6 +38,8 @@ var failure := {}
 var conflict := false
 ## The revision the last publish made live.
 var published := 0
+## Who may remix the space, and who asks to.
+var remix := CreatorRemix.new(self)
 ## Saves the open project and answers "" or why it couldn't (the model's).
 var save_project: Callable = func() -> String: return ""
 var _servers := {}  # origin -> CreatorServer
@@ -55,6 +57,8 @@ func open_project(id: String, p: CreatorProjects) -> void:
 	conflict = false
 	published = 0
 	changed.emit()
+	if bool(link.get("asks", false)):
+		refresh()  # people may have asked since: the editor counts them
 
 
 func busy() -> bool:
@@ -85,10 +89,15 @@ func revisions() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var live := int(space.get("live", 0))
 	for r: Dictionary in space.get("revisions", []):
-		var at := int(Time.get_unix_time_from_datetime_string(String(r.get("at", "")).left(19)))  # UTC
-		out.push_front({n = int(r.n), title = String(r.get("title", "")), when = Places.when(at) if at > 0 else "",
+		out.push_front({n = int(r.n), title = String(r.get("title", "")), when = when(String(r.get("at", ""))),
 			by = who(String(r.get("by", ""))), live = int(r.n) == live, bytes = int(r.get("bytes", 0))})
 	return out
+
+
+## A server's time ("2026-12-20T10:00:00.5Z") for people, "" for none.
+static func when(at: String) -> String:
+	var unix := int(Time.get_unix_time_from_datetime_string(at.left(19)))  # UTC
+	return Places.when(unix) if unix > 0 else ""
 
 
 ## How the sheet names a key: "you" for this person, a short key otherwise.
@@ -163,10 +172,19 @@ func refresh() -> Dictionary:
 	var r := await server(link.origin).space(link.id)
 	if r.ok:
 		space = r.body
+		_keep_asks()
 		changed.emit()
 	elif r.error == "not_found":
 		forget()  # deleted on the server: choose again
 	return r
+
+
+## Remembers with the project that people may ask to remix it, so the start
+## page only asks servers about spaces that take requests (CreatorRequests).
+func _keep_asks() -> void:
+	if bool(link.get("asks", false)) != remix.takes_requests():
+		link.asks = remix.takes_requests()
+		CreatorServers.set_link(projects.folder(project_id), link)
 
 
 ## Unlinks the project from its server space (the space stays there).
@@ -212,7 +230,7 @@ func build() -> Dictionary:
 		if not who_am_i.ok or int(who_am_i.body.get("voxspace", CreatorPieces.PLAIN_VERSION)) < source_version():
 			if who_am_i.ok:
 				who_am_i = {ok = false, error = "local", message = tr(
-					"%s runs an older version that can't play games yet. Ask its host to update it, or turn the game off.")
+					"%s runs an older version that can't build this space yet. Ask its host to update it.")
 					% CreatorServer.host_of(link.origin)}
 			_fail(who_am_i)
 			return who_am_i
@@ -306,8 +324,14 @@ func rollback(n: int) -> Dictionary:
 
 ## The space's editors besides its creator (keys).
 func set_editors(keys: Array) -> Dictionary:
-	_work(tr("Saving the editors…"))
-	var r := await server(link.origin).set_editors(link.id, keys)
+	return await change_space(func(s: CreatorServer, id: String) -> Dictionary: return await s.set_editors(id, keys))
+
+
+## Runs `change` (func(server, id) -> an answer), a setting of the space on
+## its server, and reads the space again.
+func change_space(change: Callable) -> Dictionary:
+	_work(tr("Saving…"))
+	var r: Dictionary = await change.call(server(link.origin), String(link.id))
 	if r.ok:
 		await refresh()
 		_idle()
@@ -329,37 +353,12 @@ func open_theirs() -> String:
 		_fail(r)
 		return ""
 	var title := tr("%s (theirs)") % String(space.get("title", ""))
-	var id: String = await CreatorUpload.on_worker(self, unpack.bind(projects, title, r.body))
+	var id: String = await CreatorUpload.on_worker(self, CreatorZip.unpack.bind(projects, title, r.body))
 	if id == "":
 		_fail({error = "local", message = tr("That source couldn't be opened.")})
 		return ""
 	CreatorServers.set_link(projects.folder(id), {origin = link.origin, id = link.id, path = link.path, base = live})
 	_idle()
-	return id
-
-
-## Unpacks a source zip into a new project titled `title`: its id or "".
-static func unpack(p: CreatorProjects, title: String, zip: PackedByteArray) -> String:
-	var tmp := OS.get_cache_dir().path_join("webspace-creator-%d.zip" % Time.get_ticks_usec())
-	if not CreatorProjects.write_file(tmp, zip):
-		return ""
-	var reader := ZIPReader.new()
-	var id := ""
-	if reader.open(tmp) == OK:
-		id = p.create(title, "lawn")
-		var dir := p.source_dir(id)
-		if id != "" and CreatorProjects.remove_tree(dir):
-			for f in reader.get_files():
-				if f.ends_with("/") or f.begins_with("/") or f.contains(".."):
-					continue
-				if not CreatorProjects.write_file(dir.path_join(f), reader.read_file(f)):
-					id = ""
-					break
-		if id != "" and not FileAccess.file_exists(dir.path_join(CreatorProjects.SOURCE_FILE)):
-			p.remove(id)
-			id = ""
-		reader.close()
-	DirAccess.remove_absolute(tmp)
 	return id
 
 

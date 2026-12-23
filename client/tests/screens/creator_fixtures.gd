@@ -23,10 +23,13 @@ func start_create_empty() -> Node:
 	return await _create_section()
 
 
-## Two spaces of mine, last edited first.
+## Two spaces of mine, last edited first; people ask to remix the second.
 func start_create() -> Node:
-	_projects([["Pond garden", "garden"], ["Beach day", "island"]])
-	return await _create_section()
+	var spaces := _projects([["Pond garden", "garden"], ["Beach day", "island"]])
+	var main := await _create_section()
+	((main.start_page as StartScreen).model as StartModel).show_requests({spaces.list()[1].id: 2})
+	await f._frames(4)
+	return main
 
 
 ## New space with a template of one's own: the first one picked on desktop.
@@ -286,6 +289,29 @@ func editor_publish_report() -> Node:
 		budgets = [{label = "Phones", tier = "low", bytes = 851000, triangles = 48200},
 			{label = "Computers", tier = "high", bytes = 851000, triangles = 48200}]}
 	p.phase = CreatorPublisher.Phase.REPORT
+	screen.publishing.open(screen._compact)
+	await f._frames(12)
+	return main
+
+
+## Publish on a space that takes requests to remix it: two open ones, and a
+## person allowed.
+func editor_publish_remix() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var p := _servers(screen.model)
+	var origin := "https://make.example.org"
+	p.servers.put(origin, "creator", "/")
+	var now := int(Time.get_unix_time_from_system())
+	var at := func(ago: int) -> String: return Time.get_datetime_string_from_unix_time(now - ago) + "Z"
+	p.space = {id = "s1", path = "/sunset-arena", title = "Sunset Arena", live = 6, editors = [], revisions = [],
+		can = {publish = true, remix = true}, remix = {who = "allowed", name = "Ada", asks = [
+			{key = "QmVuLWtleS1mb3ItdGVzdHM", name = "Ben", message = "Can I make a snow version for our club?", at = at.call(1200)},
+			{key = "TWlhLWtleS1mb3ItdGVzdHM", name = "Mia", message = "I want to try three teams", at = at.call(2400)}],
+			allowed = [{key = "TGVvLWtleS1mb3ItdGVzdHM", name = "Leo", at = at.call(3000)}]}}
+	p.link = {origin = origin, id = "s1", path = "/sunset-arena", base = 6}
+	p.server(origin).fake = func(_m: HTTPClient.Method, _path: String, _b: Variant) -> Dictionary:
+		return {status = 200, body = p.space}
 	screen.publishing.open(screen._compact)
 	await f._frames(12)
 	return main

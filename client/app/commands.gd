@@ -21,6 +21,7 @@ const LIST := {
 	&"share": ["Share", KEY_NONE, false, false, false],
 	&"people": ["People here", KEY_NONE, false, false, false],
 	&"site_info": ["Site information", KEY_NONE, false, false, false],
+	&"space_info": ["About this space", KEY_I, true, false, false],
 	&"shortcuts": ["Keyboard shortcuts", KEY_SLASH, true, false, false],
 	&"new_tab": ["New tab", KEY_T, true, false, false],
 	&"close_tab": ["Close tab", KEY_W, true, false, false],

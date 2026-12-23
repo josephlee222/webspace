@@ -115,6 +115,12 @@ const ROUTES := {
 		model = "res://screens/new_space/new_space_model.gd",
 		layer = &"PAGE",
 	},
+	&"space_info": {
+		screen = "res://screens/space_info/space_info_screen.gd",
+		model = "res://screens/space_info/space_info_model.gd",
+		layer = &"SHEET",
+		closes_on_open = true,
+	},
 	# new-screen adds routes above this line
 }
 

@@ -483,3 +483,34 @@ TEST_CASE("Manifest: logic file on the manifest's origin only", "[manifest][logi
     CHECK(logic_of(R"(,"logic":"https://cdn.example.net/logic.json")").empty());
     CHECK(logic_of(R"(,"logic":"http://[bad")").empty());
 }
+
+TEST_CASE("Manifest: the credits of a remix", "[manifest][credits]") {
+    const auto credits_of = [](std::string_view credits) {
+        const std::string json = R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"credits":)" +
+                                 std::string(credits) + "}";
+        auto r = parse(json);
+        REQUIRE(r.ok());
+        return r.manifest->credits;
+    };
+    const auto two = credits_of(R"([{"title":"Sunset Arena","by":"Ada","address":"make.example.org/arena"},
+                                    {"title":"Team Arena"}])");
+    REQUIRE(two.size() == 2);
+    CHECK(two[0].title == "Sunset Arena");
+    CHECK(two[0].by == "Ada");
+    CHECK(two[0].address == "make.example.org/arena");
+    CHECK(two[1].by.empty());
+    CHECK(two[1].address.empty());
+
+    // What can't be read is left out; the space still opens.
+    CHECK(credits_of(R"("Ada")").empty());
+    CHECK(credits_of(R"([1, {"by":"Ada"}, {"title":""}, {"title":3}])").empty());
+    for (const char* bad : {"https://example.org/x", "javascript:alert(1)", "example.org/a b", "//example.org"}) {
+        CAPTURE(bad);
+        const auto one = credits_of(R"([{"title":"T","address":")" + std::string(bad) + R"("}])");
+        REQUIRE(one.size() == 1);
+        CHECK(one[0].address.empty());
+    }
+    std::string many = "[";
+    for (int i = 0; i < 40; ++i) many += std::string(i ? "," : "") + R"({"title":"T"})";
+    CHECK(credits_of(many + "]").size() == webspace::contract::kMaxCredits);
+}

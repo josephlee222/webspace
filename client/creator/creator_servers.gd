@@ -4,8 +4,8 @@ extends RefCounted
 ## goes to. Servers come from invite links (webspace://host/_invite/<code>) or
 ## from a server that already counts the person as a creator; each is {origin,
 ## role, prefix, added}, kept in user://creator/servers.json. A project's link
-## to its server space is server.json in its folder: {origin, id, path, base},
-## where `base` is the live revision the person last published or saw (a
+## to its server space is server.json in its folder: {origin, id, path, base,
+## asks}, where `base` is the live revision the person last published or saw (a
 ## publish sends it, so nobody overwrites a newer one by accident).
 
 const FILE := "servers.json"
@@ -64,19 +64,20 @@ func _save() -> void:
 
 # --- a project's server space ------------------------------------------------
 
-## {origin, id, path, base} for the project in `folder`, or {}.
+## {origin, id, path, base, asks} for the project in `folder`, or {}.
 static func link(folder: String) -> Dictionary:
 	var d: Variant = _read_json(folder.path_join(LINK))
 	if not d is Dictionary or String(d.get("origin", "")) == "" or String(d.get("id", "")) == "":
 		return {}
 	return {origin = String(d.origin), id = String(d.id), path = String(d.get("path", "")),
-		base = int(d.get("base", 0))}
+		base = int(d.get("base", 0)), asks = bool(d.get("asks", false))}
 
 
 static func set_link(folder: String, l: Dictionary) -> bool:
 	if l.is_empty():
 		return DirAccess.remove_absolute(folder.path_join(LINK)) == OK
-	var keep := {"origin": l.origin, "id": l.id, "path": l.path, "base": int(l.get("base", 0))}
+	var keep := {"origin": l.origin, "id": l.id, "path": l.path, "base": int(l.get("base", 0)),
+		"asks": bool(l.get("asks", false))}
 	return CreatorProjects.write_file(folder.path_join(LINK), JSON.stringify(keep, "  ").to_utf8_buffer())
 
 

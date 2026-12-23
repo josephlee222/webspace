@@ -200,6 +200,37 @@ bool read_realtime(Reader& r, yyjson_val* rt, Manifest& m) {
     return true;
 }
 
+// Whether a credit's address is one the app may offer to open: a host with a
+// path, never a scheme.
+bool is_credit_address(std::string_view s) {
+    return !s.empty() && s.size() <= contract::kMaxCreditAddress && s.find("//") == std::string_view::npos &&
+           std::all_of(s.begin(), s.end(), [](char c) {
+               return std::isalnum(static_cast<unsigned char>(c)) != 0 ||
+                      std::string_view("-._:/[]").find(c) != std::string_view::npos;
+           });
+}
+
+// Tolerant: a credit the app can't read is left out, never a reason not to
+// open the space.
+void read_credits(yyjson_val* v, Manifest& m) {
+    const auto text = [](yyjson_val* c, const char* key) {
+        yyjson_val* s = yyjson_obj_get(c, key);
+        return yyjson_is_str(s) ? std::string(yyjson_get_str(s), yyjson_get_len(s)) : std::string();
+    };
+    size_t i = 0;
+    size_t n = 0;
+    yyjson_val* c = nullptr;
+    yyjson_arr_foreach(v, i, n, c) {
+        if (m.credits.size() >= contract::kMaxCredits) return;
+        ManifestCredit credit{text(c, "title"), text(c, "by"), text(c, "address")};
+        // Lengths are in characters, of at most 4 bytes each.
+        if (credit.title.empty() || credit.title.size() > 4 * contract::kMaxCreditTitle) continue;
+        if (credit.by.size() > 4 * contract::kMaxNameLen) credit.by.clear();
+        if (!is_credit_address(credit.address)) credit.address.clear();
+        m.credits.push_back(std::move(credit));
+    }
+}
+
 void read_logic(yyjson_val* v, Manifest& m) {
     if (!yyjson_is_str(v)) return;
     auto u = m.url.resolve({yyjson_get_str(v), yyjson_get_len(v)});
@@ -606,6 +637,7 @@ Manifest::Result Manifest::parse(std::span<const uint8_t> bytes, const Url& mani
          read_realtime(r, yyjson_obj_get(root, "realtime"), m);
     if (!ok) return fail(r.error, r.message);
     read_logic(yyjson_obj_get(root, "logic"), m);
+    read_credits(yyjson_obj_get(root, "credits"), m);
 
     res.manifest = std::move(m);
     return res;

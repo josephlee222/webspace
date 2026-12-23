@@ -50,6 +50,9 @@ func _card(s: Dictionary) -> ListRow:
 	pic.texture = s.picture
 	row.set_leading(pic)
 	var id: String = s.id
+	if s.asks > 0:
+		row.subtitle = tr_n("%d person asks to remix it", "%d people ask to remix it", s.asks) % s.asks
+		Text.style(row.subtitle_label, &"caption", &"accent")
 	var more := IconButton.make(&"ellipsis", tr("More for %s") % s.title, func() -> void: _open_menu(row, id, s.title))
 	row.add_trailing(more)
 	row.pressed.connect(func() -> void: _model.open_project(id))

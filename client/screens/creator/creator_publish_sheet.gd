@@ -4,7 +4,7 @@ extends Sheet
 ## editor's CreatorPublisher: where the space goes (a server this person may
 ## publish to and an address there), what the checks and the server's build
 ## found (CreatorReportView), Test on server and Publish, then the share link,
-## the revisions and the editors (CreatorRevisionsView), and Delete from the
+## who may remix it (CreatorRemixView), the revisions and the editors (CreatorRevisionsView), and Delete from the
 ## server.
 
 signal show_checks
@@ -31,8 +31,9 @@ var change: Button
 var report: CreatorReportView
 var test: Button
 var publish: Button
-var buttons: HBoxContainer
+var buttons: WrapRow
 var published: Banner
+var remix: CreatorRemixView
 var revisions: CreatorRevisionsView
 var delete: Button
 var _origin := ""
@@ -64,16 +65,17 @@ func _init(m: CreatorModel) -> void:
 	B.icon(test, &"flask-conical", 18)
 	publish = B.named(B.button(tr("Publish"), &"filled", _publish.bind(false), &"accent"), "PublishButton") as Button
 	B.icon(publish, &"upload", 18)
-	buttons = B.named(B.hbox(&"", [B.expand(test), B.expand(publish)]), "Buttons") as HBoxContainer
+	buttons = B.named(B.wrap_row(&"", [B.expand(test), B.expand(publish)]), "Buttons") as WrapRow
 	published = B.named(Banner.make(&"good", "", tr("Copy link")), "Published") as Banner
 	published.action_pressed.connect(_copy_link)
+	remix = CreatorRemixView.new(m)
 	revisions = CreatorRevisionsView.new(m)
 	delete = B.named(B.button(tr("Delete from the server"), &"plain", func() -> void: delete_pressed.emit(), &"danger"),
 		"DeleteButton") as Button
 	B.icon(delete, &"trash-2", 18)
 	delete.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var body := B.named(B.vbox(&"2xl", [status, failure, published, no_server, choose_box, where_box, report, buttons,
-		revisions, delete, B.gap(&"sm")]), "Body") as VBoxContainer
+		remix, revisions, delete, B.gap(&"sm")]), "Body") as VBoxContainer
 	content.add_child(B.expand(B.scroll(body), true))
 	fit_to = body
 
@@ -95,10 +97,12 @@ func _build_choose() -> void:
 
 
 func _build_where() -> void:
-	where_label = B.named(B.data(Text.body("")), "Where") as Label
+	where_label = B.named(B.data(Text.wrapped("")), "Where") as Label
+	where_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY  # an address is one long word
 	copy_link = IconButton.make(&"link", tr("Copy the share link"), _copy_link)
 	change = B.button(tr("Change"), &"plain", func() -> void: model.publisher.forget(), &"accent")
-	where_box = B.vbox(&"xs", [Text.heading(tr("Address")), B.hbox(&"", [B.expand(where_label), copy_link, change])])
+	where_box = B.vbox(&"none", [B.hbox(&"", [B.expand(Text.heading(tr("Address"))), change]),
+		B.hbox(&"", [B.expand(where_label), copy_link])])
 
 
 ## Opens on the publisher's state; `start_test` runs Test on server at once
@@ -144,6 +148,7 @@ func show_state() -> void:
 	publish.text = tr("Publish anyway") if not _warnings(p).is_empty() else tr("Publish")
 	published.visible = p.phase == CreatorPublisher.Phase.PUBLISHED
 	published.text = tr("Revision %d is live. Anyone with the app can open the link.") % p.published
+	remix.show_space()
 	revisions.visible = linked and not (p.space.get("revisions", []) as Array).is_empty()
 	revisions.show_space(p.space)
 	delete.visible = linked and bool((p.space.get("can", {}) as Dictionary).get("delete", false))

@@ -8,6 +8,8 @@ extends ScreenModel
 
 ## Spaces on this server: `origin` is the server, `here` the open space's path.
 signal spaces_requested(origin: String, here: String)
+## About this space.
+signal info_requested
 
 ## How the space came (SpaceModel.Site): https, http, a file, failed.
 var kind := SpaceModel.Site.NONE
@@ -75,6 +77,15 @@ func has_spaces() -> bool:
 
 func open_spaces() -> void:
 	spaces_requested.emit(ServerSpaces.origin_of(url), ServerSpaces.path_of(url))
+
+
+## A space is open to tell about.
+func has_info() -> bool:
+	return kind not in [SpaceModel.Site.NONE, SpaceModel.Site.FAILED]
+
+
+func open_info() -> void:
+	info_requested.emit()
 
 
 ## What the address row shows: the address, or the file's path.

@@ -410,6 +410,19 @@ func _fields() -> void:
 	theme.set_stylebox(&"normal", &"ErrorEdit", _bordered(_flat(_c(&"surface"), UiTokens.RADIUS_FULL, m), _c(&"danger"), UiTokens.FOCUS_RING))
 	theme.set_stylebox(&"focus", &"ErrorEdit", _bordered(_flat(Color(0, 0, 0, 0), UiTokens.RADIUS_FULL, m, false), _c(&"danger"), UiTokens.FOCUS_RING))
 
+	# Several lines (TextArea): the same field, with a card's corners.
+	var e := &"TextEdit"
+	for c: StringName in [&"font_color", &"font_readonly_color"]:
+		theme.set_color(c, e, _c(&"text"))
+	theme.set_color(&"font_placeholder_color", e, _c(&"muted"))
+	theme.set_color(&"caret_color", e, _c(&"accent"))
+	theme.set_color(&"selection_color", e, Color(_c(&"accent"), 1.0 / 3.0))
+	var em := [UiTokens.SPACE_LG, UiTokens.SPACE_MD]
+	var box := _bordered(_flat(_c(&"surface"), UiTokens.RADIUS_MD, em), _c(&"border"))
+	theme.set_stylebox(&"normal", e, box)
+	theme.set_stylebox(&"focus", e, _focus(UiTokens.RADIUS_MD, em))
+	theme.set_stylebox(&"read_only", e, box.duplicate())
+
 	# The address bar in the browser toolbar: compact, on the chrome colour.
 	var a := &"AddressEdit"
 	var am := [14, 7]

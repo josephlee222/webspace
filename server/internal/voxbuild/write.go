@@ -301,6 +301,12 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 	for _, b := range built {
 		res.Lines = append(res.Lines, b.line)
 	}
+	nav, err := s.NavText()
+	if err != nil && sp.navExtra {
+		s.nav, nav = nil, nil
+	} else if err != nil {
+		return nil, errf("%s: %s", s.Name, err)
+	}
 	glb, err := s.GLB(generator)
 	if err != nil {
 		return nil, err
@@ -323,10 +329,6 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 	}
 	for k, v := range sets {
 		files[k] = v
-	}
-	nav, err := s.NavText()
-	if err != nil {
-		return nil, errf("%s: %s", s.Name, err)
 	}
 	if nav != nil {
 		files[NavFile] = nav

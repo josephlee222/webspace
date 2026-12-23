@@ -29,6 +29,7 @@ import (
 
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/ratelimit"
 	"github.com/josephlee222/webspace/server/internal/textclean"
 )
@@ -98,6 +99,9 @@ type Config struct {
 	// SpaceUpdated tells the rooms of a space that it changed (the app's
 	// Reload card).
 	SpaceUpdated func(path string)
+	// StandIns puts n stand-in players in the rooms of a draft (Try a round);
+	// nil: this server has none.
+	StandIns func(path string, n int)
 	// SavedCheck says what a build's rules do to a space's saved data.
 	SavedCheck func(space, dir string) ([]string, error)
 	// Sessions issues and checks creator tokens.
@@ -463,6 +467,9 @@ func (s *Service) BuildDraft(ctx context.Context, a Actor, id string) (*Report, 
 	if err := s.keepDraft(m.ID, a, src, out, rep); err != nil {
 		return nil, err
 	}
+	if s.cfg.StandIns != nil {
+		s.cfg.StandIns(m.Path+DraftSuffix, 0)
+	}
 	s.cfg.Log.Info("creator draft built", "path", m.Path, "ok", rep.OK, "seconds", rep.Seconds, "by", a.Name())
 	s.cfg.Changed()
 	return rep, nil
@@ -613,6 +620,33 @@ func (s *Service) SetEditors(a Actor, id string, keys []string) error {
 	}
 	m.Editors = out
 	return s.store.SaveMeta(m)
+}
+
+// SetStandIns puts n stand-in players in the space's draft, so its editor can
+// try a game alone. A new build takes them out again.
+func (s *Service) SetStandIns(a Actor, id string, n int) error {
+	s.mu.Lock()
+	m, err := s.get(a, id)
+	if err == nil && !s.mayEdit(a, m) {
+		err = refuse(ErrForbidden, "only the space's editors can try its draft")
+	}
+	if err == nil {
+		if d, derr := s.store.Draft(m.ID); derr != nil || d == nil || d.Report == nil || !d.Report.OK {
+			err = refuse(ErrConflict, "build a draft without problems first")
+		}
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	if n < 0 || n > contract.MaxStandIns {
+		return refuse(ErrLimit, "a draft has at most %d stand-in players", contract.MaxStandIns)
+	}
+	if s.cfg.StandIns == nil {
+		return refuse(ErrNotFound, "this server has no stand-in players")
+	}
+	s.cfg.StandIns(m.Path+DraftSuffix, n)
+	return nil
 }
 
 // Delete takes a space offline. Its folder stays DeleteKeep, so an owner

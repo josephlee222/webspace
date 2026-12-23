@@ -31,11 +31,13 @@ static func bar_colours(m: CreatorModel) -> PackedColorArray:
 static func wrap(label: Label, width: float) -> Vector2:
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.custom_minimum_size.x = 0.0
+	label.update_minimum_size()  # Label leaves it for its next draw
 	if label.get_combined_minimum_size().x <= width:
 		return label.get_combined_minimum_size()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = width
 	label.size.x = width
+	label.update_minimum_size()
 	return Vector2(width, label.get_combined_minimum_size().y)
 
 

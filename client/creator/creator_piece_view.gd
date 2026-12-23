@@ -4,7 +4,7 @@ extends Node3D
 ## (CreatorPieceBuild) drawn plainly: props and set models as coloured boxes,
 ## panes as boards with their text, lights, portals in their style
 ## (PortalLook), NPCs in their look, spawn points, and the outlines of zones
-## and build canvases. Plus its marker: the category's icon floating over it,
+## and build canvases. Plus its marker: the piece's icon floating over it,
 ## the same size on screen at any distance, so a piece with nothing to show (a
 ## sound spot) can still be found and picked. Walk here hides the markers and
 ## outlines (show_markers(false)).
@@ -27,6 +27,8 @@ var bounds := AABB()
 ## What it was built from: [kind, position, yaw, settings JSON].
 var built_from := []
 var marker: Sprite3D
+var _selected := false
+var _labelled := false
 var _outlines: Array[Node3D] = []
 var _box_mesh := BoxMesh.new()
 
@@ -310,22 +312,35 @@ func _title(text: String, at: Vector3) -> void:
 func _marker(kind: String, at: Vector3) -> void:
 	marker = Sprite3D.new()
 	marker.name = "Marker"
-	var cat := CreatorLibrary.category(String(CreatorLibrary.shared().template(kind).get("category", "arrive")))
-	marker.texture = Ui.icon(cat.icon, ICON_PX, Color.WHITE)
+	var t := CreatorLibrary.shared().template(kind)
+	marker.texture = Ui.icon(CreatorLibrary.icon_of(t if not t.is_empty() else {"category": "arrive"}), ICON_PX, Color.WHITE)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker.fixed_size = true
 	marker.pixel_size = ICON_SIZE / float(ICON_PX)
 	marker.no_depth_test = true
 	marker.render_priority = 3
-	marker.modulate = Ui.color(&"accent").lightened(0.2)
 	marker.position = Vector3(at.x, bounds.end.y + ICON_LIFT, at.z)
 	add_child(marker)
+	_tint_marker()
 
 
 func set_selected(on: bool) -> void:
+	_selected = on
+	_tint_marker()
+
+
+## A label with the same icon stands in for the marker, which stays where it is
+## for taps.
+func set_labelled(on: bool) -> void:
+	if on != _labelled:
+		_labelled = on
+		_tint_marker()
+
+
+func _tint_marker() -> void:
 	if marker:
-		marker.modulate = Color.WHITE if on else Ui.color(&"accent").lightened(0.2)
-		marker.scale = Vector3.ONE * (1.35 if on else 1.0)
+		marker.modulate = Color(Color.WHITE if _selected else Ui.color(&"accent").lightened(0.2), 0.0 if _labelled else 1.0)
+		marker.scale = Vector3.ONE * (1.35 if _selected else 1.0)
 
 
 static var _material: StandardMaterial3D

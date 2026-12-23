@@ -21,6 +21,13 @@ const (
 // defaultPortalSize matches the app's OmiLinkExtension.DEFAULT_SIZE.
 var defaultPortalSize = [3]float64{1.6, 2.4, 0.6}
 
+// Spawn is a spawn point's place in the scene, metres, and the way it looks
+// (radians about +Y; 0 is towards -Z).
+type Spawn struct {
+	Pos [3]float64
+	Yaw float64
+}
+
 // SpawnPortal is a spawn whose arrival camera would sit in a portal.
 type SpawnPortal struct {
 	Spawn, Portal string
@@ -72,6 +79,10 @@ func checkSpawns(d *doc, s *Stats) {
 	}
 	for _, sp := range spawns {
 		feet := sp.world.point([3]float64{})
+		if s.Spawns == nil {
+			s.Spawns = map[string]Spawn{}
+		}
+		s.Spawns[sp.name] = Spawn{Pos: feet, Yaw: math.Atan2(sp.world[8], sp.world[10])}
 		head := sp.world.point([3]float64{0, CameraHead, 0})
 		// Spawns look towards their -Z; the camera hangs back along +Z.
 		cam := sp.world.point([3]float64{0, CameraHead, CameraBack})

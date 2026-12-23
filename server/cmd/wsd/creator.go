@@ -17,6 +17,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/creator"
+	"github.com/josephlee222/webspace/server/internal/gltfstat"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/saved"
 	"github.com/josephlee222/webspace/server/internal/site"
@@ -46,6 +47,7 @@ func newCreator(log *slog.Logger, h *site.Site, o handlerOptions, reg *saved.Reg
 			}
 		},
 		SpaceUpdated: func(p string) { rooms.SpaceUpdated(p) },
+		StandIns:     rooms.SetStandIns,
 		Banned:       func(k string) bool { return h.Banned(k) || rooms.Banned(k) },
 	}
 	if reg != nil {
@@ -75,6 +77,19 @@ func newCreator(log *slog.Logger, h *site.Site, o handlerOptions, reg *saved.Reg
 	go svc.Janitor(ctx)
 	log.Info("creator API on", "dir", o.Creator.Dir, "prefix", o.Creator.Prefix)
 	return svc, nil
+}
+
+// placesOf hands a space's spawn points to its rooms, the one people arrive at
+// as "".
+func placesOf(spawns map[string]gltfstat.Spawn, first string) map[string]room.Place {
+	out := make(map[string]room.Place, len(spawns)+1)
+	for n, p := range spawns {
+		out[n] = room.Place(p)
+	}
+	if p, ok := out[first]; ok {
+		out[""] = p
+	}
+	return out
 }
 
 // creatorBuildCmd is the build worker's child process: it builds SOURCE

@@ -3,36 +3,43 @@
   "steps": {
     "open_door": {
       "title": "Open a door",
+      "says": "Open {door}",
       "fields": [{"name": "door", "type": "piece", "title": "Door", "default": "", "answers": "open"}],
       "do": [{"emit": "${door}_open"}]
     },
     "close_door": {
       "title": "Close a door",
+      "says": "Close {door}",
       "fields": [{"name": "door", "type": "piece", "title": "Door", "default": "", "answers": "close"}],
       "do": [{"emit": "${door}_close"}]
     },
     "show": {
       "title": "Show a piece",
+      "says": "Show {piece}",
       "fields": [{"name": "piece", "type": "piece", "title": "Piece", "default": "", "answers": "show"}],
       "do": [{"emit": "${piece}_show"}]
     },
     "hide": {
       "title": "Hide a piece",
+      "says": "Hide {piece}",
       "fields": [{"name": "piece", "type": "piece", "title": "Piece", "default": "", "answers": "hide"}],
       "do": [{"emit": "${piece}_hide"}]
     },
     "light_on": {
       "title": "Switch a light on",
+      "says": "Switch {piece} on",
       "fields": [{"name": "piece", "type": "piece", "title": "Light", "default": "", "answers": "on"}],
       "do": [{"emit": "${piece}_on"}]
     },
     "light_off": {
       "title": "Switch a light off",
+      "says": "Switch {piece} off",
       "fields": [{"name": "piece", "type": "piece", "title": "Light", "default": "", "answers": "off"}],
       "do": [{"emit": "${piece}_off"}]
     },
     "sound": {
       "title": "Play a sound",
+      "says": "Play the {sound} sound",
       "fields": [{"name": "sound", "type": "sound", "title": "Sound", "default": "chime"}],
       "do": [{"sound": "piece_${sound}"}],
       "build": {
@@ -42,9 +49,13 @@
     },
     "toast": {
       "title": "Show a notice",
+      "says": [
+        {"with": {"who": "*"}, "says": "Tell {who:them} “{text}”"},
+        {"says": "Say “{text}”"}
+      ],
       "fields": [
         {"name": "text", "type": "text", "title": "Notice", "default": "", "max_length": 80},
-        {"name": "who", "type": "who", "title": "To", "choices": ["player", "team", "everyone", "teams"], "optional": true, "default": ""}
+        {"name": "who", "type": "who", "title": "To", "choices": ["player", "team", "everyone", "teams"], "optional": true, "none": "Whoever did it, else everyone", "default": ""}
       ],
       "do": [{
         "$if": "who",
@@ -62,35 +73,46 @@
     },
     "teleport": {
       "title": "Take the visitor to a spawn point",
+      "says": "Take them to {spawn}",
       "player": true,
       "fields": [{"name": "spawn", "type": "spawn", "title": "Spawn point", "default": ""}],
       "do": [{"teleport": "${spawn}", "who": "player.id"}]
     },
     "start_timer": {
       "title": "Start the timer",
-      "fields": [{"name": "seconds", "type": "number", "title": "Seconds", "default": 5, "min": 0.5, "max": 3600}],
+      "says": "Start the timer: {seconds}",
+      "fields": [{"name": "seconds", "type": "number", "title": "Seconds", "default": 5, "min": 0.5, "max": 3600, "unit": {"one": "%s second", "other": "%s seconds"}}],
       "do": [{"start_timer": "${owner}_t", "seconds": "${seconds}"}]
     },
     "stop_timer": {
       "title": "Stop the timer",
+      "says": "Stop the timer",
       "fields": [],
       "do": [{"stop_timer": "${owner}_t"}]
     },
     "add_score": {
       "title": "Add to a score",
+      "says": [
+        {"with": {"by": "<0"}, "says": "Take {by} from their score at {game}"},
+        {"says": "Add {by} to their score at {game}"}
+      ],
       "player": true,
       "fields": [
         {"name": "game", "type": "piece", "title": "Game", "default": "", "answers": "score"},
-        {"name": "by", "type": "int", "title": "Points", "default": 1, "min": -1000, "max": 1000}
+        {"name": "by", "type": "int", "title": "Points", "default": 1, "min": -1000, "max": 1000, "unit": {"one": "%d point", "other": "%d points"}}
       ],
       "do": [{"add_player": "${game}_score", "by": "${by}"}]
     },
     "points": {
       "title": "Give or take points",
+      "says": [
+        {"with": {"by": "<0"}, "says": "Take {by} from {who:them}"},
+        {"says": "Give {who:them} {by}"}
+      ],
       "game": true,
       "fields": [
         {"name": "who", "type": "who", "title": "Who", "choices": ["player", "team", "everyone", "teams"], "default": "player"},
-        {"name": "by", "type": "int", "title": "Points", "help": "Below 0 takes points", "default": 1, "min": -1000, "max": 1000}
+        {"name": "by", "type": "int", "title": "Points", "help": "Below 0 takes points", "default": 1, "min": -1000, "max": 1000, "unit": {"one": "%d point", "other": "%d points"}}
       ],
       "do": [{
         "$if": "who", "is": "player",
@@ -104,11 +126,15 @@
     },
     "lives": {
       "title": "Give or take lives",
+      "says": [
+        {"with": {"by": "<0"}, "says": "Take {by} from {who:them}"},
+        {"says": "Give {who:them} {by}"}
+      ],
       "game": true,
       "lives": true,
       "fields": [
         {"name": "who", "type": "who", "title": "Who", "choices": ["player", "team", "everyone", "teams"], "default": "player"},
-        {"name": "by", "type": "int", "title": "Lives", "help": "Below 0 takes lives", "default": -1, "min": -20, "max": 20}
+        {"name": "by", "type": "int", "title": "Lives", "help": "Below 0 takes lives", "default": -1, "min": -20, "max": 20, "unit": {"one": "%d life", "other": "%d lives"}}
       ],
       "do": [{
         "$if": "who", "is": "player",
@@ -118,10 +144,14 @@
     },
     "send": {
       "title": "Send to the start or a spot",
+      "says": [
+        {"with": {"to": "*"}, "says": "Send {who:them} to {to}"},
+        {"says": "Send {who:them} back to the start"}
+      ],
       "game": true,
       "fields": [
         {"name": "who", "type": "who", "title": "Who", "choices": ["player", "team", "everyone", "teams"], "default": "player"},
-        {"name": "to", "type": "spawn", "title": "To", "help": "Their start, unless you pick a spot", "optional": true, "default": ""}
+        {"name": "to", "type": "spawn", "title": "To", "none": "Their start", "optional": true, "default": ""}
       ],
       "do": [{
         "$if": "who", "is": "player",
@@ -131,6 +161,7 @@
     },
     "team": {
       "title": "Change team",
+      "says": "Move them to {team}",
       "game": true,
       "teams": true,
       "player": true,
@@ -139,6 +170,11 @@
     },
     "counter": {
       "title": "Change a counter",
+      "says": [
+        {"with": {"change": "set"}, "says": "Set {counter} to {by}"},
+        {"with": {"by": "<0"}, "says": "Take {by} from {counter}"},
+        {"says": "Add {by} to {counter}"}
+      ],
       "game": true,
       "fields": [
         {"name": "counter", "type": "counter", "title": "Counter", "default": ""},
@@ -161,12 +197,19 @@
     },
     "start_round": {
       "title": "Start the round",
+      "says": "Start the round",
       "game": true,
       "fields": [],
       "do": [{"call": "game_ask"}]
     },
     "end_round": {
       "title": "End the round",
+      "says": [
+        {"with": {"who": "score"}, "says": "End the round"},
+        {"with": {"who": "nobody"}, "says": "End the round: nobody wins"},
+        {"with": {"who": "player"}, "says": "End the round: they win"},
+        {"says": "End the round: {who} wins"}
+      ],
       "game": true,
       "fields": [
         {"name": "who", "type": "who", "title": "Who wins", "choices": ["score", "player", "team", "nobody"], "default": "score"}
@@ -179,6 +222,7 @@
     },
     "emit": {
       "title": "Send an event to hand-written rules",
+      "says": "Send the event {event}",
       "fields": [{"name": "event", "type": "name", "title": "Event", "default": "my_event"}],
       "do": [{"emit": "${event}"}]
     }
@@ -186,12 +230,16 @@
   "if": {
     "round_on": {
       "title": "A round is on",
+      "says": "A round is on",
+      "says_not": "No round is on",
       "game": true,
       "fields": [],
       "test": "game_phase == 'playing'"
     },
     "on_team": {
       "title": "They are on a team",
+      "says": "They are on {team}",
+      "says_not": "They are not on {team}",
       "game": true,
       "teams": true,
       "player": true,
@@ -200,6 +248,11 @@
     },
     "only_in": {
       "title": "Only one team is in a zone",
+      "says": [
+        {"with": {"teams": "*"}, "says": "Only one team is in {zone}"},
+        {"says": "Only one player is in {zone}"}
+      ],
+      "says_not": "Nobody holds {zone} alone",
       "game": true,
       "fields": [{"name": "zone", "type": "piece", "title": "Zone", "default": "", "event": "enter"}],
       "side": "get(player_values('game_side', '${zone}'), 0, 0)",
@@ -207,6 +260,10 @@
     },
     "score": {
       "title": "A score is",
+      "says": [
+        {"with": {"than": "below"}, "says": "{who:their} score is below {value}"},
+        {"says": "{who:their} score is above {value}"}
+      ],
       "game": true,
       "fields": [
         {"name": "who", "type": "who", "title": "Whose", "choices": ["player", "team", "teams"], "default": "player"},
@@ -218,11 +275,18 @@
     },
     "door_open": {
       "title": "A door is open",
+      "says": "{door} is open",
+      "says_not": "{door} is closed",
       "fields": [{"name": "door", "type": "piece", "title": "Door", "default": "", "answers": "open"}],
       "test": "${door}_open"
     },
     "counter": {
       "title": "A counter is",
+      "says": [
+        {"with": {"than": "below"}, "says": "{counter} is below {value}"},
+        {"with": {"than": "exactly"}, "says": "{counter} is exactly {value}"},
+        {"says": "{counter} is above {value}"}
+      ],
       "game": true,
       "fields": [
         {"name": "counter", "type": "counter", "title": "Counter", "default": ""},
@@ -234,6 +298,7 @@
     },
     "chance": {
       "title": "By chance",
+      "says": "{percent} times in 100",
       "fields": [{"name": "percent", "type": "int", "title": "Times in 100", "default": 50, "min": 1, "max": 99}],
       "test": "random(100) < ${percent}"
     }
@@ -241,17 +306,23 @@
   "when": {
     "round_start": {
       "title": "A round starts",
+      "icon": "flag",
+      "says": "A round starts",
       "fields": [],
       "rules": [{"when": "var.changed", "var": "game_phase", "if": "event.value == 'playing'"}]
     },
     "round_end": {
       "title": "A round ends",
+      "icon": "flag",
+      "says": "A round ends",
       "fields": [],
       "rules": [{"when": "var.changed", "var": "game_phase", "if": "event.value == 'results'"}]
     },
     "every": {
       "title": "Every few seconds of a round",
-      "fields": [{"name": "seconds", "type": "number", "title": "Seconds", "default": 1, "min": 0.5, "max": 600}],
+      "icon": "timer",
+      "says": "Every {seconds} of a round",
+      "fields": [{"name": "seconds", "type": "number", "title": "Seconds", "default": 1, "min": 0.5, "max": 600, "unit": {"one": "%s second", "other": "%s seconds"}}],
       "rules": [
         {"when": "var.changed", "var": "game_phase", "if": "event.value == 'playing'", "do": [{"start_timer": "${rule}_t", "seconds": "${seconds}"}], "then": false},
         {"when": "timer.done", "timer": "${rule}_t", "if": "game_phase == 'playing'",
@@ -261,51 +332,67 @@
     },
     "enter": {
       "title": "Someone enters a zone",
+      "icon": "footprints",
+      "says": "Someone enters {zone}",
       "player": true,
       "fields": [{"name": "zone", "type": "piece", "title": "Zone", "default": "", "event": "enter"}],
       "rules": [{"$event": "enter", "of": "zone"}]
     },
     "leave": {
       "title": "Someone leaves a zone",
+      "icon": "footprints",
+      "says": "Someone leaves {zone}",
       "player": true,
       "fields": [{"name": "zone", "type": "piece", "title": "Zone", "default": "", "event": "leave"}],
       "rules": [{"$event": "leave", "of": "zone"}]
     },
     "touch": {
       "title": "Someone touches a piece",
+      "icon": "hand",
+      "says": "Someone touches {piece}",
       "player": true,
       "fields": [{"name": "piece", "type": "piece", "title": "Piece", "default": "", "event": "touch"}],
       "rules": [{"$event": "touch", "of": "piece"}]
     },
     "press": {
       "title": "Someone presses a button",
+      "icon": "pointer",
+      "says": "Someone presses {button}",
       "player": true,
       "fields": [{"name": "button", "type": "piece", "title": "Button", "default": "", "event": "press"}],
       "rules": [{"$event": "press", "of": "button"}]
     },
     "join": {
       "title": "Someone joins",
+      "icon": "user-plus",
+      "says": "Someone joins",
       "player": true,
       "fields": [],
       "rules": [{"when": "player.join"}]
     },
     "quit": {
       "title": "Someone leaves",
+      "icon": "user-x",
+      "says": "Someone leaves",
       "player": true,
       "fields": [],
       "rules": [{"when": "player.leave"}]
     },
     "score": {
       "title": "A player reaches a score",
+      "icon": "trophy",
+      "says": "A player reaches {points}",
       "player": true,
-      "fields": [{"name": "points", "type": "int", "title": "Score", "default": 10, "min": 1, "max": 10000}],
+      "fields": [{"name": "points", "type": "int", "title": "Score", "default": 10, "min": 1, "max": 10000, "unit": {"one": "%d point", "other": "%d points"}}],
       "rules": [{"when": "var.changed", "var": "game_score", "if": "event.old < ${points} and event.value >= ${points}"}]
     },
     "team_score": {
       "title": "A team reaches a score",
+      "icon": "trophy",
+      "says": "A team reaches {points}",
       "teams": true,
       "side": true,
-      "fields": [{"name": "points", "type": "int", "title": "Score", "default": 10, "min": 1, "max": 10000}],
+      "fields": [{"name": "points", "type": "int", "title": "Score", "default": 10, "min": 1, "max": 10000, "unit": {"one": "%d point", "other": "%d points"}}],
       "rules": [{
         "$each": "teams", "as": "t",
         "do": {"when": "var.changed", "var": "game_scores", "side": "${n}",
@@ -314,6 +401,8 @@
     },
     "out": {
       "title": "Someone runs out of lives",
+      "icon": "heart",
+      "says": "Someone runs out of lives",
       "lives": true,
       "player": true,
       "fields": [],

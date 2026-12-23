@@ -40,6 +40,75 @@ func game() -> Dictionary:
 	return doc.game if doc.get("game") is Dictionary else {}
 
 
+func has_game() -> bool:
+	return doc.get("game") is Dictionary
+
+
+## The game's teams, [{name, colour}]; none: everyone for themselves.
+func teams() -> Array:
+	return game().get("teams", [])
+
+
+## Lives a player starts a round with (0: the game has none).
+func lives() -> int:
+	var g := game()
+	return int(g.get("lives", 3 if (g.get("win", {}) as Dictionary).get("by") == "last" else 0))
+
+
+## The game's counters by name.
+func counters() -> Array[String]:
+	var out: Array[String] = []
+	for c: Dictionary in game().get("counters", []):
+		out.append(String(c.name))
+	return out
+
+
+func counter_title(name: String) -> String:
+	for c: Dictionary in game().get("counters", []):
+		if c.name == name:
+			return String(c.get("title", name))
+	return pretty(name)
+
+
+## The number of the team "team2" is (2), or 0.
+static func team_number(team: String) -> int:
+	return int(team.trim_prefix("team")) if team.begins_with("team") and team.trim_prefix("team").is_valid_int() else 0
+
+
+## "Red" for "team1"; without such a team "Team 1".
+func team_name(team: String) -> String:
+	var n := team_number(team)
+	if n >= 1 and n <= teams().size():
+		return String(teams()[n - 1].get("name", ""))
+	return tr("Team %d") % n if n > 0 else tr("Any team")
+
+
+## A piece as people call it: a spawn point by its title, a team start by its
+## team ("Red start", "Red start 2"), others by their name ("Hold zone").
+func label(name: String) -> String:
+	var kind := kind_of(name)
+	if kind == "spawn":
+		var title := String(settings(name).get("title", ""))
+		return title if title != "" else pretty(name)
+	if kind == "team_start" and name.begins_with(kind):
+		var team := String(settings(name).team)
+		var n := 0
+		for p: Variant in pieces():
+			if p is Dictionary and p.get("kind") == kind and String(settings(p.name).team) == team:
+				n += 1
+				if p.name == name:
+					break
+		var text := tr("%s start") % team_name(team) if team != "any" else tr("Start for any team")
+		return "%s %d" % [text, n] if n > 1 else text
+	return pretty(name)
+
+
+## "hold_zone" as words: "Hold zone".
+static func pretty(name: String) -> String:
+	var words := name.replace("_", " ").strip_edges()
+	return words.left(1).to_upper() + words.substr(1)
+
+
 func spawns() -> Array:
 	return doc.spawns if doc.get("spawns") is Array else []
 
@@ -214,6 +283,8 @@ func rename(name: String, to: String) -> String:
 	for p: Variant in pieces():
 		if p is Dictionary:
 			_rename_refs(p, name, to)
+	for r: Dictionary in game().get("rules", []):
+		_rename_in(rule_lines(r), name, to)
 	return ""
 
 
@@ -227,9 +298,10 @@ func remove(name: String) -> void:
 			return
 
 
-## The pieces' and spawns' state, for undo.
+## The pieces', spawns' and game's state, for undo.
 func snapshot() -> Dictionary:
-	return {pieces = pieces().duplicate(true), spawns = spawns().duplicate(true)}
+	return {pieces = pieces().duplicate(true), spawns = spawns().duplicate(true),
+		game = game().duplicate(true) if has_game() else null, version = doc.get("version")}
 
 
 func restore(snap: Dictionary) -> void:
@@ -238,6 +310,12 @@ func restore(snap: Dictionary) -> void:
 		doc["spawns"] = (snap.spawns as Array).duplicate(true)
 	if (doc.pieces as Array).is_empty():
 		doc.erase("pieces")
+	if snap.game == null:
+		doc.erase("game")
+	else:
+		doc["game"] = (snap.game as Dictionary).duplicate(true)
+	if snap.version != null:
+		doc["version"] = snap.version
 
 
 ## Spawn points: the source's and its spawn pieces' [{name, title,
@@ -246,8 +324,7 @@ func spawn_points() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for it in items():
 		if lib.is_spawn(it.kind):
-			var title := String(settings(it.name).get("title", it.name))
-			out.append({name = it.name, title = title if title != "" else it.name, position = it.position})
+			out.append({name = it.name, title = label(it.name), position = it.position})
 	return out
 
 
@@ -275,51 +352,91 @@ func box_of(name: String) -> AABB:
 ## What wsd would refuse, worded for the creator: [{name, text}].
 func problems() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var spawn_names := spawn_points().map(func(s: Dictionary) -> String: return s.name)
 	for it in items():
 		if it.fixed:
 			continue
 		var t := lib.template(it.kind)
+		var why := _check_kind(it.kind, settings(it.name))
+		if why != "":
+			out.append(_problem(t, it.name, why))
+			continue
 		var s := settings(it.name)
 		for p: Dictionary in t.get("params", []):
-			var why := _check(p, s.get(p.name), spawn_names)
+			why = check_value(p, s.get(p.name))
 			if why != "":
-				out.append({name = it.name, text = "%s “%s”: %s" % [tr(t.title), it.name, why]})
+				out.append(_problem(t, it.name, why))
 	if pieces().size() > Contract.MAX_PIECES:
 		out.append({name = "", text = tr("A space has at most %d pieces.") % Contract.MAX_PIECES})
 	return out
 
 
-func _check(p: Dictionary, v: Variant, spawn_names: Array) -> String:
+func _problem(t: Dictionary, name: String, why: String) -> Dictionary:
+	return {name = name, text = "%s “%s”: %s" % [tr(t.title), label(name), why]}
+
+
+## What a kind needs besides good settings: a game for the pieces that are
+## for one, and that a pick-up gives something the game has.
+func _check_kind(kind: String, s: Dictionary) -> String:
+	if lib.template(kind).get("game", false) and not has_game():
+		return tr("it is for a game. Turn one on with the Game tool, or delete it.")
+	if kind == "pickup" and s.gives == "life" and lives() == 0:
+		return tr("the game has no lives. Set how many under Game, Setup.")
+	if kind == "pickup" and s.gives == "counter" and String(s.counter) == "":
+		return tr("pick which counter it gives.")
+	return ""
+
+
+## Why wsd would refuse `v` for param or line field `p`, or "". `roles` says
+## who a line can be for (CreatorLines).
+func check_value(p: Dictionary, v: Variant, roles := {}) -> String:
 	var title := tr(String(p.title))
+	if p.get("optional", false) and v is String and v == "":
+		return ""
 	match String(p.type):
 		"address":
 			if String(v).strip_edges() == "":
 				return tr("say where %s goes.") % title.to_lower()
 		"spawn":
-			if String(v) == "" and not p.get("optional", false):
+			if String(v) == "":
 				return tr("pick a spawn point for %s.") % title.to_lower()
-			if String(v) != "" and String(v) not in spawn_names:
-				return tr("there is no spawn point “%s” any more.") % v
+			if not lib.is_spawn(kind_of(String(v))) and not is_fixed(String(v)):
+				return tr("there is no spawn point “%s” any more.") % pretty(String(v))
 		"piece":
 			return _check_piece(p, String(v), title)
+		"counter":
+			if String(v) == "":
+				return tr("pick a counter.")
+			if String(v) not in counters():
+				return tr("there is no counter “%s” any more.") % pretty(String(v))
+		"team", "who":
+			if team_number(String(v)) > teams().size():
+				return tr("there is no %s any more.") % team_name(String(v)).to_lower()
+			if v == "player" and not roles.get("player", false) or v == "team" and not roles.get("team", false):
+				return tr("nobody did anything here: pick who it is for.")
 		"text":
 			if p.get("charset") == "font":
 				for ch in String(v).to_upper():
 					if not (lib.font.get("glyphs", {}) as Dictionary).has(ch):
 						return tr("block letters have A to Z, 0 to 9 and spaces, not “%s”.") % ch
+		"choice":
+			if has_game() and team_number(String(v)) > maxi(teams().size(), 1):
+				return tr("there is no %s any more.") % team_name(String(v)).to_lower()
 		"steps":
-			return _check_lines(v, spawn_names)
+			var lines := CreatorLines.new(self)
+			var wrong := lines.check_lines(CreatorLibrary.if_lines(v), CreatorLibrary.then_lines(v), CreatorLines.event_roles(p))
+			if not wrong.is_empty():
+				var all: Array = CreatorLibrary.if_lines(v) if wrong.part == CreatorLines.Part.IF else CreatorLibrary.then_lines(v)
+				var def := lines.def_of(wrong.part, all[wrong.index])
+				return "%s: %s" % [tr(String(def.get("title", ""))), wrong.text]
 	return ""
 
 
-func _check_lines(v: Variant, spawn_names: Array) -> String:
-	for line in _lines(v):
-		for f: Dictionary in line.def.get("fields", []):
-			var why := _check(f, line.line.get(f.name), spawn_names)
-			if why != "":
-				return "%s: %s" % [tr(String(line.def.title)), why]
-	return ""
+## Every line of a game rule with its definition: [{line, def}].
+func rule_lines(rule: Dictionary) -> Array[Dictionary]:
+	var out := _lines({"if": rule.get("if", []), "then": rule.get("then", [])})
+	if rule.get("when") is Dictionary:
+		out.push_front({line = rule.when, def = lib.whens.get(String(rule.when.get("on", "")), {})})
+	return out
 
 
 ## Every If and Then line of a "steps" setting with its definition:
@@ -337,16 +454,16 @@ func _lines(v: Variant) -> Array[Dictionary]:
 
 func _check_piece(p: Dictionary, v: String, title: String) -> String:
 	if v == "":
-		return "" if p.get("optional", false) else tr("pick a piece for %s.") % title.to_lower()
+		return tr("pick a piece for %s.") % title.to_lower()
 	if not has(v) or is_fixed(v):
-		return tr("there is no piece “%s” any more.") % v
+		return tr("there is no piece “%s” any more.") % pretty(v)
 	var kind := kind_of(v)
 	if p.has("kinds") and kind not in (p.kinds as Array):
-		return tr("“%s” is not the right kind of piece.") % v
+		return tr("“%s” is not the right kind of piece.") % label(v)
 	if p.has("answers") and String(p.answers) not in lib.answers(kind):
-		return tr("“%s” can't do that.") % v
+		return tr("“%s” can't do that.") % label(v)
 	if p.has("event") and not (lib.template(kind).get("events", {}) as Dictionary).has(String(p.event)):
-		return tr("“%s” is not the right kind of piece.") % v
+		return tr("“%s” is not the right kind of piece.") % label(v)
 	return ""
 
 
@@ -361,10 +478,14 @@ func _rename_refs(p: Dictionary, from: String, to: String) -> void:
 				if own[k] == from:
 					own[k] = to
 			"steps":
-				for line in _lines(own[k]):
-					for f: Dictionary in line.def.get("fields", []):
-						if f.type in ["piece", "spawn"] and line.line.get(f.name) == from:
-							line.line[f.name] = to
+				_rename_in(_lines(own[k]), from, to)
+
+
+static func _rename_in(lines: Array[Dictionary], from: String, to: String) -> void:
+	for line in lines:
+		for f: Dictionary in line.def.get("fields", []):
+			if f.type in ["piece", "spawn"] and line.line.get(f.name) == from:
+				line.line[f.name] = to
 
 
 func _turned(kind: String, yaw: float) -> float:

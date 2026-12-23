@@ -45,6 +45,12 @@ static func fit(l: Label, room: float) -> float:
 	return room
 
 
+## A number to read: at most `decimals` places, whole ones without ".0"
+## (String.num keeps it).
+static func number(v: float, decimals := 2) -> String:
+	return String.num(v, decimals).trim_suffix(".0")
+
+
 ## Text over the 3D world (hints, names): an outline so it reads on any
 ## floor or sky; body, small or caption (UiTokens.OUTLINED_ROLES).
 static func outlined(text: String, role := &"body", tone := &"neutral") -> Label:

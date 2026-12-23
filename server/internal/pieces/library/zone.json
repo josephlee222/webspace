@@ -2,6 +2,7 @@
   "format": "webspace-piece/1",
   "kind": "zone",
   "title": "Zone",
+  "icon": "square-dashed",
   "category": "games",
   "summary": "An area that knows who is inside, for the game's rules",
   "min_app": "0.5.0",

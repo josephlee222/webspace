@@ -3,6 +3,7 @@ package room
 import (
 	"errors"
 	"log/slog"
+	"math/rand/v2"
 	"sort"
 	"strconv"
 	"sync"
@@ -26,7 +27,9 @@ type Manager struct {
 	rooms  map[string][]*Room // space path -> open instances
 	stop   chan struct{}
 	closed bool
-	wg     sync.WaitGroup
+	// Stand-in players asked for, by space (standins.go).
+	standIns map[string]int
+	wg       sync.WaitGroup
 	// The address each key last joined from, for address bans (bounded:
 	// cleared past MaxAddrs).
 	lastAddr map[string]string
@@ -52,7 +55,7 @@ func NewManager(log *slog.Logger, opt Options) *Manager {
 	}
 	m := &Manager{
 		log: log, opt: opt, now: time.Now, rooms: map[string][]*Room{}, stop: make(chan struct{}),
-		lastAddr: map[string]string{},
+		lastAddr: map[string]string{}, standIns: map[string]int{},
 	}
 	if m.opt.Mod == nil {
 		m.opt.Mod = modstate.New(modstate.Config{Now: func() time.Time { return m.now() }, Log: log})
@@ -104,7 +107,8 @@ func (m *Manager) Join(sp Space, c *Client) (*Room, error) {
 		r = &Room{
 			mgr: m, space: sp, instance: inst,
 			events: make(chan event, 256), exited: make(chan struct{}),
-			b: flatbuffers.NewBuilder(4096),
+			b: flatbuffers.NewBuilder(4096), wantStandIns: m.standIns[sp.Path],
+			rnd: rand.New(rand.NewPCG(uint64(m.now().UnixNano()), uint64(inst))),
 		}
 		m.rooms[sp.Path] = append(m.rooms[sp.Path], r)
 		m.wg.Add(1)

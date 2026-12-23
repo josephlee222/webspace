@@ -62,9 +62,9 @@ func show_state(m: CreatorModel) -> void:
 		return
 	var kind := pieces.kind_of(piece)
 	var t := pieces.lib.template(kind)
-	icon.icon_name = CreatorLibrary.category(String(t.get("category", "arrive"))).icon
+	icon.icon_name = CreatorLibrary.icon_of(t)
 	kind_label.text = tr(String(t.get("title", kind)))
-	name_label.text = piece
+	name_label.text = pieces.label(piece)
 	summary.text = tr(String(t.get("summary", ""))) if not pieces.is_fixed(piece) \
 		else tr("Where visitors arrive when they come to the space.")
 	delete.disabled = pieces.is_fixed(piece)

@@ -157,6 +157,7 @@ inline constexpr int kMaxGameCounters = 8;  // counters of a game
 inline constexpr int kMaxGameZones = 32;  // zone pieces of a game
 inline constexpr int kMaxGameLives = 20;  // lives each player starts a round with
 inline constexpr int kMaxGamePlayers = 16;  // players a round may wait for
+inline constexpr int kMaxStandIns = 7;  // stand-in players in a draft
 inline constexpr int kMaxGameTarget = 10000;  // the score a game is played to
 inline constexpr double kMinRoundSeconds = 15.0;  // the shortest round
 inline constexpr double kMaxRoundSeconds = 3600.0;  // the longest round: every round ends when its time is up

@@ -155,10 +155,15 @@ static func if_lines(value: Variant) -> Array:
 	return lines if lines is Array else []
 
 
-## `value` with other Then lines, its If lines kept.
-static func with_then(value: Variant, then: Array) -> Variant:
-	var ifs_kept := if_lines(value)
-	return then if ifs_kept.is_empty() else {"if": ifs_kept, "then": then}
+## A "steps" setting with these lines: a plain list while there are no If
+## lines, which older servers read too.
+static func with_lines(ifs_: Array, then: Array) -> Variant:
+	return then if ifs_.is_empty() else {"if": ifs_, "then": then}
+
+
+## A template's icon: its own, else its category's.
+static func icon_of(t: Dictionary) -> StringName:
+	return StringName(t.get("icon", category(String(t.get("category", ""))).icon))
 
 
 static func category(name: String) -> Dictionary:

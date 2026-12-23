@@ -81,7 +81,7 @@ func test_rename_follows_references_and_problems_say_why() -> void:
 	p.remove("gate")
 	var probs := p.problems()
 	assert_eq(probs.size(), 1)
-	assert_string_contains(probs[0].text, "gate")
+	assert_string_contains(probs[0].text, "Gate")
 	assert_eq(probs[0].name, b)
 	var tp := p.add("teleport_pad", Vector3.ZERO)
 	assert_eq(p.problems().size(), 2, "a teleport pad needs a spawn point")
@@ -109,13 +109,14 @@ func test_lines_with_conditions_are_checked_and_renamed() -> void:
 	assert_eq(press.then[0].door, "front")
 	assert_eq(press.then[1].spawn, "yard", "a spawn point's new name too")
 	p.remove("front")
-	assert_string_contains(p.problems()[0].text, "front")
-	assert_eq(CreatorLibrary.with_then(press, [{"do": "toast"}])["if"], press["if"], "editing Then keeps If")
-	assert_eq(CreatorLibrary.with_then([], [{"do": "toast"}]), [{"do": "toast"}])
+	assert_string_contains(p.problems()[0].text, "Front")
+	assert_eq(CreatorLibrary.with_lines(press["if"], [{"do": "toast"}]), {"if": press["if"], "then": [{"do": "toast"}]})
+	assert_eq(CreatorLibrary.with_lines([], [{"do": "toast"}]), [{"do": "toast"}])
 
 
 func test_a_new_line_leaves_optional_fields_out() -> void:
-	assert_eq(CreatorStepsEditor.new_step(lib, "toast"), {"do": "toast", "text": ""}, "older servers read it too")
+	assert_eq(CreatorLines.new(p).new_line(CreatorLines.Part.THEN, "toast", {player = true, team = true}),
+		{"do": "toast", "text": ""}, "older servers read it too")
 
 
 func test_teams_and_counters_are_picked_by_name() -> void:

@@ -511,6 +511,7 @@ PUT    /api/create/spaces/<id>/files     {"files": [{"path", "sha256", "size"}]}
 PUT    /api/create/spaces/<id>/blobs/<sha256>   one missing file; then PUT files again
 PUT    /api/create/spaces/<id>/zip       a zipped voxel space folder instead
 POST   /api/create/spaces/<id>/draft     build -> the report
+PUT    /api/create/spaces/<id>/stand_ins {"count": 0 to 7}: stand-in players in the draft's rooms, until the next build
 POST   /api/create/spaces/<id>/publish   {"base": the live revision you started from (0: none)}
 POST   /api/create/spaces/<id>/rollback  {"revision"}
 PUT    /api/create/spaces/<id>/editors   {"editors": [keys]}

@@ -13,6 +13,7 @@ package room
 
 import (
 	"errors"
+	"math/rand/v2"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -60,6 +61,10 @@ type Options struct {
 	// Roles gives a key's wsd.toml role; nil: nobody has one. Roles granted on
 	// the admin page (Mod) add to it.
 	Roles func(key string) Role
+	// Places gives a space's spawn points by name, and where people arrive
+	// as "", for stand-in players (standins.go); nil: they start at the
+	// middle of the space.
+	Places func(space string) map[string]Place
 	// Mod keeps bans, granted roles and space mutes; nil: a memory-only state.
 	Mod *modstate.State
 }
@@ -109,6 +114,7 @@ type Client struct {
 	keyID     string // logic.KeyID(Key), for canvas builders and owners
 	strikes   bucket // tokens = strikes left before a RateLimited kick
 	lastError time.Time
+	standIn   *standIn // nil for a real person
 }
 
 // NewClient makes a client with an outgoing queue of queue frames
@@ -131,6 +137,9 @@ func (c *Client) Done() <-chan struct{} { return c.done }
 // Send queues a frame without blocking. It reports false when the queue is
 // full. The socket layer uses it for Pong.
 func (c *Client) Send(frame []byte) bool {
+	if c.standIn != nil {
+		return true // nobody reads it
+	}
 	select {
 	case c.out <- frame:
 		return true
@@ -197,6 +206,7 @@ type event struct {
 // tickWork is one tick: logic, then the snapshot when anyone is here. It
 // reports true when the room retired (empty for IdleClose).
 func (r *Room) tickWork(opt Options) bool {
+	r.updateStandIns(r.mgr.now())
 	if r.engine != nil {
 		// Logic runs on while the room is empty, so a game can time out
 		// back to its lobby.
@@ -248,6 +258,11 @@ type Room struct {
 	opened      time.Time   // zero of the engine's clock
 	logicPaused bool
 	logicStatus atomic.Value // string, read by the admin page
+
+	// Stand-in players (standins.go): how many are asked for and here.
+	wantStandIns, standIns int
+	places                 map[string]Place // loaded with the first one
+	rnd                    *rand.Rand
 }
 
 // Instance is the room's instance number within its space, from 1.
@@ -515,9 +530,14 @@ func (r *Room) join(c *Client) {
 			break
 		}
 	}
+	r.enter(c, r.mgr.now())
+}
+
+// enter gives c an id, tells it who is here and everyone else that it came.
+func (r *Room) enter(c *Client, now time.Time) {
 	r.nextID++
 	c.id = r.nextID
-	c.joinedAt = r.mgr.now()
+	c.joinedAt = now
 	c.keyID = logic.KeyID(c.Key)
 	users := make([]protogo.User, 0, len(r.clients)+1)
 	for _, x := range r.clients {
@@ -527,7 +547,7 @@ func (r *Room) join(c *Client) {
 	r.clients = append(r.clients, c)
 	welcome := protogo.Welcome{
 		YourID: c.id, TickRate: uint8(r.mgr.opt.TickRate), Bounds: r.space.Bounds,
-		ServerTimeUS: uint64(r.mgr.now().UnixMicro()), Instance: r.instance,
+		ServerTimeUS: uint64(now.UnixMicro()), Instance: r.instance,
 		MaxSpeed: r.mgr.opt.MaxSpeed, Users: users, Protocol: c.Protocol,
 		// A full state; deltas start once the client acks a snapshot tick.
 		Snapshot: protogo.Snapshot{Tick: r.tick, Avatars: r.collect(c)},
@@ -556,7 +576,11 @@ func (r *Room) remove(c *Client) {
 	if r.engine != nil {
 		r.engine.Leave(c.id)
 	}
-	r.mgr.release(r)
+	if c.standIn != nil {
+		r.standIns--
+	} else {
+		r.mgr.release(r)
+	}
 	if len(r.clients) == 0 {
 		r.emptySince = r.mgr.now()
 	}
@@ -621,6 +645,9 @@ func (r *Room) broadcastSnapshot() {
 		}
 	}
 	for _, c := range r.clients {
+		if c.standIn != nil {
+			continue
+		}
 		var at [3]float64
 		if c.hasState {
 			at = metres(c.state.Pos, r.space.Bounds)

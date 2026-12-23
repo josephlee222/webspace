@@ -153,6 +153,7 @@ MAX_GAME_COUNTERS = 8  # counters of a game
 MAX_GAME_ZONES = 32  # zone pieces of a game
 MAX_GAME_LIVES = 20  # lives each player starts a round with
 MAX_GAME_PLAYERS = 16  # players a round may wait for
+MAX_STAND_INS = 7  # stand-in players in a draft
 MAX_GAME_TARGET = 10000  # the score a game is played to
 MIN_ROUND_SECONDS = 15.0  # the shortest round
 MAX_ROUND_SECONDS = 3600.0  # the longest round: every round ends when its time is up

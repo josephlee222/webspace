@@ -16,6 +16,14 @@ static func around(content: Control) -> WorldPanel:
 	return p
 
 
+## Holds more than one row: rounded corners, since a pill's half circles would
+## cut into them.
+var tall := false:
+	set(v):
+		tall = v
+		theme_type_variation = &"ScrimBox" if v else &"ScrimChip"
+
+
 func _init() -> void:
 	theme_type_variation = &"ScrimChip"
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

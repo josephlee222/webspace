@@ -122,6 +122,75 @@ func editor_piece() -> Node:
 	return main
 
 
+## The Game tool in a space without a game: the ready-made starts.
+func editor_game_start() -> Node:
+	return (await _game(&""))[0]
+
+
+## A team game's Setup: two teams, one start still to put down.
+func editor_game_setup() -> Node:
+	return (await _game(&"zone", ["red"]))[0]
+
+
+## Its Rules, everything in place and ready to try.
+func editor_game_rules() -> Node:
+	var made := await _game(&"zone", ["red", "blue", "zone", "lava"])
+	var screen: CreatorScreen = made[1]
+	var game := (screen.model as CreatorModel).tools.game
+	game.add_rule("touch")
+	game.set_rule(2, {"when": {"on": "touch", "piece": "lava"}, "if": [{"is": "round_on"}],
+		"then": [{"do": "send", "who": "player"}, {"do": "points", "who": "player", "by": -1}]})
+	screen.inspectors.game.tab = CreatorGameInspector.Tab.RULES
+	screen.refresh()
+	await f._frames(8)
+	return made[0]
+
+
+## A rule open for editing: its lines with their settings.
+func editor_game_rule() -> Node:
+	var made := await _game(&"zone", ["red", "blue", "zone"])
+	(made[1] as CreatorScreen).inspectors.game.open_rule(1)
+	(made[1] as CreatorScreen).refresh()
+	await f._frames(8)
+	return made[0]
+
+
+## On a phone the world with the game's pieces named and what comes next.
+func editor_game_next() -> Node:
+	var made := await _game(&"zone", ["red", "zone"])
+	(made[1] as CreatorScreen).inspector_sheet.close()
+	await f._frames(30)
+	return made[0]
+
+
+## [main, screen]: the lawn with the Game tool in use, a game of `start` (one
+## of CreatorGame.STARTS, or none) and some of its pieces put down.
+func _game(start: StringName, place: Array = []) -> Array:
+	var main := await _editor("lawn")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var m: CreatorModel = screen.model
+	screen._open_game()
+	if start != &"":
+		m.tools.game.start(start)
+	const PLACES := {
+		"red": ["team_start", Vector3(-5, 0, -4), {"team": "team1"}], "blue": ["team_start", Vector3(5, 0, 4), {"team": "team2"}],
+		"zone": ["zone", Vector3(0, 0, 0), {}], "lava": ["hazard", Vector3(4, 0, -4), {}]}
+	for p: String in place:
+		var name := m.tools.pieces.add(PLACES[p][0], PLACES[p][1])
+		for key: String in PLACES[p][2]:
+			m.tools.pieces.set_setting(name, key, PLACES[p][2][key])
+		if p == "lava":
+			m.tools.pieces.rename(name, "lava")
+		m.tools.game.placed(name)
+	m.tools.piece_tool.redraw()
+	m.project.edited_doc()
+	if screen._compact:
+		screen._open_inspector()
+	screen.refresh()
+	await f._frames(16)
+	return [main, screen]
+
+
 ## The Stamps sheet with a stamp chosen.
 func editor_stamps() -> Node:
 	var main := await _editor("garden")

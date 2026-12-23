@@ -2,6 +2,7 @@
   "format": "webspace-piece/1",
   "kind": "button",
   "title": "Button",
+  "icon": "pointer",
   "category": "interactive",
   "summary": "Something to press: When pressed, then up to 6 things happen",
   "events": {"press": {"when": "interact", "target": "${name}"}},

@@ -2,6 +2,7 @@
   "format": "webspace-piece/1",
   "kind": "pickup",
   "title": "Pick-up",
+  "icon": "coins",
   "category": "games",
   "summary": "Something to run into: points, a life or a counter",
   "min_app": "0.5.0",

@@ -145,6 +145,10 @@
         "optional": {
           "type": "boolean",
           "description": "For types spawn, piece and who: may be left empty"
+        },
+        "none": {
+          "type": "string",
+          "description": "With optional: what the editor calls leaving it empty"
         }
       }
     }
@@ -161,6 +165,11 @@
     "title": {
       "type": "string",
       "minLength": 1
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$",
+      "description": "The editor's icon for it (client/ui/icons); the category's without one"
     },
     "category": {
       "enum": [

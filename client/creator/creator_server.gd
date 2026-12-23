@@ -130,6 +130,11 @@ func set_editors(id: String, keys: Array) -> Dictionary:
 	return await _call(HTTPClient.METHOD_PUT, "/spaces/%s/editors" % id.uri_encode(), {editors = keys})
 
 
+## Puts `count` stand-in players in the draft's rooms (Try a round).
+func set_stand_ins(id: String, count: int) -> Dictionary:
+	return await _call(HTTPClient.METHOD_PUT, "/spaces/%s/stand_ins" % id.uri_encode(), {count = count})
+
+
 func delete_space(id: String) -> Dictionary:
 	return await _call(HTTPClient.METHOD_DELETE, "/spaces/" + id.uri_encode())
 

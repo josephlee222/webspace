@@ -331,7 +331,8 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 	rtc := o.Realtime
 	var creators *creator.Service // set below when [creator] is on
 	ropt := room.Options{Logic: h.Logic, Roles: func(key string) room.Role { return room.RoleNamed(h.Role(key)) },
-		Throwaway: func(space string) bool { return creators != nil && creators.IsDraft(space) }}
+		Throwaway: func(space string) bool { return creators != nil && creators.IsDraft(space) },
+		Places:    func(space string) map[string]room.Place { return placesOf(h.Spawns(space)) }}
 	if o.Store.Path != "" {
 		// Opened when a space with saved variables first opens a room;
 		// rooms.Close writes what is left and closes it.

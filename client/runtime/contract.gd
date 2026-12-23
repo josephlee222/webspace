@@ -279,6 +279,8 @@ const MAX_GAME_ZONES := 32
 const MAX_GAME_LIVES := 20
 ## players a round may wait for
 const MAX_GAME_PLAYERS := 16
+## stand-in players in a draft
+const MAX_STAND_INS := 7
 ## the score a game is played to
 const MAX_GAME_TARGET := 10000
 ## the shortest round

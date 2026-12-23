@@ -73,6 +73,8 @@ type Stats struct {
 	// SpawnsInPortals are spawns whose arrival camera would sit inside a
 	// portal (v0.3.1, checkSpawns).
 	SpawnsInPortals []SpawnPortal
+	// Spawns are the spawn points: where each stands and which way it looks.
+	Spawns map[string]Spawn
 }
 
 // NodeExtra is one node's value for an extras key.

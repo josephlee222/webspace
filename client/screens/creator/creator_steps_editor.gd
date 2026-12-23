@@ -1,12 +1,14 @@
 class_name CreatorStepsEditor
 extends RefCounted
-## The When/Then editor (docs/pieces.md): a button's, pad's or timer's lines,
-## "When pressed, then …", up to six. Each line is one of steps.json's steps
-## (open a door, play a sound, show a notice, take the visitor to a spawn
-## point, ...) with that step's own settings, made by the same param controls
-## as the rest of the inspector. Lines that need a visitor (teleport, add to a
-## score) are offered only where there is one (the param says "player"). Lines
-## move up and down and can be removed.
+## The If and Then lines editor (docs/pieces.md, docs/game-rules.md): what a
+## button, pad or timer does, and a game rule's lines. Each line is a card
+## with its kind (a menu of the lines that fit where it stands) and that
+## kind's own settings, made by the same controls as the rest of the
+## inspector. Lines move up and down and can be removed; what is wrong with
+## one is said on its card.
+
+const T := CreatorLines.Part.THEN
+const IF := CreatorLines.Part.IF
 
 var fields: CreatorParamFields
 
@@ -15,102 +17,158 @@ func _init(f: CreatorParamFields) -> void:
 	fields = f
 
 
-func field(p: Dictionary, title: String, value: Array, set_value: Callable) -> Control:
-	var lines: Array = value.duplicate(true)
-	var lib := fields.model.tools.piece_tool.pieces.lib
-	var box := B.vbox(&"xs", [Text.heading(title)])
-	if lines.is_empty():
+## The lines of an event of a piece (param `p`, "When pressed"): `value` is
+## a list of Then lines or {"if", "then"}.
+func field(p: Dictionary, title: String, value: Variant, set_value: Callable) -> Control:
+	var ifs: Array = CreatorLibrary.if_lines(value).duplicate(true)
+	var then: Array = CreatorLibrary.then_lines(value).duplicate(true)
+	var roles := CreatorLines.event_roles(p)
+	var save := func(built_again: bool, _tag: String) -> void:
+		_lines().settle(T, then, _lines().with_ifs(roles, ifs))
+		set_value.call(CreatorLibrary.with_lines(ifs.duplicate(true), then.duplicate(true)))
+		if built_again:
+			fields.rebuild.call()
+	var box := B.vbox(&"md", [Text.heading(title)])
+	if not ifs.is_empty() or not then.is_empty():
+		box.add_child(part(IF, ifs, roles, Contract.MAX_PIECE_IFS, save))
+	else:
 		box.add_child(Text.wrapped(tr("Nothing happens yet. Add what happens, in order."), &"caption"))
+	box.add_child(part(T, then, _lines().with_ifs(roles, ifs), int(p.get("max_items", Contract.MAX_PIECE_STEPS)), save))
+	return box
+
+
+## A column of `lines` (changed in place) and the button to add one, at most
+## `most`. `save.call(built_again, tag)` runs after each change: built_again
+## when lines came, went or changed kind, `tag` names the field typed in.
+func part(which: CreatorLines.Part, lines: Array, roles: Dictionary, most: int, save: Callable) -> Control:
+	var box := B.vbox(&"xs")
+	box.name = "If" if which == IF else "Then"
 	for i in lines.size():
-		box.add_child(_line(lib, p, lines, i, set_value))
-	var most := int(p.get("max_items", Contract.MAX_PIECE_STEPS))
-	var add := B.button(tr("Add what happens"), &"outline")
+		box.add_child(_line(which, lines, i, roles, save))
+	var add := B.button(tr("Only if…") if which == IF else tr("Add what happens"), &"plain" if which == IF else &"outline",
+		Callable(), &"accent" if which == IF else &"neutral")
 	B.icon(add, &"plus", 18)
-	add.name = "AddStep"
-	add.disabled = lines.size() >= most
+	add.name = "AddIf" if which == IF else "AddStep"
+	add.visible = lines.size() < most
 	add.pressed.connect(func() -> void:
-		var menu := Menu.make(_step_items(lib, p, ""), tr("Then"))
+		var menu := Menu.make(_kinds(which, lines, roles, ""), _word(which, 0))
 		menu.picked.connect(func(id: StringName) -> void:
-			lines.append(new_step(lib, String(id)))
-			_save(lines, set_value))
+			lines.append(_lines().new_line(which, String(id), roles))
+			save.call(true, ""))
 		menu.open_at(add))
 	box.add_child(add)
 	return box
 
 
-func _line(lib: CreatorLibrary, p: Dictionary, lines: Array, i: int, set_value: Callable) -> Control:
-	var step: Dictionary = lines[i]
-	var sd: Dictionary = lib.steps.get(String(step.get("do", "")), {})
-	var kind := B.button(tr(String(sd.get("title", step.get("do", "")))), &"plain")
-	B.icon(kind, &"chevron-down", 18)
-	kind.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	kind.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	kind.pressed.connect(func() -> void:
-		var menu := Menu.make(_step_items(lib, p, String(step.get("do", ""))), tr("Then"))
-		menu.picked.connect(func(id: StringName) -> void:
-			if String(id) != step.get("do"):
-				lines[i] = new_step(lib, String(id))
-				_save(lines, set_value))
-		menu.open_at(kind))
-	var up := IconButton.make(&"arrow-up", tr("Earlier"), func() -> void: _swap(lines, i, i - 1, set_value))
-	up.disabled = i == 0
-	var down := IconButton.make(&"arrow-down", tr("Later"), func() -> void: _swap(lines, i, i + 1, set_value))
-	down.disabled = i == lines.size() - 1
-	var drop := IconButton.make(&"trash-2", tr("Remove"), func() -> void:
+static func _word(which: CreatorLines.Part, i: int) -> String:
+	if i > 0:
+		return TranslationServer.translate("and")
+	return TranslationServer.translate("If") if which == IF else TranslationServer.translate("Then")
+
+
+func _line(which: CreatorLines.Part, lines: Array, i: int, roles: Dictionary, save: Callable) -> Control:
+	var line: Dictionary = lines[i]
+	var key := CreatorLines.KEYS[which]
+	var def := _lines().def_of(which, line)
+	var kind := kind_button(tr(String(def.get("title", line.get(key, "")))), func() -> Array:
+		return _kinds(which, lines, roles, String(line.get(key, ""))), _word(which, i),
+		func(id: String) -> void:
+			if id != line.get(key):
+				lines[i] = _lines().new_line(which, id, roles)
+				save.call(true, ""))
+	var tools: Array = [B.expand(B.align(Text.make(_word(which, i), &"small"), &"fill"))]
+	if lines.size() > 1:
+		var up := IconButton.make(&"arrow-up", tr("Earlier"), func() -> void: _swap(lines, i, i - 1, save))
+		up.disabled = i == 0
+		var down := IconButton.make(&"arrow-down", tr("Later"), func() -> void: _swap(lines, i, i + 1, save))
+		down.disabled = i == lines.size() - 1
+		tools.append_array([up, down])
+	tools.append(IconButton.make(&"trash-2", tr("Remove"), func() -> void:
 		lines.remove_at(i)
-		_save(lines, set_value))
-	var head := B.hbox(&"xs", [Text.muted(tr("Then") if i == 0 else tr("and")), B.expand(kind), up, down, drop])
-	var box := B.vbox(&"xxs", [head])
-	for f: Dictionary in sd.get("fields", []):
-		if f.type == "who" and not _in_game():
+		save.call(true, "")))
+	var box := B.vbox(&"sm", [B.hbox(&"none", tools), kind])
+	var problem := Text.wrapped("", &"small", &"danger")
+	problem.name = "Problem"
+	var show_problem := func() -> void:
+		var why := _lines().check(which, line, roles)
+		problem.text = CreatorGameCheck.sentence(why)
+		problem.visible = why != ""
+	for f: Dictionary in def.get("fields", []):
+		if f.type == "who" and not _pieces().has_game():
 			continue
 		var fname := String(f.name)
-		box.add_child(fields.field(f, step.get(fname, f.get("default")), func(v: Variant) -> void:
-			step[fname] = v
-			set_value.call(lines.duplicate(true))))
-	var card := B.card(B.inset(box, &"sm"), &"Card")
-	card.name = "Step%d" % i
+		box.add_child(fields.field(f.merged({roles = roles}), line.get(fname, f.get("default")), func(v: Variant) -> void:
+			if f.get("optional", false) and v is String and v == "":
+				line.erase(fname)
+			else:
+				line[fname] = v
+			show_problem.call()
+			save.call(false, "%s%d.%s" % [key, i, fname])))
+	if which == IF:
+		var opposite := ToggleRow.new(tr("The opposite"), bool(line.get("not", false)), tr("Holds when this is not so"))
+		opposite.name = "Not"
+		opposite.toggled.connect(func(on: bool) -> void:
+			if on:
+				line["not"] = true
+			else:
+				line.erase("not")
+			save.call(false, "%s%d.not" % [key, i]))
+		box.add_child(opposite)
+	show_problem.call()
+	box.add_child(problem)
+	var card := B.card(B.inset(box, [&"sm", &"md", &"md", &"md"]), &"Card")
+	card.name = "%s%d" % ["If" if which == IF else "Step", i]
 	return card
 
 
-## Menu items for the steps a line may be: those needing a visitor only
-## where there is one, those about scores and rounds only in a game;
-## `current` checked.
-func _step_items(lib: CreatorLibrary, p: Dictionary, current: String) -> Array:
+## A button that shows what is chosen and opens the menu of the rest: words on
+## the left, wrapped when long, and the arrow on the right.
+static func menu_button(text: String, icon := &"chevron-down") -> Button:
+	var b := B.button(text, &"outline")
+	B.data(b)
+	B.icon(b, icon, 18)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return b
+
+
+## A button that says which kind a line is and opens a menu of the others.
+static func kind_button(text: String, items: Callable, title: String, picked: Callable, icon := &"chevron-down") -> Button:
+	var b := menu_button(text, icon)
+	b.name = "Kind"
+	b.pressed.connect(func() -> void:
+		var menu := Menu.make(items.call(), title)
+		menu.picked.connect(func(id: StringName) -> void: picked.call(String(id)))
+		menu.open_at(b))
+	return b
+
+
+## Menu items for the kinds a line may be, `current` checked. Only one If
+## line can look for the only team in a zone.
+func _kinds(which: CreatorLines.Part, lines: Array, roles: Dictionary, current: String) -> Array:
 	var items: Array = []
-	for name: String in lib.steps:
-		var sd: Dictionary = lib.steps[name]
-		if sd.get("player", false) and not p.get("player", false):
+	var defs := _lines().defs(which)
+	var finds := lines.any(func(l: Variant) -> bool: return _lines().def_of(IF, l).has("side"))
+	for name in _lines().offered(which, roles):
+		if which == IF and finds and (defs[name] as Dictionary).has("side") and name != current:
 			continue
-		if sd.get("game", false) and not _in_game():
-			continue
-		items.append({id = StringName(name), text = tr(String(sd.title)), checked = name == current})
+		items.append({id = StringName(name), text = tr(String(defs[name].title)), checked = name == current})
 	return items
 
 
-func _in_game() -> bool:
-	return not fields.model.tools.piece_tool.pieces.game().is_empty()
+func _pieces() -> CreatorPieces:
+	return fields.model.tools.pieces
 
 
-## A new line of step `name` with its fields' defaults (an optional one is
-## left out until it is picked).
-static func new_step(lib: CreatorLibrary, name: String) -> Dictionary:
-	var step := {"do": name}
-	for f: Dictionary in (lib.steps.get(name, {}) as Dictionary).get("fields", []):
-		if not f.get("optional", false):
-			step[String(f.name)] = f.get("default")
-	return step
+func _lines() -> CreatorLines:
+	return fields.model.tools.game.lines
 
 
-func _swap(lines: Array, a: int, b: int, set_value: Callable) -> void:
+func _swap(lines: Array, a: int, b: int, save: Callable) -> void:
 	if b < 0 or b >= lines.size():
 		return
 	var t: Variant = lines[a]
 	lines[a] = lines[b]
 	lines[b] = t
-	_save(lines, set_value)
-
-
-func _save(lines: Array, set_value: Callable) -> void:
-	set_value.call(lines.duplicate(true))
-	fields.rebuild.call()
+	save.call(true, "")

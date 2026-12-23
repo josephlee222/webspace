@@ -128,11 +128,11 @@ func _init() -> void:
 	name = "Notice"
 
 
-func _arrive() -> void:
+func _arrive() -> Tween:
 	if behind:  # a newer notice came first: wait behind it
 		modulate = _behind_tint()
-	else:
-		Motion.show(self, Motion.Kind.DROP)
+		return null
+	return Motion.show(self, Motion.Kind.DROP)
 
 
 func _waiting() -> bool:

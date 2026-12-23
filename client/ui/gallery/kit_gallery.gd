@@ -468,6 +468,16 @@ func _keys() -> void:
 	press.set_keys(["E"])
 	chips.add_child(press)
 	chips.add_child(ScrimChip.make("3 people here", &"users"))
+	# A team's score with its mark (yours outlined), and a clock running out.
+	var score := ScrimChip.make("Blue", TeamMark.icon(2)).as_data()
+	score.icon_colour = TeamMark.over_world(Color("#4f8fe0"))
+	score.value = "41"
+	score.marked = true
+	chips.add_child(score)
+	var clock := ScrimChip.make("", &"timer")
+	clock.value = "0:08"
+	clock.tone = &"warn"
+	chips.add_child(clock)
 	# Controls on the same scrim: readable in every theme.
 	var height := B.hbox(&"xxs", [IconButton.make(&"chevron-down", "Lower"), Text.make("0.0 m", &"small"),
 		IconButton.make(&"chevron-up", "Higher")])

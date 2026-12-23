@@ -255,7 +255,7 @@ inline constexpr const char* kSourceNpcFields[] = {
 };
 // a sets[] entry's, besides its name and models
 inline constexpr const char* kSourceSetFields[] = {
-    "positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch",
+    "positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin",
 };
 // a canvases[] entry's, besides its name and place
 inline constexpr const char* kSourceCanvasFields[] = {

@@ -20,7 +20,7 @@ static func publish(layout: HudLayout) -> void:
 	if layout.compact:
 		add_parts(top, origin, out)
 		add_parts(layout.slot(HudLayout.Slot.TOP_END), origin, out)
-	for s in [HudLayout.Slot.STATS, HudLayout.Slot.BANNER]:
+	for s in [HudLayout.Slot.STATS, HudLayout.Slot.BANNER, HudLayout.Slot.GAME]:
 		add_parts(layout.slot(s), origin, out)
 	UiStack.notice_blockers = out
 

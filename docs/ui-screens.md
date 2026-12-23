@@ -61,6 +61,8 @@ register with a slot instead of anchoring themselves:
 | `TOP` | Back, a two-line title pill (lock; title over host, as wide as its text up to 300 dp) and ⋯, drawn 40 dp tall, 8 dp from the top | full toolbar and address field |
 | `TOP_END` | nothing: the people count is a badge on People | people count chip |
 | `BANNER` | under the top row (reconnecting banner) | same |
+| `GAME` | a game's score bar and the line under it, in the middle: level with the bar's buttons where they leave it room, else under them | in the middle, under the toolbar |
+| `CENTRE` | a game's countdown and result, a little above the middle | same |
 | `LOG` | 3 small chat lines under the top row, at most 320 dp or 40% wide | bottom left |
 | `THUMB` | jump (68 dp, hit at 80) in the corner, chat to its left, people above, Emotes above chat (48 dp) | same at 80 / 56 dp, without jump on non-touch screens; with a mouse only Emotes stays (the docked chat bar replaces chat and people) |
 | `HINT` | stick hint, bottom left | same |
@@ -132,6 +134,12 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
 - The Android launcher icon has adaptive foreground and background layers
   and a monochrome layer for themed icons (Android 13+), drawn by
   `tools/icon/make_icons.py` into `client/icon/`.
+
+### Games
+
+A space with a [game](game-rules.md) gets its score bar, countdown and result from the app (`client/hud/game/`): `GameModel` reads the room's `game_...` variables and the game's setup from `logic.json`, `GameHud` and `GameStage` draw it, and `GamePlace` puts it in the `GAME` and `CENTRE` slots. Taps go through all of it. Where the bar is wider than the screen it drops the teams' names first (their marks stay), then takes a second row, so nothing is cut at 150% text on a phone held upright. The bar goes away for the result, which says the same in larger type and keeps clear of the buttons.
+
+In the world, `PeopleTeams` (`client/runtime/people/`) puts a `TeamRing` under each player and their team on their name tag, and `SetSpin` turns the pick-ups. Clocks run on the room's time, so a phone with a wrong clock shows the right seconds.
 
 ## Build view
 

@@ -1,0 +1,14 @@
+<!-- Drawn for 3D Webspace: a team's mark (TeamMark), filled so it reads small. -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="currentColor"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 2 19 12 12 22 5 12Z" />
+</svg>

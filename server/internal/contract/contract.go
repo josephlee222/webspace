@@ -293,7 +293,9 @@ var (
 		"title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible",
 	}
 	// SourceSetFields: a sets[] entry's, besides its name and models
-	SourceSetFields = []string{"positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch"}
+	SourceSetFields = []string{
+		"positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin",
+	}
 	// SourceCanvasFields: a canvases[] entry's, besides its name and place
 	SourceCanvasFields = []string{"size", "voxel", "palette", "initial", "builders", "prompt", "range"}
 	// DistrictKeys: what a district's own source may hold: world, never logic

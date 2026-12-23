@@ -71,6 +71,7 @@ func build() -> void:
 	build_part = AppBuild.new(app)
 	add_child(build_part)
 	build_part.build()
+	logic.game.model.won.connect(build_part.confetti_ahead)
 	# Over the world, like the chat log: readable on a light floor.
 	stick_hint = Text.style(Text.line("Move: touch anywhere on the left", &"caption"), &"caption", &"neutral", true)
 	stick_hint.name = "StickHint"
@@ -140,6 +141,8 @@ func update_touch() -> void:
 	# build view brings its own bar and buttons.
 	app.hud.slot(HudLayout.Slot.THUMB).visible = not error and not building
 	app.hud.slot(HudLayout.Slot.LOG).visible = not error and not building
+	app.hud.slot(HudLayout.Slot.GAME).visible = not error and not building
+	app.hud.slot(HudLayout.Slot.CENTRE).visible = not error and not building
 	app.hud.slot(HudLayout.Slot.TOP).visible = not building
 	app.hud.slot(HudLayout.Slot.TOP_END).visible = not building
 	touch.visible = on

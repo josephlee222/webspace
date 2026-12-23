@@ -16,6 +16,10 @@ extends RefCounted
 ##
 ## Pure geometry: Notice asks it, a test can too.
 
+## A row where wrapping makes the notice this many times as tall as it wants to
+## be is no room for it: a sentence squeezed beside a score bar reads one word a
+## line.
+const SQUEEZED := 2.0
 ## Rows tried before the notice goes under everything in the lane.
 const MAX_TRIES := 8
 
@@ -36,7 +40,7 @@ static func place(free: Rect2, top: float, blockers: Array[Rect2], min_w: float,
 		var h := float(height_for.call(want_w))
 		var span := widest(clear_spans(lo, hi, y, h, blockers, gap))
 		var w := minf(want_w, span.y - span.x)
-		if w >= min_w:
+		if w >= min_w and float(height_for.call(w)) < h * SQUEEZED:
 			# Narrower wraps taller: check the row again at its own height.
 			h = float(height_for.call(w))
 			var fits := widest(clear_spans(span.x, span.y, y, h, blockers, gap))

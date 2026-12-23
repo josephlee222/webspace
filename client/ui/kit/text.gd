@@ -8,7 +8,7 @@ extends RefCounted
 ##     box.add_child(Text.wrapped(error, &"small", &"danger"))
 ##     hint = Text.outlined("Move: touch anywhere on the left", &"caption")
 ##
-## Roles (UiTokens.TEXT_ROLES): title, subtitle, heading, body, small
+## Roles (UiTokens.TEXT_ROLES): display (a countdown), title, subtitle, heading, body, small
 ## (secondary lines), caption, mono. Tones (UiTokens.TONES): neutral (the
 ## role's own colour), accent, good, warn, danger.
 
@@ -43,6 +43,21 @@ static func fit(l: Label, room: float) -> float:
 	var natural := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size(&"font_size")).x
 	l.custom_minimum_size.x = ceilf(clampf(natural, 0.0, maxf(room, 0.0)))
 	return room
+
+
+## One line when `l` fits `width` px, else wrapped to it (a pill that hugs its
+## words). Returns the label's size.
+static func wrap_to(l: Label, width: float) -> Vector2:
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size.x = 0.0
+	l.update_minimum_size()  # Label leaves it for its next draw
+	if l.get_combined_minimum_size().x <= width:
+		return l.get_combined_minimum_size()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = width
+	l.size.x = width
+	l.update_minimum_size()
+	return Vector2(width, l.get_combined_minimum_size().y)
 
 
 ## A number to read: at most `decimals` places, whole ones without ".0"

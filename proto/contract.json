@@ -224,7 +224,7 @@
       "SourceLogicSections": {"value": ["things", "lights", "panes", "sounds", "portals"], "about": "the sections of \"logic\" that map names to entries, as in logic.json"},
       "SourceLogicValues": {"value": ["hud", "game", "min_app", "palettes"], "about": "what else \"logic\" may hold"},
       "SourceNpcFields": {"value": ["title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible"], "about": "an npcs[] entry's, besides its name and place"},
-      "SourceSetFields": {"value": ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch"], "about": "a sets[] entry's, besides its name and models"},
+      "SourceSetFields": {"value": ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin"], "about": "a sets[] entry's, besides its name and models"},
       "SourceCanvasFields": {"value": ["size", "voxel", "palette", "initial", "builders", "prompt", "range"], "about": "a canvases[] entry's, besides its name and place"},
       "DistrictKeys": {"value": ["format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic"], "about": "what a district's own source may hold: world, never logic"}
     },

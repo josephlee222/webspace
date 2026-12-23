@@ -46,11 +46,23 @@ func confetti() -> void:
 		return
 	var spot := canvases.burst_spot(model.canvas, body.global_position, CONFETTI_NEAR_M)
 	if spot.is_empty():
-		var cam := app.get_viewport().get_camera_3d()
-		var ahead := -(cam.global_basis if cam else body.global_basis).z
-		spot = {at = body.global_position + Vector3(ahead.x, 0.0, ahead.z).normalized() * CONFETTI_AHEAD_M
-			+ Vector3.UP * CONFETTI_UP_M, colours = PackedColorArray(), voxel = 0.25}
+		confetti_ahead(PackedColorArray())
+		return
 	VoxelConfetti.burst(canvases.root, spot.at, spot.colours, spot.voxel)
+	Haptics.bump()
+
+
+## Confetti in front of the visitor, in `colours` (none: every colour): a won
+## round.
+func confetti_ahead(colours: PackedColorArray) -> void:
+	var root: Node3D = app.effects.logic.canvases.root
+	var body := app.avatar as Node3D
+	if root == null or body == null:
+		return
+	var cam := app.get_viewport().get_camera_3d()
+	var ahead := -(cam.global_basis if cam else body.global_basis).z
+	VoxelConfetti.burst(root, body.global_position + Vector3(ahead.x, 0.0, ahead.z).normalized() * CONFETTI_AHEAD_M
+		+ Vector3.UP * CONFETTI_UP_M, colours)
 	Haptics.bump()
 
 

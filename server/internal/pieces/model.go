@@ -210,6 +210,12 @@ func makeModel(font *Font, specV any, file string, models map[string][]byte, w s
 		}
 		return nil
 	}
+	// Rings first: a disc is the ground that boxes and letters are painted on.
+	for _, rv := range objList(get(spec, "rings")) {
+		if err := modelRing(rv, w, fill); err != nil {
+			return nil, err
+		}
+	}
 	boxes, err := modelBoxes(get(spec, "boxes"), w)
 	if err != nil {
 		return nil, err
@@ -221,11 +227,6 @@ func makeModel(font *Font, specV any, file string, models map[string][]byte, w s
 	}
 	if tv, ok := spec.Get("tiles"); ok {
 		if err := modelTiles(tv, w, fill); err != nil {
-			return nil, err
-		}
-	}
-	for _, rv := range objList(get(spec, "rings")) {
-		if err := modelRing(rv, w, fill); err != nil {
 			return nil, err
 		}
 	}

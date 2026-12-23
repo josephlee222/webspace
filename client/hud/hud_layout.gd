@@ -16,6 +16,8 @@ extends Control
 ##   HINT     bottom left (the move stick hint)
 ##   STATS    under the top row at the left, clear of side sheets (a
 ##            game's HUD stats); on phones the chat lines go under it
+##   GAME     a round's score bar, and CENTRE its countdown and result
+##            (GamePlace)
 ##
 ## On phones the chrome fades to 25% after 4 s without a touch on it while
 ## you explore, and comes back on a tap on it or in the top 48 dp. It stays
@@ -28,7 +30,7 @@ extends Control
 
 signal compact_changed(compact: bool)
 
-enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT, STATS }
+enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT, STATS, GAME, CENTRE }
 const ABOVE_THUMB := &"hud_above_thumb"
 
 const MARGIN := 12.0  # dp from the safe area's edge
@@ -314,10 +316,12 @@ func _arrange() -> void:
 	var banner_h := b.y + gap if b.y > 0.0 else 0.0
 	var stats: Control = _slots[Slot.STATS]
 	var ss := stats.get_combined_minimum_size() if _shows_any(stats) else Vector2.ZERO
+	var free := below + banner_h + (gap if band else 0.0)  # clear of the toolbar band
+	var game := GamePlace.arrange(self, y0, free, m, gap)
 	stats.size = ss
-	stats.position = Vector2(m, below + banner_h + (gap if band else 0.0))  # clear of the toolbar band
+	stats.position = GamePlace.clear_of(game, Vector2(m, free), ss, gap)
 	if compact:
-		log.position = Vector2(m, below + banner_h + (ss.y + gap if ss.y > 0.0 else 0.0))
+		log.position = GamePlace.clear_of(game, Vector2(m, stats.position.y + ss.y + gap if ss.y > 0.0 else free), log_size, gap)
 	else:
 		log.position = Vector2(m, h - m - log_size.y - (hs.y + gap if hs.y > 0.0 else 0.0))
 	log.size = log_size

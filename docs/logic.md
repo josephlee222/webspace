@@ -80,7 +80,7 @@ A set draws one of its models at each of its points, so a farm's 24 plots or a s
 - An item shows one of the set's models, or none (`""`), and may carry a floating label; apps show the labels of the 16 items nearest the camera.
 - `set_item` changes an item; `set_model('plots', i)` reads which model it shows. Name the set in `saved` to keep its items across restarts ([Saved data](#saved-data)).
 - An item can be pressed when its model has a prompt: `interact` fires with `event.target` the set's name and `event.index` the item. The room refuses a press from farther than `range` (default 2.5) from the item.
-- With `touch`, an item is something to walk into: `touch` fires with `event.target` and `event.index` when someone comes that close to an item that shows a model, and again only once they have stepped away or the item has changed. A rule that takes a coin sets its model to `''`.
+- With `touch`, an item is something to walk into: `touch` fires with `event.target` and `event.index` when someone comes that close to an item that shows a model, and again only once they have stepped away or the item has changed. A rule that takes a coin sets its model to `''`. With `spin`, its items turn and bob so they read as things to pick up, grow in when they come back and shrink away when they are taken; only how apps draw them (0.5.0).
 - Each model is a `.glb` of at most 1 MB and 1,500 triangles (it is drawn once per item). Voxel sources make them from `.vox` files ([voxel-spaces.md](voxel-spaces.md)).
 
 Names are shared with interactables and NPCs: a set can't have the name of either.

@@ -45,6 +45,9 @@ type Set struct {
 	// close (metres, along the ground) to an item that shows a model, the
 	// room fires touch with event.index.
 	Touch float64 `json:"touch,omitempty"`
+	// Spin shows its items turning and bobbing, as something to pick up. Apps
+	// draw it; the room doesn't use it.
+	Spin bool `json:"spin,omitempty"`
 }
 
 // SetGrid lays out Columns x Rows items from At: columns go along +X and

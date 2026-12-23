@@ -95,6 +95,7 @@ func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> voi
 	sounds.release = rt.release_asset
 	npcs.clock = p.now_unix
 	npcs.people = p.people.positions
+	p.people.teams.attach(self)
 	npcs.fetch = rt.fetch_asset
 	npcs.release = rt.release_asset
 	npcs.resolve = _resolve
@@ -347,6 +348,12 @@ func personal_panes() -> PackedStringArray:
 			if personal[name].get("visible", false):
 				out.append(name)
 	return out
+
+
+## The room's clock in unix milliseconds (this device's outside a room):
+## timers count down to a time on it.
+func now_ms() -> int:
+	return int((presence.now_unix() if presence else Time.get_unix_time_from_system()) * 1000.0)
 
 
 ## This visitor's own player variables (a document's `me.`).

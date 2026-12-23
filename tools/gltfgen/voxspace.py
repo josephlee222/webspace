@@ -294,7 +294,7 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
             out["yaw"] = r(item["yaw"])
         return out
 
-    newest = (any(z["round"] for z in scene.zones) or any("touch" in st for st in scene.sets)
+    newest = (any(z["round"] for z in scene.zones) or any("touch" in st or "spin" in st for st in scene.sets)
               or "game" in (scene.logic or {}))
     doc = {"format": FORMAT, "version": VERSION if newest else PLAIN_VERSION,
            "manifest": {k: v for k, v in manifest.items() if k not in ("format", "scene")},

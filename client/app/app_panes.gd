@@ -92,7 +92,7 @@ func model(pane: String) -> PaneModel:
 	if not models.has(pane):
 		var m := PaneModel.make(pane, logic)
 		m.images = panes.image
-		m.clock = _server_ms
+		m.clock = logic.now_ms
 		var doc: Dictionary = panes.documents.get(pane, {})
 		if not doc.is_empty():
 			m.set_document(doc.document, doc.problem)
@@ -343,15 +343,6 @@ func _update_pill() -> void:
 	var t := who if who != "" else m.title()
 	pill.text = t if t != "" else m.name.capitalize()
 	pill.icon_name = PILL.talk if who != "" else PILL.icon
-
-
-func _server_ms() -> int:
-	var room: Object = app.presence.room if app.presence else null
-	if room and room.has_method(&"get_server_time_ms"):
-		var t: int = room.get_server_time_ms()
-		if t > 0:
-			return t
-	return int(Time.get_unix_time_from_system() * 1000.0)
 
 
 func _note(text: String) -> void:

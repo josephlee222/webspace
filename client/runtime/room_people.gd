@@ -44,6 +44,8 @@ var shared := SharedAvatars.new()
 ## Keys of people whose chat you saw while in a room with them (this run):
 ## SHOW_CHATTED shows their avatars.
 var chatted: Dictionary = {}
+## Who is on which team, in a space with a team game.
+var teams := PeopleTeams.new()
 ## Distances for shared avatars are measured from here; null = the camera.
 var custom_viewer: Node3D
 ## Muted user keys (public keys, stable per origin): their chat is hidden.
@@ -71,6 +73,7 @@ func _ready() -> void:
 		add_child(api)
 	api.token = func() -> String: return String(room.get_session_token()) if room and room.has_method(&"get_session_token") else ""
 	blocks.changed.connect(_on_blocks_changed)
+	teams.changed.connect(_show_teams)
 
 
 # --- what the room said --------------------------------------------------
@@ -168,6 +171,15 @@ func _changed() -> void:
 		remote(id).set_display_name(shown_name(id))
 		remote(id).set_role(role_of(id))
 	changed.emit()
+
+
+## Everyone's tag and ring show their team; you have the ring alone.
+func _show_teams() -> void:
+	for id: int in _remotes:
+		remote(id).set_team(teams.of.get(id, {}))
+		teams.ring(id, remote(id))
+	if is_instance_valid(you):
+		teams.ring(your_id, you)
 
 
 # --- who is here -----------------------------------------------------------
@@ -330,7 +342,9 @@ func _spawn(id: int) -> RemoteAvatar:
 	var r := RemoteAvatar.new()
 	r.setup(id, shown_name(id) if u.has("name") else "", u.get("avatar_url", ""), u.get("key", ""))
 	r.set_role(role_of(id))
+	r.set_team(teams.of.get(id, {}))
 	add_child(r)
+	teams.ring(id, r)
 	_remotes[id] = r
 	return r
 

@@ -18,6 +18,7 @@ var clock := func() -> int: return int(Time.get_unix_time_from_system() * 1000.0
 
 func attach(logic: SpaceLogic) -> void:
 	source = logic
+	clock = logic.now_ms
 	logic.changed.connect(refresh)
 	logic.panes_changed.connect(func(_names: PackedStringArray) -> void: refresh())
 	refresh()

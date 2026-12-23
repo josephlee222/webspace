@@ -91,7 +91,8 @@
           ]
         ],
         "initial": "item",
-        "touch": 0.9
+        "touch": 0.9,
+        "spin": true
       }
     ]
   },

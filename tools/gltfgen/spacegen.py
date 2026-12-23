@@ -180,7 +180,8 @@ class SpaceScene:
         maps a model name to its VoxelGrid (the grid's origin is the item's
         point), `positions` lists every item's point or `grid` lays them out
         ({"at", "columns", "rows", "step": [x, z]}); settings are the rest of
-        logic.json's set fields (yaw, initial, labels, prompts, range, touch)."""
+        logic.json's set fields (yaw, initial, labels, prompts, range,
+        touch, spin)."""
         unknown = set(settings) - set(contract.SOURCE_SET_FIELDS)
         if unknown:
             raise ValueError(f"set {name}: unknown setting {sorted(unknown)[0]!r}")

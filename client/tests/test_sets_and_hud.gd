@@ -142,6 +142,35 @@ func test_models_draw_as_multimeshes_with_labels() -> void:
 	assert_eq((labels[0] as Label3D).text, "Plot 0", "nearest first")
 
 
+func test_things_to_pick_up_turn_and_come_and_go() -> void:
+	var spin := SetSpin.new()
+	spin.start("coins", [["coin", ""], ["coin", ""], ["", ""]])
+	assert_eq(spin.model_of("coins", 2), "")
+	var rest := Transform3D(Basis.IDENTITY, Vector3(1, 0, 2))
+	var a := spin.place("coins", 0, rest)
+	spin.step(SetSpin.TURN_S * 0.25)
+	var b := spin.place("coins", 0, rest)
+	assert_almost_eq(a.basis.x.angle_to(b.basis.x), PI * 0.5, 0.01, "a quarter turn")
+	assert_almost_eq(b.origin.x, 1.0, 1e-4)
+	assert_gt(b.origin.y, 0.0, "it hangs over the ground")
+	assert_ne(b.basis, spin.place("coins", 1, rest).basis, "not all in step")
+	# Taken: it lifts and shrinks, then it is gone.
+	spin.changed("coins", [["", ""], ["coin", ""], ["coin", ""]])
+	assert_eq(spin.model_of("coins", 0), "coin", "still there while it shrinks")
+	assert_almost_eq(spin.place("coins", 2, rest).basis.x.length(), 0.001, 1e-3, "back: from nothing")
+	assert_eq(spin.step(SetSpin.GONE_S * 0.5).size(), 0)
+	assert_lt(spin.place("coins", 0, rest).basis.x.length(), 0.6)
+	assert_eq(Array(spin.step(SetSpin.GONE_S)), ["coins"], "to be laid out without it")
+	assert_eq(spin.model_of("coins", 0), "")
+	spin.step(SetSpin.GROW_S)
+	assert_almost_eq(spin.place("coins", 2, rest).basis.x.length(), 1.0, 1e-3)
+	Motion.reduce_motion = true
+	assert_eq(spin.place("coins", 1, rest), rest, "still with Reduce motion")
+	spin.changed("coins", [["", ""], ["", ""], ["", ""]])
+	assert_eq(spin.model_of("coins", 1), "", "gone at once")
+	Motion.reduce_motion = false
+
+
 func test_hud_stats_show_and_count() -> void:
 	var s := _space()
 	var logic: SpaceLogic = s.logic

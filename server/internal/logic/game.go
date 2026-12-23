@@ -34,7 +34,7 @@ type GameTeam struct {
 
 // GameRound is how a round is played: who wins (contract.GameWins), the score
 // to reach (first, together), lives (0: none), its length and how many
-// players it needs. The rules keep the variables in roundVars and
+// players it needs, and what starts it. The rules keep the variables in roundVars and
 // roundPlayerVars and the timer roundTimer, which apps read for the clock,
 // the scores and the result.
 type GameRound struct {
@@ -43,6 +43,7 @@ type GameRound struct {
 	Lives   int     `json:"lives,omitempty"`
 	Seconds float64 `json:"seconds"`
 	Players int     `json:"players"`
+	Start   string  `json:"start,omitempty"` // contract.GameStarts; "": auto
 }
 
 // What a space with a game.round keeps, all public.
@@ -78,6 +79,9 @@ func checkGame(p *Public, file string, ps *problems) {
 	r := g.Round
 	if r == nil {
 		return
+	}
+	if r.Start != "" && !slices.Contains(contract.GameStarts, r.Start) {
+		ps.addf("%s.round.start %q is not one of %v", label, r.Start, contract.GameStarts)
 	}
 	if !slices.Contains(contract.GameWins, r.Win) {
 		ps.addf("%s.round.win %q is not one of %v", label, r.Win, contract.GameWins)

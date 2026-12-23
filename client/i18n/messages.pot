@@ -29,10 +29,22 @@ msgstr ""
 msgid "%d here"
 msgstr ""
 
+#: hud/game/game_model.gd
+#, c-format
+msgid "%d left"
+msgstr ""
+
 #: creator/pieces/steps.json
 #, c-format
 msgid "%d life"
 msgid_plural "%d lives"
+msgstr[0] ""
+msgstr[1] ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "%d life left"
+msgid_plural "%d lives left"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -99,6 +111,11 @@ msgid_plural "%d spaces · bookmarks are kept"
 msgstr[0] ""
 msgstr[1] ""
 
+#: hud/game/game_model.gd
+#, c-format
+msgid "%d still in"
+msgstr ""
+
 #: creator/creator_hints.gd
 #, c-format
 msgid "%d × %d × %d cubes · %s them to move · R turns"
@@ -154,9 +171,14 @@ msgstr ""
 msgid "%s needs up to %s. Wi-Fi saves your data plan."
 msgstr ""
 
-#: screens/avatar_import/avatar_import_model.gd
+#: screens/avatar_import/avatar_import_model.gd hud/game/game_model.gd
 #, c-format
 msgid "%s of %s"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "%s of %s points together"
 msgstr ""
 
 #: creator/creator_hints.gd
@@ -206,6 +228,11 @@ msgstr ""
 msgid "%s triangles is over the budget of %s. Remove cubes, or make big flat areas one colour."
 msgstr ""
 
+#: hud/game/game_model.gd
+#, c-format
+msgid "%s wins"
+msgstr ""
+
 #: hud/space_model.gd
 #, c-format
 msgid "%s · building"
@@ -224,6 +251,21 @@ msgstr ""
 #: screens/creator/creator_param_fields.gd
 #, c-format
 msgid "%s, %s, %s m"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "%s, your team"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "%s: %s points"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "%s: %s still in"
 msgstr ""
 
 #: screens/creator/creator_report_view.gd
@@ -313,6 +355,10 @@ msgstr ""
 
 #: creator/pieces/portal.json
 msgid "A doorway to another space, another server or a spawn point here"
+msgstr ""
+
+#: hud/game/game_model.gd
+msgid "A draw"
 msgstr ""
 
 #: hud/space_model.gd
@@ -1678,6 +1724,10 @@ msgstr ""
 msgid "Everyone together"
 msgstr ""
 
+#: hud/game/game_model.gd
+msgid "Everyone wins"
+msgstr ""
+
 #: creator/creator_game_check.gd
 msgid "Everything is in place. Ready to play."
 msgstr ""
@@ -1750,6 +1800,13 @@ msgstr ""
 #: creator/pieces/portal.json
 msgid "Fire"
 msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "First to %d point wins"
+msgid_plural "First to %d points wins"
+msgstr[0] ""
+msgstr[1] ""
 
 #: screens/creator/creator_game_setup.gd
 msgid "First to a score"
@@ -1878,6 +1935,13 @@ msgstr ""
 #: creator/pieces/pickup.json
 msgid "Gem"
 msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "Get %d point together"
+msgid_plural "Get %d points together"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/error_catalog.gd
 msgid "Get the update"
@@ -2306,8 +2370,16 @@ msgstr ""
 msgid "Last one standing"
 msgstr ""
 
+#: hud/game/game_model.gd
+msgid "Last one standing wins"
+msgstr ""
+
 #: app/settings_schema.gd
 msgid "Last space"
+msgstr ""
+
+#: hud/game/game_model.gd
+msgid "Last team standing wins"
 msgstr ""
 
 #: screens/creator/creator_game_rules.gd screens/creator/creator_steps_editor.gd
@@ -2617,6 +2689,10 @@ msgstr ""
 msgid "Most points when the time is up"
 msgstr ""
 
+#: hud/game/game_model.gd
+msgid "Most points wins"
+msgstr ""
+
 #: input/input_remap.gd
 #, c-format
 msgid "Mouse %d"
@@ -2853,6 +2929,10 @@ msgstr ""
 
 #: app/error_catalog.gd hud/portal_model.gd
 msgid "Not secure"
+msgstr ""
+
+#: hud/game/game_model.gd
+msgid "Not this time"
 msgstr ""
 
 #: creator/creator_lines.gd
@@ -3239,6 +3319,11 @@ msgstr ""
 msgid "Place"
 msgstr ""
 
+#: hud/game/game_model.gd
+#, c-format
+msgid "Place %d of %d"
+msgstr ""
+
 #: screens/build/build_keys.gd input/input_remap.gd
 msgid "Place a block"
 msgstr ""
@@ -3329,6 +3414,10 @@ msgstr ""
 
 #: screens/settings/remap_list.gd
 msgid "Press a key…"
+msgstr ""
+
+#: hud/game/game_model.gd
+msgid "Press the start button to play"
 msgstr ""
 
 #: creator/pieces/portal.json
@@ -4635,6 +4724,10 @@ msgstr ""
 msgid "That's %d words; the phrase has 24."
 msgstr ""
 
+#: hud/game/game_model.gd
+msgid "That's your team"
+msgstr ""
+
 #: app/settings_schema.gd
 msgid "The 12 nearest people within 25 m wear their own. Everyone else wears a built-in avatar."
 msgstr ""
@@ -4723,6 +4816,11 @@ msgstr ""
 
 #: app/error_catalog.gd
 msgid "The room didn't let you in"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "The round starts in %d"
 msgstr ""
 
 #: screens/settings/identity_card.gd
@@ -4980,6 +5078,11 @@ msgstr ""
 
 #: hud/panes/pane_document_view.gd
 msgid "Time left"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "Time left: %s"
 msgstr ""
 
 #: creator/pieces/steps.json
@@ -5241,6 +5344,11 @@ msgstr ""
 msgid "Volume"
 msgstr ""
 
+#: hud/game/game_model.gd
+#, c-format
+msgid "Waiting for players · %d of %d"
+msgstr ""
+
 #: screens/creator/creator_top_bar.gd
 msgid "Walk"
 msgstr ""
@@ -5488,7 +5596,7 @@ msgstr ""
 msgid "Yesterday"
 msgstr ""
 
-#: app/settings_schema.gd screens/settings/settings_screen.gd hud/chat/people_sheet.gd
+#: app/settings_schema.gd screens/settings/settings_screen.gd hud/chat/people_sheet.gd hud/game/game_model.gd
 msgid "You"
 msgstr ""
 
@@ -5500,6 +5608,11 @@ msgstr ""
 #: app/app_visit.gd
 #, c-format
 msgid "You are %s here now"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "You are on %s"
 msgstr ""
 
 #: screens/creator/creator_publish_dialogs.gd
@@ -5520,6 +5633,13 @@ msgstr ""
 msgid "You moderate this space"
 msgstr ""
 
+#: hud/game/game_model.gd
+#, c-format
+msgid "You scored %d point"
+msgid_plural "You scored %d points"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/app_visit.gd
 msgid "You use one identity on every server, and a browser may only have the key for one. Turn on Settings > Identity > Separate identity for each server first."
 msgstr ""
@@ -5528,12 +5648,24 @@ msgstr ""
 msgid "You were removed"
 msgstr ""
 
+#: hud/game/game_model.gd
+msgid "You win"
+msgstr ""
+
 #: hud/chat/person_card.gd
 msgid "You won't see them or their messages on this server. Unblock them in Settings > Identity."
 msgstr ""
 
 #: screens/spaces/spaces_model.gd
 msgid "You're here"
+msgstr ""
+
+#: hud/game/game_model.gd
+msgid "You're out. Watch the rest of the round"
+msgstr ""
+
+#: hud/game/game_model.gd
+msgid "You're watching this round"
 msgstr ""
 
 #: app/error_catalog.gd
@@ -5558,6 +5690,11 @@ msgstr ""
 
 #: screens/identity/identity_steps.gd
 msgid "Your phrase is your backup"
+msgstr ""
+
+#: hud/game/game_model.gd
+#, c-format
+msgid "Your points: %s"
 msgstr ""
 
 #: hud/chat/person_card.gd

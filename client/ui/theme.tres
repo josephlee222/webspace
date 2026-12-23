@@ -612,6 +612,14 @@ shadow_size = 16
 shadow_offset = Vector2(0, 4)
 anti_aliasing_size = 0.8
 
+[sub_resource type="SystemFont" id="fallback_bold"]
+font_names = PackedStringArray("sans-serif")
+
+[sub_resource type="FontVariation" id="bold"]
+fallbacks = Array[Font]([SubResource("fallback_bold"), ExtResource("2_7qq3n")])
+base_font = ExtResource("varela")
+variation_embolden = 0.6
+
 [sub_resource type="StyleBoxFlat" id="ErrorEdit_focus"]
 content_margin_left = 16.0
 content_margin_top = 12.0
@@ -899,14 +907,6 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 corner_detail = 6
 anti_aliasing_size = 0.8
-
-[sub_resource type="SystemFont" id="fallback_bold"]
-font_names = PackedStringArray("sans-serif")
-
-[sub_resource type="FontVariation" id="bold"]
-fallbacks = Array[Font]([SubResource("fallback_bold"), ExtResource("2_7qq3n")])
-base_font = ExtResource("varela")
-variation_embolden = 0.6
 
 [sub_resource type="StyleBoxFlat" id="HistoryPanel_panel"]
 content_margin_left = 16.0
@@ -1892,6 +1892,24 @@ corner_radius_bottom_left = 999
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="ScrimChipMarked_panel"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.043137256, 0.05882353, 0.09411765, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="SegmentButton_disabled"]
 content_margin_left = 12.0
 content_margin_top = 8.0
@@ -2852,6 +2870,26 @@ DashedButton/styles/normal = SubResource("DashedButton_normal")
 DashedButton/styles/pressed = SubResource("DashedButton_pressed")
 DialogPanel/base_type = &"PanelContainer"
 DialogPanel/styles/panel = SubResource("DialogPanel_panel")
+DisplayAccentLabel/base_type = &"Label"
+DisplayAccentLabel/colors/font_color = Color(0.5411765, 0.72156864, 1, 1)
+DisplayAccentLabel/font_sizes/font_size = 48
+DisplayAccentLabel/fonts/font = SubResource("bold")
+DisplayDangerLabel/base_type = &"Label"
+DisplayDangerLabel/colors/font_color = Color(1, 0.47843137, 0.47843137, 1)
+DisplayDangerLabel/font_sizes/font_size = 48
+DisplayDangerLabel/fonts/font = SubResource("bold")
+DisplayGoodLabel/base_type = &"Label"
+DisplayGoodLabel/colors/font_color = Color(0.37254903, 0.827451, 0.5529412, 1)
+DisplayGoodLabel/font_sizes/font_size = 48
+DisplayGoodLabel/fonts/font = SubResource("bold")
+DisplayLabel/base_type = &"Label"
+DisplayLabel/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+DisplayLabel/font_sizes/font_size = 48
+DisplayLabel/fonts/font = SubResource("bold")
+DisplayWarnLabel/base_type = &"Label"
+DisplayWarnLabel/colors/font_color = Color(1, 0.72156864, 0.3019608, 1)
+DisplayWarnLabel/font_sizes/font_size = 48
+DisplayWarnLabel/fonts/font = SubResource("bold")
 ErrorEdit/base_type = &"LineEdit"
 ErrorEdit/styles/focus = SubResource("ErrorEdit_focus")
 ErrorEdit/styles/normal = SubResource("ErrorEdit_normal")
@@ -3428,6 +3466,8 @@ ScrimBox/base_type = &"PanelContainer"
 ScrimBox/styles/panel = SubResource("ScrimBox_panel")
 ScrimChip/base_type = &"PanelContainer"
 ScrimChip/styles/panel = SubResource("ScrimChip_panel")
+ScrimChipMarked/base_type = &"PanelContainer"
+ScrimChipMarked/styles/panel = SubResource("ScrimChipMarked_panel")
 SegmentButton/base_type = &"Button"
 SegmentButton/colors/font_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
 SegmentButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
@@ -3670,3 +3710,23 @@ VSeparator/styles/separator = SubResource("VSeparator_separator")
 WorldChipLabel/base_type = &"Label"
 WorldChipLabel/colors/font_color = Color(1, 1, 1, 1)
 WorldChipLabel/font_sizes/font_size = 13
+WorldValueAccentLabel/base_type = &"Label"
+WorldValueAccentLabel/colors/font_color = Color(0.35686275, 0.6117647, 1, 1)
+WorldValueAccentLabel/font_sizes/font_size = 16
+WorldValueAccentLabel/fonts/font = SubResource("bold")
+WorldValueDangerLabel/base_type = &"Label"
+WorldValueDangerLabel/colors/font_color = Color(1, 0.47843137, 0.47843137, 1)
+WorldValueDangerLabel/font_sizes/font_size = 16
+WorldValueDangerLabel/fonts/font = SubResource("bold")
+WorldValueGoodLabel/base_type = &"Label"
+WorldValueGoodLabel/colors/font_color = Color(0.37254903, 0.827451, 0.5529412, 1)
+WorldValueGoodLabel/font_sizes/font_size = 16
+WorldValueGoodLabel/fonts/font = SubResource("bold")
+WorldValueLabel/base_type = &"Label"
+WorldValueLabel/colors/font_color = Color(1, 1, 1, 1)
+WorldValueLabel/font_sizes/font_size = 16
+WorldValueLabel/fonts/font = SubResource("bold")
+WorldValueWarnLabel/base_type = &"Label"
+WorldValueWarnLabel/colors/font_color = Color(1, 0.72156864, 0.3019608, 1)
+WorldValueWarnLabel/font_sizes/font_size = 16
+WorldValueWarnLabel/fonts/font = SubResource("bold")

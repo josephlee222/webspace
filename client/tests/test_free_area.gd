@@ -98,6 +98,19 @@ func test_a_notice_sits_beside_the_bar_when_the_row_has_room() -> void:
 		assert_false(r.intersects(b), "covers nothing: %s" % b)
 
 
+func test_a_long_notice_goes_under_a_score_bar() -> void:
+	var bar: Array[Rect2] = [Rect2(490, 8, 300, 36)]
+	var tall := func(w: float) -> float: return ceilf(900.0 / w) * 20.0 + 20.0  # as wrapped text is
+	var r := NoticeLane.place(Rect2(12, 0, 1256, 700), 8.0, bar, 200.0, 460.0, tall, 8.0)
+	assert_eq(r.position, Vector2(12, 8), "beside it where it reads well")
+	r = NoticeLane.place(Rect2(12, 0, 760, 700), 8.0, bar, 200.0, 760.0, tall, 8.0)
+	assert_eq(r.position.y, 8.0)
+	bar = [Rect2(240, 8, 300, 36)]
+	r = NoticeLane.place(Rect2(12, 0, 756, 700), 8.0, bar, 200.0, 740.0, tall, 8.0)
+	assert_gte(r.position.y, 52.0, "under it, not one word a line")
+	assert_eq(r.size.x, 740.0)
+
+
 func test_notices_stay_left_of_an_open_panel_and_off_the_chips() -> void:
 	var holder := _holder(Vector2(844, 390))
 	UiStack.top_clearance = 48.0
@@ -120,6 +133,19 @@ func test_notices_stay_left_of_an_open_panel_and_off_the_chips() -> void:
 	assert_true(a.behind, "the older notice waits behind the newer one")
 	assert_lte(a.get_rect().end.y - b.get_rect().end.y, Ui.dp(Notice.PEEK) + 0.5, "only its edge shows")
 	sheet.close()
+
+
+func test_a_notice_moves_off_what_came_while_it_dropped_in() -> void:
+	Notice.clear_all()
+	UiStack.notice_top = 8.0
+	var n := Notice.post("Get to the ring!")
+	await wait_process_frames(2)
+	assert_true(Motion.is_animating(n) or Motion.reduce_motion, "on its way in")
+	var bar: Array[Rect2] = [Rect2(n.get_rect().position, Vector2(300, 36))]
+	UiStack.notice_blockers = bar
+	await wait_seconds(Motion.STANDARD + 0.3)
+	assert_false(n.get_rect().intersects(bar[0]), "clear of the score bar")
+	Notice.clear_all()
 
 
 func test_pills_sit_in_a_row_above_the_cluster() -> void:

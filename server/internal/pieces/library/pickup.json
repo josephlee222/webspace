@@ -146,7 +146,8 @@
         ],
         "positions": [{"$at": [0, 0, 0]}, {"$each": "more", "as": "p", "do": "${p}"}],
         "initial": "item",
-        "touch": 0.9
+        "touch": 0.9,
+        "spin": true
       }
     ],
     "logic": {"sounds": {"piece_coin": {"file": "sounds/pieces/coin.wav", "volume": 0.8}}},

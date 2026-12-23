@@ -12,8 +12,9 @@ extends RefCounted
 ##     var picked := await FilePicker.new().pick("Choose an avatar", ["vrm", "glb"], 64 << 20)
 ##     if picked.ok: use(picked.bytes)
 ##
-## Android's picker filters by MIME type and has none for .vrm, so there it
-## shows every file and the caller checks what it got.
+## Android's picker filters by MIME type: give `mimes` ("image/png,image/jpeg")
+## where the kinds have one. Without it (.vrm) it shows every file, and the
+## caller checks what it got.
 
 ## Internal: the picker or the read finished.
 signal finished_step(result: Dictionary)
@@ -28,8 +29,10 @@ var _keep: FilePicker
 var _task := -1
 
 
-## {ok, cancelled, name, path, bytes, too_large, error}
-func pick(title: String, extensions: PackedStringArray, max_bytes: int) -> Dictionary:
+## {ok, cancelled, name, path, bytes, too_large, error}. `from` is the folder
+## the picker opens in, where the OS lets the app say.
+func pick(title: String, extensions: PackedStringArray, max_bytes: int, from := OS.SYSTEM_DIR_DOWNLOADS,
+		mimes := "") -> Dictionary:
 	if WebPage.hosted() and not chooser.is_valid():
 		return await WebPage.pick_file(extensions, max_bytes)
 	_keep = self
@@ -37,7 +40,7 @@ func pick(title: String, extensions: PackedStringArray, max_bytes: int) -> Dicti
 	if chooser.is_valid():
 		path = await chooser.call(title, extensions)
 	else:
-		path = await _choose(title, extensions)
+		path = await _choose(title, extensions, "", from, mimes)
 	var out := {ok = false, cancelled = path == "", name = path.get_file(), path = path, bytes = PackedByteArray(),
 		too_large = false, error = ""}
 	if path != "":
@@ -76,21 +79,22 @@ func save(title: String, file_name: String, extensions: PackedStringArray, bytes
 
 
 ## save_as: "" opens a file; a name saves one under that name.
-func _choose(title: String, extensions: PackedStringArray, save_as := "") -> String:
+func _choose(title: String, extensions: PackedStringArray, save_as := "", from := OS.SYSTEM_DIR_DOWNLOADS,
+		mimes := "") -> String:
 	var filters := PackedStringArray()
-	if not OS.has_feature("android"):
+	if mimes != "" or not OS.has_feature("android"):
 		var globs := PackedStringArray()
 		for e in extensions:
 			globs.append("*." + e)
-		filters.append("%s;%s" % [", ".join(globs), title])
+		filters.append(";".join([", ".join(globs), title] + ([mimes] if mimes != "" else [])))
 	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
 		var mode := DisplayServer.FILE_DIALOG_MODE_SAVE_FILE if save_as != "" else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE
 		var err := DisplayServer.file_dialog_show(title, OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS if save_as != ""
-			else OS.SYSTEM_DIR_DOWNLOADS), save_as, false, mode, filters, _on_native)
+			else from), save_as, false, mode, filters, _on_native)
 		if err == OK:
 			var picked: Dictionary = await finished_step
 			return picked.path
-	return await _engine_dialog(title, filters, save_as)
+	return await _engine_dialog(title, filters, save_as, from)
 
 
 func _on_native(status: bool, paths: PackedStringArray, _filter: int) -> void:
@@ -99,7 +103,7 @@ func _on_native(status: bool, paths: PackedStringArray, _filter: int) -> void:
 
 
 ## Godot's own dialog, for platforms with no native one.
-func _engine_dialog(title: String, filters: PackedStringArray, save_as := "") -> String:
+func _engine_dialog(title: String, filters: PackedStringArray, save_as := "", from := OS.SYSTEM_DIR_DOWNLOADS) -> String:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return ""
@@ -109,7 +113,7 @@ func _engine_dialog(title: String, filters: PackedStringArray, save_as := "") ->
 	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE if save_as != "" else FileDialog.FILE_MODE_OPEN_FILE
 	dialog.use_native_dialog = false
 	dialog.filters = filters
-	dialog.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	dialog.current_dir = OS.get_system_dir(from)
 	if save_as != "":
 		dialog.current_file = save_as
 	dialog.file_selected.connect(func(p: String) -> void: finished_step.emit({path = p}))

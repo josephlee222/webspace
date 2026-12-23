@@ -244,6 +244,17 @@ def _clean(values) -> list[float]:
     return [r(float(v)) for v in values]
 
 
+def _picture_file(folder: Path, file: str | Path) -> str:
+    """A picture's `file` in the source: a built-in one by name, else a copy
+    in the source's pictures folder."""
+    if str(file).startswith("builtin:"):
+        return str(file)
+    rel = f"pictures/{Path(file).name}"
+    (folder / "pictures").mkdir(parents=True, exist_ok=True)
+    (folder / rel).write_bytes(Path(file).read_bytes())
+    return rel
+
+
 def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int = contract.DEFAULT_SPACE_TRIANGLES,
                  collide: dict[str, str] | None = None, district: bool = False) -> None:
     """Saves a built SpaceScene as a source folder. Voxel layers and props
@@ -255,7 +266,8 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
     folder = Path(folder)
     if district:
         held = [what for what, has in (("spawn points", scene.spawns), ("portals", scene.links), ("views", scene.views),
-                                       ("logic", scene.has_logic()), ("panes", scene.panes),
+                                       ("logic", scene.has_logic()), ("panes", scene.panes), ("pictures", scene.pictures),
+                                       ("pieces", scene.pieces), ("a game", scene.game),
                                        ("districts", scene.districts)) if has]
         if held:
             raise VoxSpaceError(f"district {folder.name} holds {', '.join(held)}: a district holds only world")
@@ -295,7 +307,8 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         return out
 
     newest = (any(z["round"] for z in scene.zones) or any("touch" in st or "spin" in st for st in scene.sets)
-              or "game" in (scene.logic or {}))
+              or scene.pictures or scene.game or "game" in (scene.logic or {})
+              or any(p["kind"] == "picture" for p in scene.pieces))
     doc = {"format": FORMAT, "version": VERSION if newest else PLAIN_VERSION,
            "manifest": {k: v for k, v in manifest.items() if k not in ("format", "scene")},
            "budget": {"triangles": int(tri_max)}}
@@ -333,6 +346,10 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
             entry["collide"] = "none"  # its boxes, if any, are saved with the colliders
             props.append(entry)
         doc["props"] = props
+    if scene.pictures:
+        doc["pictures"] = [placed(pic, {"file": _picture_file(folder, pic["file"]), "size": r(float(pic["size"])),
+                                        **({"frame": pic["frame"]} if pic["frame"] else {}),
+                                        **({"lit": True} if pic["lit"] else {})}) for pic in scene.pictures]
     if scene.zones:
         doc["zones"] = [{"name": z["name"], "box": {"lo": _clean(z["lo"]), "hi": _clean(z["hi"])},
                          **({"round": True} if z["round"] else {})} for z in scene.zones]
@@ -399,6 +416,12 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
                 entry["covers"] = list(d["covers"])
             entries.append(entry)
         doc["districts"] = entries
+    if scene.game:
+        doc["game"] = scene.game
+    if scene.pieces:
+        doc["pieces"] = list(scene.pieces)
+    if scene.editor:
+        doc["editor"] = scene.editor
     if district:
         doc = {k: doc[k] for k in contract.DISTRICT_KEYS if k in doc}
     for rel, data in sorted(scene.logic_files.items()):

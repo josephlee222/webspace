@@ -10,9 +10,6 @@ extends RefCounted
 
 signal edited
 
-## The voxspace.json version a game needs, and the one before it.
-const VERSION := 10
-const PLAIN_VERSION := 9
 const TEAMS: Array[Dictionary] = [{"name": "Red", "colour": "#e5484d"}, {"name": "Blue", "colour": "#3e7bfa"},
 	{"name": "Green", "colour": "#30a46c"}, {"name": "Yellow", "colour": "#f5a524"}]
 const TARGET := 10
@@ -69,7 +66,7 @@ func start(id: StringName) -> void:
 		_:
 			g = {"title": tr("My game")}
 	pieces.doc["game"] = g
-	pieces.doc["version"] = maxi(int(pieces.doc.get("version", PLAIN_VERSION)), VERSION)
+	pieces.settle_version()
 	for p in pieces.pieces():
 		if p is Dictionary:
 			placed(String(p.get("name", "")))
@@ -86,19 +83,8 @@ func stop() -> void:
 		return
 	history.before_pieces()
 	pieces.doc.erase("game")
-	if int(pieces.doc.get("version", 0)) == VERSION and not _needs_version(pieces.doc):
-		pieces.doc["version"] = PLAIN_VERSION
+	pieces.settle_version()
 	edited.emit()
-
-
-## Whether hand-written parts of the source need VERSION by themselves.
-static func _needs_version(doc: Dictionary) -> bool:
-	for part: String in ["zones", "sets"]:
-		var list: Variant = doc.get(part)
-		if list is Array and (list as Array).any(func(e: Variant) -> bool:
-				return e is Dictionary and (e.has("round") or e.has("touch") or e.has("spin"))):
-			return true
-	return false
 
 
 # --- set-up ---------------------------------------------------------------------

@@ -16,9 +16,15 @@ extends RefCounted
 const SNAP_M := 0.25
 const TURN_DEG := 15
 const NAME_CHARS := "abcdefghijklmnopqrstuvwxyz0123456789_"
+## Half as deep as the letters of a sign that hangs by itself, metres.
+const HANG_GAP := 0.0625
 ## A piece's box for Show me and picking, metres.
 const BOX_HALF := 0.6
 const BOX_HEIGHT := 2.0
+## The voxspace.json version games and pictures need, and the one before it,
+## which older servers build too.
+const VERSION := 10
+const PLAIN_VERSION := 9
 
 var doc: Dictionary
 var lib: CreatorLibrary
@@ -109,6 +115,28 @@ static func pretty(name: String) -> String:
 	return words.left(1).to_upper() + words.substr(1)
 
 
+## Keeps the source at the oldest version that has what it uses, so older
+## servers take it for as long as they can.
+func settle_version() -> void:
+	var now := int(doc.get("version", PLAIN_VERSION))
+	if _needs_version():
+		doc["version"] = maxi(now, VERSION)
+	elif now == VERSION:
+		doc["version"] = PLAIN_VERSION
+
+
+func _needs_version() -> bool:
+	if has_game() or doc.has("pictures"):
+		return true
+	for part: String in ["zones", "sets"]:
+		var list: Variant = doc.get(part)
+		if list is Array and (list as Array).any(func(e: Variant) -> bool:
+				return e is Dictionary and (e.has("round") or e.has("touch") or e.has("spin"))):
+			return true
+	return pieces().any(func(p: Variant) -> bool:
+		return p is Dictionary and (lib.template(String(p.get("kind", ""))).get("build", {}) as Dictionary).has("pictures"))
+
+
 func spawns() -> Array:
 	return doc.spawns if doc.get("spawns") is Array else []
 
@@ -189,7 +217,35 @@ func add(kind: String, at: Vector3, yaw := 0.0) -> String:
 	if y != 0.0:
 		p["yaw"] = y
 	pieces().append(p)
+	settle_version()
 	return name
+
+
+## The setting that says how high a piece that hangs on walls is ("" when the
+## piece itself is up there), or null for one that stands.
+func hangs(name: String) -> Variant:
+	return lib.template(kind_of(name)).get("hangs")
+
+
+## Hangs `name` flat on a wall: `at` is where its middle goes on the wall,
+## `out` points away from the wall, `floor_y` is the ground below.
+func hang(name: String, at: Vector3, out: Vector3, floor_y: float) -> void:
+	var e := _entry(name)
+	var how: Variant = hangs(name)
+	if e.is_empty() or how == null:
+		return
+	# On the grid along the wall, and flat against it wherever it stands.
+	var side := Vector3.RIGHT if absf(out.z) > absf(out.x) else Vector3.BACK
+	var to := snap(at) * side + at * (Vector3.ONE - side)
+	if how == "":
+		to += out * HANG_GAP
+		to.y = snappedf(at.y, SNAP_M)
+	else:
+		var p := lib.param(kind_of(name), how)
+		to.y = floor_y
+		set_setting(name, how, clampf(snappedf(at.y - floor_y, 0.1), float(p.min), float(p.max)))
+	e["position"] = point(to)
+	turn(name, rad_to_deg(atan2(out.x, out.z)))
 
 
 ## A copy of `name` beside it: the copy's name, or "".
@@ -199,8 +255,10 @@ func duplicate_piece(name: String, offset: Vector3) -> String:
 		return ""
 	var copy := e.duplicate(true)
 	copy["name"] = new_name(String(e.kind))
-	copy["position"] = point(snap(position_of(name) + offset))
+	var to := position_of(name) + offset
+	copy["position"] = point(snap(to) if hangs(name) == null else to)
 	pieces().append(copy)
+	settle_version()
 	return copy.name
 
 
@@ -295,6 +353,7 @@ func remove(name: String) -> void:
 	for i in list.size():
 		if list[i] is Dictionary and list[i].get("name") == name:
 			list.remove_at(i)
+			settle_version()
 			return
 
 
@@ -367,6 +426,8 @@ func problems() -> Array[Dictionary]:
 				out.append(_problem(t, it.name, why))
 	if pieces().size() > Contract.MAX_PIECES:
 		out.append({name = "", text = tr("A space has at most %d pieces.") % Contract.MAX_PIECES})
+	if items().filter(func(it: Dictionary) -> bool: return it.kind == "picture").size() > Contract.MAX_PICTURES:
+		out.append({name = "", text = tr("A space has at most %d pictures.") % Contract.MAX_PICTURES})
 	return out
 
 

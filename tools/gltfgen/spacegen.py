@@ -50,6 +50,10 @@ class SpaceScene:
         # world; "open" leaves the edges open.
         self.edges = "wall"
         self.spawns: list[dict] = []  # {"name", "title", "t", "yaw"}
+        self.pictures: list[dict] = []  # picture(): {"name", "file", "t", "yaw", "size", "frame", "lit"}
+        self.pieces: list[dict] = []  # piece(): {"kind", "name", "position", "yaw"?, "settings"?}
+        self.game: dict | None = None  # the space's game (docs/game-rules.md), written as it is
+        self.editor: dict | None = None  # where the app's editor starts: {"camera", "grid", "layer"}
         self.seats: list[dict] = []  # seat(): {"name", "t", "yaw", "height"}
         self.links: list[dict] = []  # {"name", "uri", "t", "yaw", "title"?, "size"?, "style"?}
         self.voxel_layers: list[dict] = []  # add_voxels()
@@ -271,6 +275,21 @@ class SpaceScene:
         and the floor is `height` metres under `t`. A bench is a row of
         seats about 0.6 m apart."""
         self.seats.append({"name": name, "t": t, "yaw": yaw, "height": height})
+
+    def picture(self, name: str, file: str | Path, t, size: float, yaw: float = 0.0, frame: str = "",
+                lit: bool = False) -> None:
+        """A picture on a wall (0.5.0): `file` is a PNG or JPEG, or one of the
+        built-in ones ("builtin:hills"); `t` is the middle of its bottom edge
+        at the wall, `size` its longer side in metres. It faces +Z and turns
+        by `yaw`. `frame` is a colour, "" for none; `lit` lets it glow a
+        little."""
+        self.pictures.append({"name": name, "file": file, "t": t, "yaw": yaw, "size": size, "frame": frame, "lit": lit})
+
+    def piece(self, kind: str, name: str, t, yaw: float = 0.0, **settings) -> None:
+        """A piece of the library (docs/pieces.md) at `t`; `settings` that
+        are its defaults may be left out."""
+        self.pieces.append({"kind": kind, "name": name, "position": [r(float(v)) for v in t],
+                            **({"yaw": r(float(yaw))} if yaw else {}), **({"settings": settings} if settings else {})})
 
     def link(self, name: str, uri: str, t, yaw: float = 0.0, title: str = "", size=None, style=None) -> None:
         """An OMI_link portal standing on t. Its front (+Z after yaw) is where

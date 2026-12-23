@@ -1,0 +1,33 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Five clues in order open the chest"},
+    {"join": "ada"},
+    {"wait": 3.2},
+    {"expect": {"game_phase": "playing"}},
+    {"note": "The chest is locked, and a later stop says nothing yet"},
+    {"move": "ada", "to": [-1.5, 4, -13.5]},
+    {"interact": "chest", "who": "ada"},
+    {"expect": {"player.game_score": 0}, "who": "ada"},
+    {"move": "ada", "to": [-9.5, 0.75, -2.5]},
+    {"expect": {"player.count_clues": 0}, "who": "ada"},
+    {"wait": 1},
+    {"move": "ada", "to": [-7.0, 0.5, 10.25]},
+    {"expect": {"player.count_clues": 1}, "who": "ada"},
+    {"wait": 1},
+    {"move": "ada", "to": [-14.0, 1.0, 3.0]},
+    {"expect": {"player.count_clues": 2}, "who": "ada"},
+    {"wait": 1},
+    {"move": "ada", "to": [-9.5, 0.75, -2.5]},
+    {"expect": {"player.count_clues": 3}, "who": "ada"},
+    {"wait": 1},
+    {"move": "ada", "to": [8.5, 0.5, 3.5]},
+    {"expect": {"player.count_clues": 4}, "who": "ada"},
+    {"wait": 1},
+    {"move": "ada", "to": [13.0, 2.25, -8.75]},
+    {"expect": {"player.count_clues": 5}, "who": "ada"},
+    {"move": "ada", "to": [-1.5, 4, -13.5]},
+    {"interact": "chest", "who": "ada"},
+    {"expect": {"game_phase": "results", "game_says": "ada wins"}, "who": "ada"}
+  ]
+}

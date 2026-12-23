@@ -20,7 +20,7 @@ var _wsd: WsdProcess
 
 
 func before_each() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	_was_root = CreatorServers.root
 	CreatorServers.root = ROOT
@@ -35,7 +35,7 @@ func after_each() -> void:
 
 
 func after_all() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 
 
 func test_each_start_leads_to_a_game_that_can_be_played() -> void:
@@ -43,7 +43,7 @@ func test_each_start_leads_to_a_game_that_can_be_played() -> void:
 	for s in CreatorGame.STARTS:
 		_edit({"version": 9})
 		game.start(s.id)
-		assert_eq(int(pieces.doc.version), CreatorGame.VERSION)
+		assert_eq(int(pieces.doc.version), CreatorPieces.VERSION)
 		asked[s.id] = _follow_steps()
 		assert_true(CreatorGameCheck.next_step(game).ready, "%s is ready: %s" % [s.id, asked[s.id]])
 		assert_eq(CreatorGameCheck.problems(game), [] as Array[Dictionary])
@@ -98,12 +98,12 @@ func test_an_older_server_is_not_sent_a_game() -> void:
 	var p := CreatorPublisher.new()
 	add_child_autofree(p)
 	p.open_project(id, projects)
-	assert_eq(p.source_version(), CreatorGame.PLAIN_VERSION)
+	assert_eq(p.source_version(), CreatorPieces.PLAIN_VERSION)
 	var file := projects.source_dir(id).path_join("voxspace.json")
 	_edit(JSON.parse_string(FileAccess.get_file_as_string(file)))
 	game.start(&"empty")
 	CreatorProjects.write_file(file, JSON.stringify(pieces.doc).to_utf8_buffer())
-	assert_eq(p.source_version(), CreatorGame.VERSION)
+	assert_eq(p.source_version(), CreatorPieces.VERSION)
 	var asked: Array[String] = []
 	p.server("https://old.example.org").fake = func(method: int, path: String, _body: Variant) -> Dictionary:
 		asked.append("%d %s" % [method, path])

@@ -13,6 +13,8 @@ signal settings_requested
 signal spaces_requested(origin: String)
 ## Open a project in the editor (Create, My spaces).
 signal project_requested(id: String)
+## Make a new space (the New space page).
+signal new_space_requested
 
 enum Section { PLACES, CREATE }
 
@@ -25,9 +27,9 @@ var _places: Object
 var section := Section.PLACES
 ## The spaces made in the app's editor (tests point it elsewhere).
 var projects := CreatorProjects.new()
-## A New space being made on a worker (-1 when none).
-var _create_task := -1
-var _created := ""
+## A copy being kept as a template on a worker (-1 when none).
+var _save_task := -1
+var _saved := ""
 
 
 func _init() -> void:
@@ -171,53 +173,37 @@ func set_section(s: Section) -> void:
 func my_spaces() -> Array:
 	var out := []
 	for m: Dictionary in projects.list():
-		var path := "res://creator/thumbs/%s.png" % m.template
-		out.append({id = m.id, title = m.title, tint = Places.tint(m.id),
-			picture = load(path) if ResourceLoader.exists(path) else null,
+		out.append({id = m.id, title = m.title, tint = Places.tint(m.id), picture = CreatorTemplates.picture(m.template),
 			when = Places.when(int(m.changed))})  # "Just now", "5 min ago", "Yesterday"
 	return out
 
 
-## The New space sheet's templates: [{name, title, line, picture}].
-static func templates() -> Array:
-	var lines := {
-		"lawn": ["Empty lawn", "32 m of grass"], "garden": ["Garden", "A pond, a stage and a tree"],
-		"island": ["Island", "Sand, sea, a jetty"], "room": ["Indoor room", "Walls, floor, a door"],
-	}
-	var out := []
-	for n: String in CreatorProjects.TEMPLATE_NAMES:
-		var path := "res://creator/thumbs/%s.png" % n
-		out.append({name = n, title = lines[n][0], line = lines[n][1],
-			picture = load(path) if ResourceLoader.exists(path) else null})
-	return out
+func new_space() -> void:
+	new_space_requested.emit()
 
 
-## Makes a space from `template` on a worker, then asks to open it.
-func create_space(title: String, template: String) -> void:
-	if _create_task >= 0:
+## Keeps a copy of space `id` as a template called `title`, on a worker; New
+## space lists it under My templates.
+func save_template(id: String, title: String) -> void:
+	if _save_task >= 0:
 		return
-	var t := title.strip_edges() if title.strip_edges() != "" else tr("My space")
-	_create_task = WorkerThreadPool.add_task(func() -> void: _created = projects.create(t, template), false,
-		"Creator new space")
-	_wait_create.call_deferred()
+	var templates := CreatorTemplates.new()
+	_save_task = WorkerThreadPool.add_task(func() -> void: _saved = templates.save(projects, id, title), false,
+		"Creator save template")
+	_wait_save.call_deferred()
 
 
-func _wait_create() -> void:
-	while _create_task >= 0 and not WorkerThreadPool.is_task_completed(_create_task):
+func _wait_save() -> void:
+	while _save_task >= 0 and not WorkerThreadPool.is_task_completed(_save_task):
 		await (Engine.get_main_loop() as SceneTree).process_frame
-	if _create_task < 0:
+	if _save_task < 0:
 		return
-	Workers.wait(_create_task)
-	_create_task = -1
-	notify_changed()
-	if _created != "":
-		project_requested.emit(_created)
+	Workers.wait(_save_task)
+	_save_task = -1
+	if _saved != "":
+		Snackbar.say(tr("Saved to My templates"), tr("New space"), new_space)
 	else:
-		Snackbar.say(tr("Couldn't make the space: is the device's storage full?"))
-
-
-func creating() -> bool:
-	return _create_task >= 0
+		Snackbar.say(tr("Couldn't save the template: is the device's storage full?"))
 
 
 func open_project(id: String) -> void:

@@ -45,6 +45,16 @@ const (
 	DefaultSeatHeight     = 0.45     // metres from the floor to the top of a seat
 )
 
+// Pictures on walls (docs/voxel-spaces.md).
+const (
+	MaxPictures     = 32      // pictures of a space
+	PictureSide     = 1024    // pixels the app shrinks a picture's longer side to
+	MaxPictureSide  = 2048    // pixels of a picture's longer side
+	MaxPictureBytes = 4194304 // a picture's file
+	MinPictureSize  = 0.25    // metres of a picture's longer side
+	MaxPictureSize  = 12.0    // metres of a picture's longer side
+)
+
 // Traffic lanes.
 const (
 	MaxLanePoints = 64   // points of a lane's path
@@ -198,11 +208,12 @@ const (
 
 // Text (regular expressions).
 const (
-	NamePattern    = `[A-Za-z_][A-Za-z0-9_]{0,31}`        // a name in logic, rules, panes and pieces (MaxNameLen)
-	ColourPattern  = `#[0-9A-Fa-f]{6}`                    // a colour, #rrggbb
-	VersionPattern = `[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}` // an app version, for min_app
-	AvatarPattern  = `builtin:[a-z0-9_-]{1,32}`           // a built-in avatar
-	IconPattern    = `[a-z0-9-]{1,40}`                    // an icon of the app
+	NamePattern    = `[A-Za-z_][A-Za-z0-9_]{0,31}`                                       // a name in logic, rules, panes and pieces (MaxNameLen)
+	ColourPattern  = `#[0-9A-Fa-f]{6}`                                                   // a colour, #rrggbb
+	VersionPattern = `[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}`                                // an app version, for min_app
+	PicturePattern = `(builtin:[a-z0-9_]{1,24}|pictures/[A-Za-z0-9_-]{1,48}\.(png|jpg))` // a picture on a wall: a built-in one or a file of the space
+	AvatarPattern  = `builtin:[a-z0-9_-]{1,32}`                                          // a built-in avatar
+	IconPattern    = `[a-z0-9-]{1,40}`                                                   // an icon of the app
 )
 
 // Portal styles (docs/portals.md).
@@ -263,7 +274,7 @@ var (
 	PieceCategories = []string{"arrive", "signs", "light_sound", "people", "interactive", "games"}
 	PieceParamTypes = []string{
 		"text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece",
-		"avatar", "sound", "steps", "lines", "questions", "who", "team", "counter",
+		"avatar", "sound", "steps", "lines", "questions", "who", "team", "counter", "picture",
 	}
 	// PieceBuiltins: names a parameter may not take
 	PieceBuiltins = []string{
@@ -296,6 +307,8 @@ var (
 	SourceSetFields = []string{
 		"positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin",
 	}
+	// SourcePictureFields: a pictures[] entry's
+	SourcePictureFields = []string{"name", "file", "position", "yaw", "size", "frame", "lit"}
 	// SourceCanvasFields: a canvases[] entry's, besides its name and place
 	SourceCanvasFields = []string{"size", "voxel", "palette", "initial", "builders", "prompt", "range"}
 	// DistrictKeys: what a district's own source may hold: world, never logic

@@ -433,6 +433,9 @@ func gridFiles(doc *pyjson.Object) []string {
 			out = append(out, get(x.(*pyjson.Object), "file").(string))
 		}
 	}
+	for _, x := range list(doc, "pictures") { // inside scene.glb, not served beside it
+		out = append(out, get(x.(*pyjson.Object), "file").(string))
+	}
 	for _, key := range []string{"sets", "traffic"} {
 		for _, x := range list(doc, key) {
 			for _, m := range get(x.(*pyjson.Object), "models").([]any) {

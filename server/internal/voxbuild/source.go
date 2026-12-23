@@ -47,7 +47,7 @@ var (
 	keys = []string{"format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders",
 		"spawns", "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets",
 		"edges", "canvases",
-		"pieces", "editor", "districts", "traffic", "seats", "game"}
+		"pieces", "editor", "districts", "traffic", "seats", "game", "pictures"}
 	edgesValues   = []string{"wall", "open"}
 	hudKeys       = []string{"icon", "label", "value", "timer", "if"}
 	glowLightKeys = []string{"color", "energy", "range", "flicker", "pulse", "night_only"}
@@ -311,6 +311,9 @@ func Check(v any) (*pyjson.Object, error) {
 		}
 	}
 	if err := checkLogic(doc, version, seen); err != nil {
+		return nil, err
+	}
+	if err := checkPictures(doc, version, seen); err != nil {
 		return nil, err
 	}
 	if err := checkCanvases(doc, version); err != nil {

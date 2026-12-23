@@ -16,7 +16,7 @@ var _wsd: WsdProcess
 
 
 func before_each() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	_was_root = CreatorServers.root
 	CreatorServers.root = ROOT
@@ -30,7 +30,7 @@ func after_each() -> void:
 
 
 func after_all() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 
 
 func test_invite_links_and_addresses() -> void:
@@ -266,6 +266,34 @@ func test_against_a_real_wsd() -> void:
 	r = await p.delete_space()
 	assert_true(r.ok, str(r))
 	assert_true(p.link.is_empty())
+	await get_tree().process_frame  # its last request lets go before the publisher does
+
+
+## The app and wsd each read a source their own way: what New space starts
+## from publishes from the app as it is.
+func test_every_template_publishes_to_a_real_wsd() -> void:
+	var identity := IdentityStore.new(ROOT.path_join("seeds.cfg"))
+	_wsd = WsdProcess.new()
+	_wsd.port = WsdProcess._free_port()
+	var origin := "http://127.0.0.1:%d" % _wsd.port
+	var toml := 'data_dir = "."\n\n[creator]\nenabled = true\ndir = "creator"\nspaces_per_creator = 50\nbuilds_per_hour = 100\n\n[roles]\ncreator = ["%s"]\n'
+	if not _wsd.start({"wsd.toml": toml % identity.public_key_for(origin)}, "wsd.toml"):
+		pass_test("WSD_BIN not set: skipped")
+		return
+	var projects := CreatorProjects.new(ROOT)
+	var p := CreatorPublisher.new()
+	p.identity = identity
+	add_child_autofree(p)
+	var r := {}
+	for t in CreatorTemplates.bundled():
+		p.open_project(projects.create(t.title, t.name), projects)
+		if p.servers.find(origin).is_empty():
+			r = await p.add_server(origin)
+			assert_true(r.ok, str(r))
+		r = await p.choose(origin, "/" + String(t.name), t.title)
+		assert_true(r.ok, "%s %s" % [t.name, r])
+		r = await p.publish()
+		assert_true(r.ok and p.published == 1, "%s %s %s" % [t.name, r, p.report])
 	await get_tree().process_frame  # its last request lets go before the publisher does
 
 

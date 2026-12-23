@@ -58,6 +58,47 @@ static func decode(data: PackedByteArray, img: Image) -> Error:
 	return ERR_FILE_UNRECOGNIZED
 
 
+## Which way up a JPEG was taken: its EXIF orientation, 1 (upright) to 8, which
+## Godot's decoder leaves to its caller. 1 for anything else. Any thread.
+static func orientation(data: PackedByteArray) -> int:
+	if of(data) != JPEG:
+		return 1
+	var at := 2
+	while at + 4 <= data.size() and data[at] == 0xFF:
+		var marker := data[at + 1]
+		if marker == 0xDA:  # the picture itself: no more headers
+			break
+		var length := data[at + 2] << 8 | data[at + 3]
+		if marker == 0xE1 and data.slice(at + 4, at + 8).get_string_from_ascii() == "Exif":
+			return _exif_orientation(data.slice(at + 10, at + 2 + length))
+		at += 2 + length
+	return 1
+
+
+## The orientation tag of a TIFF header's first list of tags.
+static func _exif_orientation(tiff: PackedByteArray) -> int:
+	if tiff.size() < 14:
+		return 1
+	var stream := StreamPeerBuffer.new()
+	stream.data_array = tiff
+	stream.big_endian = tiff[0] == 0x4D  # "MM"
+	stream.seek(4)
+	var list := stream.get_u32()
+	if list + 2 > tiff.size():
+		return 1
+	stream.seek(list)
+	for i in stream.get_u16():
+		var entry := list + 2 + i * 12
+		if entry + 12 > tiff.size():
+			break
+		stream.seek(entry)
+		if stream.get_u16() == 0x0112:
+			stream.seek(entry + 8)
+			var way := stream.get_u16()
+			return way if way >= 1 and way <= 8 else 1
+	return 1
+
+
 static func _starts_with(data: PackedByteArray, magic: Array) -> bool:
 	if data.size() < magic.size():
 		return false

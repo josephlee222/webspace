@@ -416,10 +416,12 @@ func (x *expander) op(d *pyjson.Object, e env) (any, error) {
 			return nil, errf("%s: $yaw takes a number", x.w)
 		}
 		return pyjson.Float(pyjson.RF(normYaw(x.yaw + f))), nil
-	case d.Has("$sum") || d.Has("$mul"):
+	case d.Has("$sum") || d.Has("$mul") || d.Has("$max"):
 		key := "$sum"
-		if !d.Has("$sum") {
-			key = "$mul"
+		for _, k := range []string{"$mul", "$max"} {
+			if d.Has(k) {
+				key = k
+			}
 		}
 		iv, err := x.value(get(d, key), e)
 		if err != nil {
@@ -427,20 +429,23 @@ func (x *expander) op(d *pyjson.Object, e env) (any, error) {
 		}
 		items, ok := iv.([]any)
 		if !ok || len(items) == 0 {
-			return nil, errf("%s: $sum and $mul take a list of numbers", x.w)
+			return nil, errf("%s: $sum, $mul and $max take a list of numbers", x.w)
 		}
 		for _, it := range items {
 			if !isNum(it) {
-				return nil, errf("%s: $sum and $mul take a list of numbers", x.w)
+				return nil, errf("%s: $sum, $mul and $max take a list of numbers", x.w)
 			}
 		}
 		acc, _ := pyjson.Number(items[0])
 		for _, it := range items[1:] {
 			f, _ := pyjson.Number(it)
-			if key == "$sum" {
+			switch key {
+			case "$sum":
 				acc = acc + f
-			} else {
+			case "$mul":
 				acc = float64(acc * f)
+			default:
+				acc = max(acc, f)
 			}
 		}
 		return pyjson.Float(pyjson.RF(acc)), nil

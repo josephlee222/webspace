@@ -95,7 +95,7 @@ func make_model() -> ScreenModel:
 func build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(B.scrim(close))
-	add_child(B.center(B.card(B.pad(&"Pad20", B.vbox(&"", [Text.title("{title}")])))))
+	add_child(B.center(B.card(B.pad(&"xl", B.vbox(&"", [Text.title("{title}")])))))
 	Bind.on(self, model.changed, _render)
 
 

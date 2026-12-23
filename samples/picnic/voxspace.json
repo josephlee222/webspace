@@ -1,6 +1,6 @@
 {
   "format": "webspace-voxspace",
-  "version": 9,
+  "version": 10,
   "manifest": {
     "title": "Picnic Park",
     "description": "A park made in the space editor: picnic tables, a pond, a lemonade kiosk, a running loop, an acorn hunt and a quiz",
@@ -490,6 +490,18 @@
         "sound": "chime",
         "volume": 0.6,
         "radius": 3.0
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "balloons",
+      "position": [14.5, 0.0, 8.5],
+      "yaw": 180.0,
+      "settings": {
+        "image": "builtin:balloons",
+        "size": 1.5,
+        "height": 0.5,
+        "frame": "gold"
       }
     }
   ],

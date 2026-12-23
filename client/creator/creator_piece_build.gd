@@ -4,15 +4,15 @@ extends RefCounted
 ## template's build, filled in with the piece's place and settings the way wsd
 ## (server/internal/pieces) expands it (${...}, $at, $dir, $box, $yaw, $sum,
 ## $mul, $round, $if, $lookup, $each), and each $model's boxes, tiles, rings and
-## block letters as cubes. Only the parts that show are kept: props, sets, panes, lights,
-## portals, npcs, spawns, zones and canvases. Rules, logic, files and When/Then
+## block letters as cubes. Only the parts that show are kept: props, sets, panes, pictures,
+## lights, portals, npcs, spawns, zones and canvases. Rules, logic, files and When/Then
 ## steps are wsd's business; this never decides what a piece does, only how it
 ## looks.
 ##
 ## expand() gives {} when the template uses something this app can't fill
 ## in (a newer library): the editor then shows the plain marker.
 
-const SHOWN := ["props", "sets", "panes", "lights", "portals", "npcs", "spawns", "zones", "canvases"]
+const SHOWN := ["props", "sets", "panes", "pictures", "lights", "portals", "npcs", "spawns", "zones", "canvases"]
 const MISSING := &"$missing"
 ## What team pieces show where the space has no teams (docs/game-rules.md).
 const TEAM_COLOURS: Array[String] = ["#e5484d", "#3e7bfa", "#30a46c", "#f5a524"]
@@ -21,6 +21,8 @@ var lib: CreatorLibrary
 ## The source's "game" (docs/game-rules.md), {} without one: pieces show its
 ## title and its teams' names and colours.
 var game := {}
+## The pictures its walls show (CreatorTools sets the open space's).
+var photos := CreatorPhotos.new()
 var _pos := Vector3.ZERO
 var _yaw := 0.0
 var _failed := false
@@ -281,14 +283,14 @@ func _op(d: Dictionary, env: Dictionary) -> Variant:
 		return {"lo": [a.x, base.y + lo.y, a.z], "hi": [z.x, base.y + hi.y, z.z]}
 	if d.has("$yaw"):
 		return fposmod(_yaw + float(value(d["$yaw"], env)), 360.0)
-	if d.has("$sum") or d.has("$mul"):
-		var items: Variant = value(d.get("$sum", d.get("$mul")), env)
+	if d.has("$sum") or d.has("$mul") or d.has("$max"):
+		var items: Variant = value(d.get("$sum", d.get("$mul", d.get("$max"))), env)
 		if not items is Array or (items as Array).is_empty():
 			_failed = true
 			return 0.0
 		var acc := float(items[0])
 		for x: Variant in (items as Array).slice(1):
-			acc = acc + float(x) if d.has("$sum") else acc * float(x)
+			acc = acc + float(x) if d.has("$sum") else (acc * float(x) if d.has("$mul") else maxf(acc, float(x)))
 		return acc
 	if d.has("$round"):
 		return int(floorf(float(value(d["$round"], env)) + 0.5))

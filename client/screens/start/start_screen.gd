@@ -107,7 +107,6 @@ func build() -> void:
 	page = B.named(B.card(B.scroll(_inset), &"Page"), "Page")
 	add_child(page)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	create.attach_sheet(self)
 	suggest = SuggestList.new()
 	add_child(suggest)
 	suggest.attach(address.edit, model.suggest)

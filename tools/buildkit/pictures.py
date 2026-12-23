@@ -112,6 +112,37 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
                 run(wsd_bin(), "build", folder)
     print(f"shots: pictures in {out}")
 
+TEMPLATE_PICTURES = CLIENT / "creator" / "thumbs"
+TEMPLATE_PICTURE_SIZE = (800, 450)
+
+
+def cmd_template_pictures(names: list[str]) -> None:
+    """Draws the finished templates' pictures for New space from their "card"
+    view, into client/creator/thumbs/<name>.webp (plain git). Run it again
+    when a template changes. Needs what shots needs."""
+    ensure_gltfgen_deps()
+    run(sys.executable, ROOT / "tools" / "gltfgen" / "templates.py")
+    index = json.loads((CLIENT / "creator" / "templates" / "templates.json").read_text(encoding="utf-8"))
+    finished = [t["name"] for t in index["templates"] if t["kind"] != "blank"]
+    unknown = sorted(set(names) - set(finished))
+    if unknown:
+        sys.exit(f"template-pictures: not finished templates: {', '.join(unknown)} (one of {', '.join(finished)})")
+    g = import_client()
+    work = BUILD / "templates"
+    width, height = TEMPLATE_PICTURE_SIZE
+    for name in names or finished:
+        folder = work / name
+        shutil.rmtree(folder, ignore_errors=True)
+        shutil.copytree(CLIENT / "creator" / "templates" / name, folder)
+        source = folder / "voxspace.json"
+        doc = json.loads(source.read_text(encoding="utf-8"))
+        doc["views"] = [v for v in doc["views"] if v["name"] == "card"]
+        source.write_text(json.dumps(doc), encoding="utf-8")
+        run(wsd_bin(), "build", folder)
+        cmd = shots_command(g, "app", folder / "views.json", folder, work / "shots", width * 2, height * 2)
+        run(*xvfb([*cmd, str(TEMPLATE_PICTURES / f"{name}.webp"), f"thumb_size={width}x{height}"], "shots"))
+    import_client()  # the new pictures' .import files
+
 PORTRAITS = CLIENT / "avatar" / "portraits"
 
 
@@ -276,6 +307,10 @@ def add_commands(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--renderer", choices=list(RENDERERS), default="app",
                     help="draw as the app on a computer does (default), as a phone (needs a GPU) or as a browser")
     p.set_defaults(run=lambda a: cmd_shots(a.spaces, a.out, a.size, a.thumbnails, a.hours, a.people, a.renderer))
+
+    p = sub.add_parser("template-pictures", help="render the ready-made templates' pictures for New space")
+    p.add_argument("names", nargs="*", help="templates (default: every finished one)")
+    p.set_defaults(run=lambda a: cmd_template_pictures(a.names))
 
     p = sub.add_parser("portraits", help="render the built-in avatars' portraits for Settings > You")
     p.add_argument("--size", type=int, default=256, help="square size in pixels (default 256)")

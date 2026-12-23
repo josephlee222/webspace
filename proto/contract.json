@@ -39,6 +39,14 @@
       "MaxAutoBoxes": {"value": 2000, "about": "collider boxes \"collide\": \"auto\" makes of a layer; more means the layer is decoration"},
       "DefaultSeatHeight": {"value": 0.45, "about": "metres from the floor to the top of a seat"}
     },
+    "Pictures on walls (docs/voxel-spaces.md)": {
+      "MaxPictures": {"value": 32, "about": "pictures of a space"},
+      "PictureSide": {"value": 1024, "about": "pixels the app shrinks a picture's longer side to"},
+      "MaxPictureSide": {"value": 2048, "about": "pixels of a picture's longer side"},
+      "MaxPictureBytes": {"value": "4 MiB", "about": "a picture's file"},
+      "MinPictureSize": {"value": 0.25, "about": "metres of a picture's longer side"},
+      "MaxPictureSize": {"value": 12.0, "about": "metres of a picture's longer side"}
+    },
     "Traffic lanes": {
       "MaxLanePoints": {"value": 64, "about": "points of a lane's path"},
       "MaxLaneCars": {"value": 256, "about": "cars on a lane"},
@@ -212,7 +220,7 @@
     },
     "Pieces (docs/pieces.md)": {
       "PieceCategories": {"value": ["arrive", "signs", "light_sound", "people", "interactive", "games"], "schema": ["piece#/properties/category/enum"]},
-      "PieceParamTypes": {"value": ["text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter"], "schema": ["piece#/$defs/param/properties/type/enum"]},
+      "PieceParamTypes": {"value": ["text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter", "picture"], "schema": ["piece#/$defs/param/properties/type/enum"]},
       "PieceBuiltins": {"value": ["name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player", "in_game", "teams", "team_colours", "home"], "about": "names a parameter may not take", "schema": ["piece#/$defs/param/properties/name/not/enum"]}
     },
     "Games (docs/game-rules.md)": {
@@ -225,6 +233,7 @@
       "SourceLogicValues": {"value": ["hud", "game", "min_app", "palettes"], "about": "what else \"logic\" may hold"},
       "SourceNpcFields": {"value": ["title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible"], "about": "an npcs[] entry's, besides its name and place"},
       "SourceSetFields": {"value": ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin"], "about": "a sets[] entry's, besides its name and models"},
+      "SourcePictureFields": {"value": ["name", "file", "position", "yaw", "size", "frame", "lit"], "about": "a pictures[] entry's"},
       "SourceCanvasFields": {"value": ["size", "voxel", "palette", "initial", "builders", "prompt", "range"], "about": "a canvases[] entry's, besides its name and place"},
       "DistrictKeys": {"value": ["format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic"], "about": "what a district's own source may hold: world, never logic"}
     },
@@ -244,6 +253,7 @@
           {"at": "pane#/$defs/condition/pattern", "as": "^!?{}(\\.{})?$"}]},
       "ColourPattern": {"value": "#[0-9A-Fa-f]{6}", "about": "a colour, #rrggbb", "schema": ["{logic,rules}#/$defs/colour/pattern", "portal-style#/properties/color/pattern"]},
       "VersionPattern": {"value": "[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}", "about": "an app version, for min_app", "schema": ["logic#/properties/min_app/pattern", "piece#/properties/min_app/pattern"]},
+      "PicturePattern": {"value": "(builtin:[a-z0-9_]{1,24}|pictures/[A-Za-z0-9_-]{1,48}\\.(png|jpg))", "about": "a picture on a wall: a built-in one or a file of the space"},
       "AvatarPattern": {"value": "builtin:[a-z0-9_-]{1,32}", "about": "a built-in avatar"},
       "IconPattern": {"value": "[a-z0-9-]{1,40}", "about": "an icon of the app", "schema": ["logic#/properties/hud/items/properties/icon/pattern", "pane#/$defs/icon/properties/icon/pattern"]}
     }

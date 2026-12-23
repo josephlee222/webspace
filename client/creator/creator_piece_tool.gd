@@ -1,7 +1,8 @@
 class_name CreatorPieceTool
 extends RefCounted
 ## The editor's piece handling (docs/creating.md): placing a piece chosen in
-## the Pieces sheet where the creator taps, picking a piece by its preview or
+## the Pieces sheet where the creator taps (one that hangs goes flat on the wall
+## tapped), picking a piece by its preview or
 ## marker, dragging it over the ground (it lands on the cubes under the
 ## pointer, on a 25 cm grid), turning, raising, renaming, copying and deleting
 ## it, and changing its settings. Every change goes through the editor's
@@ -17,6 +18,9 @@ signal edited
 const RAISE_M := 0.25
 ## A copy lands this far beside the original.
 const COPY_OFFSET := Vector3(1.0, 0.0, 1.0)
+## How far below its middle a hanging piece's bottom edge is, as a share of its
+## longer side: about half of a picture as wide as most are.
+const HANG_MIDDLE := 0.35
 
 var pieces: CreatorPieces
 var game: CreatorGame
@@ -79,6 +83,29 @@ func pick_at(at: Vector2) -> String:
 		cam.camera.unproject_position, at)
 
 
+## The wall under screen point `at` for a piece that hangs: {at, out, floor_y}
+## (CreatorPieces.hang), or {} where there is no wall in front.
+func wall_at(at: Vector2) -> Dictionary:
+	if cam == null or edit.world == null:
+		return {}
+	var r := cam.ray(at)
+	var h: Dictionary = edit.world.pick(edit.visible_layers, r[0], r[1], CreatorEdit.REACH_M)
+	if not h.get("hit", false) or absf(Vector3(h.normal).y) > 0.5:
+		return {}
+	var p: Vector3 = r[0] + r[1] * float(h.distance)
+	var out := Vector3(h.normal)
+	var down: Dictionary = edit.world.pick(edit.visible_layers, p + out * 0.3, Vector3.DOWN, 64.0)
+	return {at = p, out = out, floor_y = p.y - float(down.distance) if down.get("hit", false) else 0.0}
+
+
+## Hangs `name` with its middle at `wall`.
+func _hang(name: String, wall: Dictionary) -> void:
+	var middle: Vector3 = wall.at
+	if String(pieces.hangs(name)) != "":
+		middle.y -= HANG_MIDDLE * float(pieces.settings(name).get("size", 0.0))
+	pieces.hang(name, middle, wall.out, wall.floor_y)
+
+
 ## Where a piece would stand for screen point `at`: on the cubes or the
 ## grid under the pointer; null over the sky.
 func ground_at(at: Vector2) -> Variant:
@@ -109,6 +136,8 @@ func tap(at: Vector2) -> bool:
 			_set_point(CreatorPieces.point(CreatorPieces.snap(p)))
 		return p != null
 	if placing != "":
+		var hangs: bool = pieces.lib.template(placing).has("hangs")
+		var wall := wall_at(at) if hangs else {}
 		var g: Variant = ground_at(at)
 		if g == null:
 			return false
@@ -119,6 +148,8 @@ func tap(at: Vector2) -> bool:
 			return false
 		for key: String in placing_settings:
 			pieces.set_setting(name, key, placing_settings[key])
+		if not wall.is_empty():
+			_hang(name, wall)
 		if game:
 			game.placed(name)
 		selected = name
@@ -145,12 +176,16 @@ func begin(at: Vector2) -> bool:
 func drag(at: Vector2) -> void:
 	if dragging == "":
 		return
+	var wall := wall_at(at) if pieces.hangs(dragging) != null else {}
 	var g: Variant = ground_at(at)
 	if g == null:
 		return
-	var before := pieces.position_of(dragging)
-	pieces.move(dragging, (g as Vector3) + _grab)
-	if pieces.position_of(dragging) != before:
+	var before := [pieces.position_of(dragging), pieces.yaw_of(dragging), pieces.settings(dragging)]
+	if wall.is_empty():
+		pieces.move(dragging, (g as Vector3) + _grab)
+	else:
+		_hang(dragging, wall)
+	if [pieces.position_of(dragging), pieces.yaw_of(dragging), pieces.settings(dragging)] != before:
 		if markers:
 			markers.sync(pieces, dragging)
 			markers.select(selected)
@@ -198,8 +233,8 @@ func choices(p: Dictionary) -> Array[Dictionary]:
 			for n: StringName in names:
 				out.append({id = "builtin:%s" % n, text = String(n).capitalize(), data = true})
 		"sound":
-			for n in CreatorLibrary.SOUNDS:
-				out.append({id = n, text = n.capitalize()})
+			for n: String in CreatorLibrary.SOUNDS:
+				out.append({id = n, text = CreatorLibrary.SOUNDS[n]})
 		"spawn":
 			for s in pieces.spawn_points():
 				out.append({id = s.name, text = s.title, data = true})
@@ -238,6 +273,19 @@ func set_setting(key: String, value: Variant) -> void:
 	_changed()
 
 
+## Lets the maker pick a photo for setting `key` of the selected piece, which
+## gets it even if another one is selected by the time it is in.
+func choose_photo(key: String, photos: CreatorPhotos) -> void:
+	var name := selected
+	var here := pieces
+	var file := await photos.choose()
+	if file == "" or pieces != here or not pieces.has(name):
+		return
+	history.before_pieces()
+	pieces.set_setting(name, key, file)
+	_changed()
+
+
 func rename(to: String) -> String:
 	if selected == "" or CreatorPieces.clean_name(to) == selected:
 		return ""
@@ -263,7 +311,12 @@ func raise(by: int) -> void:
 	if selected == "":
 		return
 	history.before_pieces("%s.raise" % selected)
-	pieces.move(selected, pieces.position_of(selected) + Vector3.UP * RAISE_M * by)
+	var how: Variant = pieces.hangs(selected)
+	if how is String and how != "":
+		var p := pieces.lib.param(pieces.kind_of(selected), how)
+		pieces.set_setting(selected, how, clampf(float(pieces.settings(selected)[how]) + RAISE_M * by, float(p.min), float(p.max)))
+	else:
+		pieces.move(selected, pieces.position_of(selected) + Vector3.UP * RAISE_M * by)
 	_changed()
 
 
@@ -280,7 +333,11 @@ func duplicate_selected() -> void:
 	if selected == "":
 		return
 	history.before_pieces()
-	var name := pieces.duplicate_piece(selected, COPY_OFFSET)
+	var offset := COPY_OFFSET
+	if pieces.hangs(selected) != null:  # along the wall, clear of the first
+		offset = Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(pieces.yaw_of(selected))) \
+			* (float(pieces.settings(selected).get("size", 2.0)) + COPY_OFFSET.x)
+	var name := pieces.duplicate_piece(selected, offset)
 	if name != "":
 		selected = name
 	_changed()

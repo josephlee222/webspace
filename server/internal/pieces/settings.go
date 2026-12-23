@@ -194,6 +194,12 @@ func (l *Library) value(p *pyjson.Object, v any, w string, c *ctx, isDefault boo
 			return nil, errf("%s is one of the built-in sounds: %s", w, strings.Join(l.Sounds, ", "))
 		}
 		return v, nil
+	case "picture":
+		s, ok := v.(string)
+		if !ok || !rePicture.MatchString(s) || (strings.HasPrefix(s, builtinPicture) && !slices.Contains(l.Pictures, s)) {
+			return nil, errf("%s is a .png or .jpg in the space's pictures folder, or one of %s", w, strings.Join(l.Pictures, ", "))
+		}
+		return v, nil
 	case "lines":
 		lo, hi, most := intOr(get(p, "min_items"), 1), intOr(get(p, "max_items"), 16), intOr(get(p, "max_length"), 160)
 		lines, ok := v.([]any)

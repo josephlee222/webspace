@@ -1,0 +1,27 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Red holds the ring for the round and wins"},
+    {"join": "ada"},
+    {"join": "bo"},
+    {"wait": 10.2},
+    {"expect": {"game_phase": "playing"}},
+    {"expect": {"player.game_team": 1}, "who": "ada"},
+    {"expect": {"player.game_team": 2}, "who": "bo"},
+    {"move": "ada", "to": [0, 0.5, 0]},
+    {"wait": 20},
+    {"expect": {"game_scores": [20, 0]}},
+    {"note": "Blue comes in too: nobody scores"},
+    {"move": "bo", "to": [1, 0.5, 1]},
+    {"wait": 5},
+    {"expect": {"game_scores": [20, 0]}},
+    {"move": "bo", "to": [12, 1, 0]},
+    {"wait": 155.5},
+    {"expect": {"game_phase": "results", "game_says": "Red wins"}},
+    {"expect": {"player.game_wins": 1}, "who": "ada"},
+    {"move": "ada", "to": [-12, 1, 0]},
+    {"note": "The next round starts by itself"},
+    {"wait": 25},
+    {"expect": {"game_phase": "playing", "game_scores": [0, 0]}}
+  ]
+}

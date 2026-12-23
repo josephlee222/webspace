@@ -1,0 +1,69 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "picture",
+  "title": "Picture",
+  "category": "signs",
+  "icon": "image",
+  "summary": "A framed photo or drawing of yours, on a wall",
+  "answers": ["show", "hide"],
+  "hangs": "height",
+  "params": [
+    {"name": "image", "type": "picture", "title": "Picture", "default": "builtin:hills"},
+    {"name": "caption", "type": "text", "title": "Caption", "max_length": 60, "help": "A line under it, or nothing", "default": ""},
+    {"name": "size", "type": "number", "title": "Longer side (m)", "min": 0.5, "max": 6, "default": 2},
+    {"name": "height", "type": "number", "title": "Height from the floor (m)", "min": 0, "max": 6, "default": 1},
+    {"name": "frame", "type": "choice", "title": "Frame", "choices": ["wood", "black", "white", "gold", "none"], "default": "wood"},
+    {"name": "lit", "type": "bool", "title": "Lit up", "help": "Glows a little, for dark rooms", "default": false}
+  ],
+  "example": {
+    "name": "view",
+    "position": [2, 0, -3],
+    "yaw": 90,
+    "settings": {"image": "builtin:city", "caption": "The city at night", "lit": true},
+    "with": [
+      {"kind": "button", "name": "toggle", "position": [2, 0, 3], "settings": {
+        "press": [{"do": "hide", "piece": "view"}, {"do": "start_timer", "seconds": 2}],
+        "timer_ends": [{"do": "show", "piece": "view"}]}}
+    ]
+  },
+  "build": {
+    "pictures": [
+      {
+        "name": "${name}",
+        "file": "${image}",
+        "position": {"$at": [0, "${height}", 0]},
+        "yaw": {"$yaw": 0},
+        "size": "${size}",
+        "frame": {"$lookup": "frame", "in": {"wood": "#6e4c35", "black": "#20242c", "white": "#f0ece2", "gold": "#c9a24a", "none": ""}},
+        "lit": "${lit}"
+      }
+    ],
+    "panes": [
+      {"$if": "caption", "then": {
+        "name": "${name}",
+        "position": {"$at": [0, {"$sum": ["${height}", -0.2]}, 0.02]},
+        "size": [1.6, 0.3],
+        "yaw": {"$yaw": 0}
+      }}
+    ],
+    "logic": {
+      "things": {"${name}_picture": {"nodes": ["${name}"]}},
+      "panes": {"$if": "caption", "then": {"${name}": {"document": "panes/pieces/${name}.json", "visible": true}}, "else": {}}
+    },
+    "files": {"$if": "caption", "then": {
+      "panes/pieces/${name}.json": {
+        "format": "webspace-pane/1",
+        "size": [1.6, 0.3],
+        "blocks": [{"text": "${caption}", "align": "center"}]
+      }
+    }, "else": {}},
+    "rules": {
+      "rules": [
+        {"when": "emit", "name": "${name}_show", "do": [
+          {"show": "${name}_picture"}, {"$if": "caption", "then": {"show_pane": "${name}"}}]},
+        {"when": "emit", "name": "${name}_hide", "do": [
+          {"hide": "${name}_picture"}, {"$if": "caption", "then": {"hide_pane": "${name}"}}]}
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "A chat with the barista and a tune on the jukebox"},
+    {"join": "ada"},
+    {"move": "ada", "to": [-3, 0, -5.5]},
+    {"interact": "barista", "who": "ada"},
+    {"move": "ada", "to": [7, 0, -7.5]},
+    {"interact": "jukebox", "who": "ada"}
+  ]
+}

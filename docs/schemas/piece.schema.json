@@ -75,7 +75,8 @@
             "questions",
             "who",
             "team",
-            "counter"
+            "counter",
+            "picture"
           ]
         },
         "title": {
@@ -197,6 +198,10 @@
       ],
       "description": "90 turns in quarter turns only"
     },
+    "hangs": {
+      "type": "string",
+      "description": "It hangs on walls: the editor puts it flat against the wall that was tapped. The number setting that says how high, or empty when the piece itself is up there"
+    },
     "answers": {
       "type": "array",
       "items": {
@@ -266,6 +271,10 @@
         "props": {
           "type": "array",
           "description": "Added to the source's props"
+        },
+        "pictures": {
+          "type": "array",
+          "description": "Added to the source's pictures"
         },
         "zones": {
           "type": "array",

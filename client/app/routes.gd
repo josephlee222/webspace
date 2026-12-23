@@ -110,6 +110,11 @@ const ROUTES := {
 		layer = &"DIALOG",
 		self_tracked = true,
 	},
+	&"new_space": {
+		screen = "res://screens/new_space/new_space_screen.gd",
+		model = "res://screens/new_space/new_space_model.gd",
+		layer = &"PAGE",
+	},
 	# new-screen adds routes above this line
 }
 

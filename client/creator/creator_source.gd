@@ -52,6 +52,7 @@ func _load() -> String:
 	if not parsed is Dictionary:
 		return "voxspace.json is not valid JSON"
 	doc = parsed
+	CreatorPhotos.sweep(dir, f.get_as_text())
 	_restore_empty_layers()
 	var layers: Array = doc.get("layers", [])
 	for i in layers.size():

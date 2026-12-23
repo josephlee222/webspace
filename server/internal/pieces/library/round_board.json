@@ -16,7 +16,8 @@
       "max": 8,
       "help": "Without teams",
       "default": 5
-    }
+    },
+    {"name": "size", "type": "choice", "title": "Size", "choices": ["medium", "large"], "help": "2.5 or 5 m wide", "default": "medium"}
   ],
   "example": {
     "name": "board",
@@ -40,7 +41,7 @@
       {
         "name": "${name}",
         "$model": {
-          "voxel": 0.0625,
+          "voxel": {"$lookup": "size", "in": {"medium": 0.0625, "large": 0.125}},
           "colours": ["#2f3a4a", "#5a4632"],
           "boxes": [[[-22, 10, -1], [22, 43, 0], 1], [[-20, 0, -2], [-18, 10, 0], 2], [[18, 0, -2], [20, 10, 0], 2]]
         },
@@ -48,7 +49,7 @@
         "yaw": {"$yaw": 0}
       }
     ],
-    "panes": [{"name": "${name}", "position": {"$at": [0, 1.65, 0.01]}, "size": [2.5, 1.8], "yaw": {"$yaw": 0}}],
+    "panes": [{"name": "${name}", "position": {"$at": {"$lookup": "size", "in": {"medium": [0, 1.65, 0.01], "large": [0, 3.3, 0.02]}}}, "size": {"$lookup": "size", "in": {"medium": [2.5, 1.8], "large": [5, 3.6]}}, "yaw": {"$yaw": 0}}],
     "logic": {"panes": {"${name}": {"document": "panes/pieces/${name}.json", "visible": true}}},
     "files": {
       "panes/pieces/${name}.json": {

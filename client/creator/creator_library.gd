@@ -24,8 +24,9 @@ const CATEGORIES: Array[Dictionary] = [
 	{name = "interactive", title = "Buttons and doors", icon = &"door-open"},
 	{name = "games", title = "Games", icon = &"gamepad-2"},
 ]
-## The built-in sounds a "sound" setting picks from (library/sounds).
-const SOUNDS: Array[String] = ["chime", "click", "coin", "door", "fanfare", "whoosh"]
+## The built-in sounds a "sound" setting picks from (library/sounds), with their names.
+const SOUNDS := {"chime": "Chime", "click": "Click", "coin": "Coin", "door": "Door", "fanfare": "Fanfare",
+	"tune": "Tune", "whoosh": "Whoosh"}
 
 static var _shared: CreatorLibrary
 

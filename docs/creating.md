@@ -24,20 +24,41 @@ A source the kit wrote and the app saves again without changes stays byte for by
 
 ## Start templates
 
-New space starts from one of four sources made by `python3 tools/gltfgen/templates.py` and bundled with the app (`client/creator/templates/`):
+**New space** starts from one of the templates bundled with the app (`client/creator/templates/`, made by `python3 tools/gltfgen/templates.py`), or from one of the person's own. The finished ones work as they are: publish one untouched and people can play it.
 
-| Template | What it is | Layers |
-| --- | --- | --- |
-| Empty lawn | Grass in a low hedge, with a path in | ground 0.25 m, details 0.125 m |
-| Garden | The `new-space` starter: pond, stage, benches, a tree | world 0.25 m, foliage 0.5 m |
-| Island | A sandy island with palms in a shallow sea | ground 0.25 m, foliage 0.5 m |
-| Indoor room | Plank floor, walls with windows and a door, lamps | ground 0.25 m, details 0.125 m |
+| Template | What it is |
+| --- | --- |
+| Team arena | Game. Red and blue race to a ring in the middle and hold it; the team with more time in it wins |
+| Coin rush | Game. An island full of coins, everyone for themselves, first to 20 |
+| Obstacle run | Game. Floats, a beam, lava and a tower over a pool, with checkpoints; first to the flag wins |
+| Quiz night | Game. A little theatre with the questions on a big screen and a point for each right answer |
+| Café | Place. A bar with a menu, a fire, a jukebox and a terrace |
+| Gallery | Place. A white museum with frames for your own pictures |
+| Neon street | Place. A narrow street on a rainy night with signs, a noodle bar and an empty shop |
+| Treasure trail | Place. A walk through a forest, a clue at every stop and a chest at the end |
+| Empty lawn, Garden, Island, Indoor room | Blank ground: something to stand on and a light or two |
 
-Layers follow the editor's defaults: ground (0.25 m cubes, people collide), details (0.125 m, collide) and foliage (0.5 m, walk-through).
+`templates.json` beside them lists each one's kind, title, line, description, how many people it is for and its **Make it yours** lines; the kit checks that each line points at a piece or a game setting that exists. Finished templates use voxspace.json version 10 (pictures and game rules) and may use the whole 160k triangle budget; blank ground stays under 60k and version 9, so an older server builds it.
+
+Layers follow the editor's defaults: ground (0.25 m cubes, people collide), details (0.125 m, collide), and foliage and plants (walk-through).
+
+To add one: write its recipe as a module in `tools/gltfgen/starters/` with a `card` view, name it in `STARTERS` in `templates.py`, run `templates.py` and then `build.py template-pictures NAME` for its picture (`client/creator/thumbs/NAME.webp`), and give it a play script in `server/internal/creator/testdata/templates/`. `go test ./internal/creator` publishes every template and plays the scripts: whole rounds of the games, and every button, clue and conversation of the places.
+
+### The New space page
+
+`client/screens/new_space/`: games and places as picture tiles, blank ground as chips, and **My templates**, with tabs that show one kind at a time. In a wide window the picked template's details stand beside them; on a phone they open in a sheet. The details say who it is for, how long a round lasts, what to change first, and take the new space's title; without one the space is called after its template. **Create and open the editor** copies the template on a worker thread.
+
+**Save as template**, in a space's menu under My spaces, keeps a copy of the space in `user://creator-templates/<id>/` (`template.json` and `source/`) and lists it under My templates. Spaces made from it stay when it is deleted.
+
+### Make it yours
+
+A space made from a finished template opens with a short list in the corner of the editor: three things to change first. Tapping a line selects its piece, opens the game's set-up or picks the blocks tool. A line ticks itself once that thing has changed, or by hand with its circle; the heading folds the list away and the X puts it away for good. `project.json` keeps the ticks (`done`) and the X (`yours_away`).
+
+Code: `client/creator/creator_templates.gd` (the bundled and the saved ones), `creator_yours.gd` (the list) and `client/screens/creator/creator_yours_panel.gd`. Tests: `test_creator_templates.gd`, `test_new_space_screen.gd`.
 
 ## The editor screen
 
-The start page has a **Places | Create** switch under the address. Create lists My spaces (last edited first; each row's menu opens, renames or deletes) and **New space**, a sheet with the four templates and a title. Creating opens the editor straight away.
+The start page has a **Places | Create** switch under the address. Create lists My spaces (last edited first; each row's menu opens, renames, keeps it as a template or deletes) and **New space**, which opens [the New space page](#the-new-space-page). Creating opens the editor straight away.
 
 The editor (`client/screens/creator/`, drawn over `CreatorStage` in `client/creator/`):
 
@@ -85,7 +106,9 @@ Every key and button is in Settings > Controls under Creating. The checks run on
 
 **Pieces** places the piece library ([pieces.md](pieces.md)) straight into `voxspace.json`'s `pieces` and `spawns`: the sheet lists the templates by category (Arrive and leave, Signs, Light and sound, People, Buttons and doors, Games) with a search; the next tap puts one there, facing the camera. Tap a piece to select it, drag it over the ground to move it; it snaps to 0.25 m and turns in the template's steps. The app carries a copy of the library in `client/creator/pieces/` (not committed: `build.py` copies `server/internal/pieces/library` there before it imports, tests or exports the app), and previews each piece with the same expansion wsd builds with: its models as cubes and letters, panes, lights, portals, NPCs, spawn points, zones and canvases, plus a marker with its category's icon that stays readable from far away.
 
-The piece inspector shows the piece's kind and name (Rename updates every piece that refers to it), Show me, Turn, Copy and Delete, then one control per setting: text and lines, numbers, on or off, a colour (presets or the colour picker), choices, a point or points (tap **Pick** and then the ground), another piece, a spawn point, an avatar, a sound, quiz questions (two to four answers, the right one marked) and **When / Then** lines (what happens, from the lines the template allows, and in a game **Only if…** lines before them; lines about a player only where the template has one). Only settings that differ from the template's defaults are saved. Changes to one setting within a moment of each other are one undo step, like typing; cubes and pieces share one undo history.
+The piece inspector shows the piece's kind and name (Rename updates every piece that refers to it), Show me, Turn, Copy and Delete, then one control per setting: text and lines, numbers, on or off, a colour (presets or the colour picker), choices, a point or points (tap **Pick** and then the ground), another piece, a spawn point, an avatar, a sound, a picture (a photo from the device or a built-in one), quiz questions (two to four answers, the right one marked) and **When / Then** lines (what happens, from the lines the template allows, and in a game **Only if…** lines before them; lines about a player only where the template has one). Only settings that differ from the template's defaults are saved. Changes to one setting within a moment of each other are one undo step, like typing; cubes and pieces share one undo history.
+
+A **picture** hangs on what you tap: on a wall it lies flat against it with its middle where you tapped, and dragging it moves it along the walls. Anywhere else it stands on the ground. **Choose a photo** opens the device's own picker; the app turns the photo upright, shrinks it to 1,024 pixels on its longer side, leaves out where and when it was taken, and saves it under `source/pictures/` (`client/creator/creator_photos.gd`).
 
 The checks gain piece problems (a missing setting, a reference to a piece that is gone, too many pieces) and count spawn pieces as spawn points.
 

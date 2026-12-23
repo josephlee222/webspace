@@ -18,8 +18,8 @@
       "help": "Hidden: only the area, such as under a jump",
       "default": "lava"
     },
-    {"name": "width", "type": "number", "title": "Width (m)", "min": 1, "max": 12, "default": 3},
-    {"name": "depth", "type": "number", "title": "Depth (m)", "min": 1, "max": 12, "default": 3},
+    {"name": "width", "type": "number", "title": "Width (m)", "min": 1, "max": 40, "default": 3},
+    {"name": "depth", "type": "number", "title": "Depth (m)", "min": 1, "max": 40, "default": 3},
     {"name": "height", "type": "number", "title": "Height (m)", "min": 0.25, "max": 20, "default": 0.75},
     {
       "name": "does",
@@ -31,10 +31,13 @@
     }
   ],
   "values": {
-    "x0": {"$round": {"$mul": ["${width}", -4]}},
-    "x1": {"$round": {"$mul": ["${width}", 4]}},
-    "z0": {"$round": {"$mul": ["${depth}", -4]}},
-    "z1": {"$round": {"$mul": ["${depth}", 4]}},
+    "scale": {"$round": {"$sum": [{"$mul": [{"$max": ["${width}", "${depth}"]}, 0.0645]}, 0.49]}},
+    "cube": {"$lookup": "scale", "in": {"1": 0.125, "2": 0.25, "3": 0.5}},
+    "half": {"$lookup": "scale", "in": {"1": 4, "2": 2, "3": 1}},
+    "x1": {"$round": {"$mul": ["${width}", "${half}"]}},
+    "x0": {"$round": {"$mul": ["${x1}", -1]}},
+    "z1": {"$round": {"$mul": ["${depth}", "${half}"]}},
+    "z0": {"$round": {"$mul": ["${z1}", -1]}},
     "xa": {"$round": {"$sum": ["${x0}", 1]}},
     "xb": {"$round": {"$sum": ["${x1}", -1]}},
     "za": {"$round": {"$sum": ["${z0}", 1]}},
@@ -68,7 +71,7 @@
             "$lookup": "look",
             "in": {
               "lava": {
-                "voxel": 0.125,
+                "voxel": "${cube}",
                 "colours": ["#ff6a1f", "#ffc23a", "#4a3431", "#5a5560"],
                 "materials": {"glow": [{"index": 1, "strength": 2.0, "spill": 1.2}, {"index": 2, "strength": 2.6, "spill": 1.2}]},
                 "boxes": [
@@ -120,7 +123,7 @@
                 }
               },
               "spikes": {
-                "voxel": 0.125,
+                "voxel": "${cube}",
                 "colours": ["#4a4f58", "#8b93a1", "#eef1f6", "#33373f"],
                 "boxes": [
                   [["${xa}", 0, "${za}"], ["${xb}", 1, "${zb}"], 1],
@@ -137,7 +140,7 @@
                 }
               },
               "water": {
-                "voxel": 0.125,
+                "voxel": "${cube}",
                 "colours": ["#2f86d6", "#b9b2a3"],
                 "materials": {"water": [{"index": 1}]},
                 "boxes": [

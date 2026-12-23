@@ -62,6 +62,20 @@ const MAX_AUTO_BOXES := 2000
 ## metres from the floor to the top of a seat
 const DEFAULT_SEAT_HEIGHT := 0.45
 
+# Pictures on walls (docs/voxel-spaces.md).
+## pictures of a space
+const MAX_PICTURES := 32
+## pixels the app shrinks a picture's longer side to
+const PICTURE_SIDE := 1024
+## pixels of a picture's longer side
+const MAX_PICTURE_SIDE := 2048
+## a picture's file
+const MAX_PICTURE_BYTES := 4194304
+## metres of a picture's longer side
+const MIN_PICTURE_SIZE := 0.25
+## metres of a picture's longer side
+const MAX_PICTURE_SIZE := 12.0
+
 # Traffic lanes.
 ## points of a lane's path
 const MAX_LANE_POINTS := 64
@@ -305,6 +319,8 @@ const NAME_PATTERN := "[A-Za-z_][A-Za-z0-9_]{0,31}"
 const COLOUR_PATTERN := "#[0-9A-Fa-f]{6}"
 ## an app version, for min_app
 const VERSION_PATTERN := "[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}"
+## a picture on a wall: a built-in one or a file of the space
+const PICTURE_PATTERN := "(builtin:[a-z0-9_]{1,24}|pictures/[A-Za-z0-9_-]{1,48}\\.(png|jpg))"
 ## a built-in avatar
 const AVATAR_PATTERN := "builtin:[a-z0-9_-]{1,32}"
 ## an icon of the app
@@ -359,7 +375,7 @@ const PANE_PINS := ["bottom"]
 const PIECE_CATEGORIES := ["arrive", "signs", "light_sound", "people", "interactive", "games"]
 const PIECE_PARAM_TYPES := [
 	"text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece",
-	"avatar", "sound", "steps", "lines", "questions", "who", "team", "counter",
+	"avatar", "sound", "steps", "lines", "questions", "who", "team", "counter", "picture",
 ]
 ## names a parameter may not take
 const PIECE_BUILTINS := [
@@ -388,6 +404,8 @@ const SOURCE_NPC_FIELDS := [
 const SOURCE_SET_FIELDS := [
 	"positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin",
 ]
+## a pictures[] entry's
+const SOURCE_PICTURE_FIELDS := ["name", "file", "position", "yaw", "size", "frame", "lit"]
 ## a canvases[] entry's, besides its name and place
 const SOURCE_CANVAS_FIELDS := ["size", "voxel", "palette", "initial", "builders", "prompt", "range"]
 ## what a district's own source may hold: world, never logic

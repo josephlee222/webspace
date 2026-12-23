@@ -5,7 +5,8 @@ extends Screen
 ## options over the world (CreatorToolBar for blocks and paint,
 ## CreatorActionBar for select, pieces, stamps and game), the grid height on
 ## the right, the colours along the bottom (PaletteBar; the Game tool has what
-## the game needs next there, CreatorGamePill) and the inspectors
+## the game needs next there, CreatorGamePill), a template's "Make it yours"
+## list at the bottom left (CreatorYoursPanel) and the inspectors
 ## (CreatorInspectors): docked on the right on desktop, in a sheet on a phone.
 ## The Pieces and Stamps sheets and the dialogs are CreatorDialogs'. The rest
 ## of the screen is the world, drawn by AppCreator's CreatorStage behind it.
@@ -21,7 +22,6 @@ const MARGIN_DP := 12.0
 const GAP_DP := 8.0
 const PANEL_DP := 320.0
 const SLOP_DP := 10.0
-const PLANE_BUTTON_DP := 40.0
 ## The right stick turns this many dp-pixels a second.
 const STICK_TURN_DP := 360.0
 
@@ -38,8 +38,8 @@ var game_pill: CreatorGamePill
 var game_labels := CreatorGameLabels.new()
 var inspector_sheet: Sheet
 var problems: CreatorProblems
-var plane_box: PanelContainer
-var plane_label: Label
+var plane_box: CreatorPlaneBox
+var yours: CreatorYoursPanel
 var hint: Label
 var box_pill: PanelContainer
 var box_label: Label
@@ -102,7 +102,7 @@ func build() -> void:
 		_open_inspector())
 	_build_inspector(m)
 	_build_overlays(m)
-	B.add(self, [game_labels, panel, rail, top_bar, tool_bar, action_bar, plane_box, hint, box_pill, game_pill, palette, status,
+	B.add(self, [game_labels, panel, rail, top_bar, tool_bar, action_bar, plane_box, hint, box_pill, game_pill, yours, palette, status,
 		inspector_sheet, problems])
 	B.add(self, dialogs.sheets() + publishing.sheets())
 	_sheets.assign([inspector_sheet, problems] + dialogs.sheets() + publishing.sheets())
@@ -133,14 +133,9 @@ func _build_inspector(m: CreatorModel) -> void:
 
 
 func _build_overlays(m: CreatorModel) -> void:
-	var up := IconButton.make(&"chevron-up", B.shortcut_tip(tr("Raise the grid"), "Page Up"), func() -> void: m.tools.step_plane(1))
-	var down := IconButton.make(&"chevron-down", B.shortcut_tip(tr("Lower the grid"), "Page Down"),
-		func() -> void: m.tools.step_plane(-1))
-	for b: IconButton in [up, down]:
-		b.size_dp = PLANE_BUTTON_DP
-	plane_label = B.data(Text.caption("")) as Label
-	plane_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plane_box = B.named(WorldPanel.around(B.vbox(&"xxs", [up, plane_label, down])), "Plane") as WorldPanel
+	plane_box = CreatorPlaneBox.new(m.tools)
+	yours = CreatorYoursPanel.new(m.yours)
+	m.yours.game_wanted.connect(_open_game)
 	hint = B.named(Text.outlined("", &"caption"), "Hint") as Label
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box_label = B.data(Text.body("")) as Label
@@ -193,9 +188,10 @@ func refresh() -> void:
 		inspectors.fill(m)
 	game_pill.show_state(m, _compact and inspector_sheet.is_open())
 	game_labels.show_state(m)
+	yours.show_state(m.is_ready(), _compact and inspector_sheet.is_open(), _compact)
 	if problems.is_open():
 		problems.show_problems(m.project.problems)
-	plane_label.text = tr("%s m") % Text.number(m.tools.plane_height, 3)
+	plane_box.show_height(m.tools.plane_height)
 	hint.text = CreatorHints.text(m, InputMode.current == InputMode.Kind.TOUCH)
 	hint.visible = hint.text != "" and m.is_ready()
 	box_pill.visible = m.tools.has_pending_box()
@@ -265,6 +261,9 @@ func _place() -> void:
 	CreatorLayout.put(box_pill, Vector2(world.position.x + (world.size.x - pill.x) * 0.5, above - pill.y))
 	var h := Text.wrap_to(hint, world.size.x - 2.0 * m)
 	CreatorLayout.put(hint, Vector2(world.position.x + (world.size.x - h.x) * 0.5, above - h.y))
+	above = game_pill.position.y if game_pill.visible else hint.position.y
+	CreatorLayout.place_yours(yours, Rect2(world.position + Vector2(m, m), Vector2(world.size.x - 2.0 * m, above - gap - world.position.y - m)),
+		maxf(tool_bar.get_rect().end.y, action_bar.get_rect().end.y) + gap)
 
 
 ## Desktop: shows or hides the docked panel. Phone: opens the sheet.

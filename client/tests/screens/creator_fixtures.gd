@@ -29,12 +29,22 @@ func start_create() -> Node:
 	return await _create_section()
 
 
-## The New space sheet: four templates, the lawn picked.
-func start_new_space() -> Node:
-	_projects([])
+## New space with a template of one's own: the first one picked on desktop.
+func new_space() -> Node:
+	_projects([["Sunset arena", "arena"]])
+	var own := CreatorTemplates.new()
+	own.save(CreatorProjects.new(), CreatorProjects.new().list()[0].id, "Sunset arena")
 	var main := await _create_section()
-	(main.start_page as StartScreen).create.open_new()
-	await f._frames(8)
+	Router.open(&"new_space")
+	await f._frames(12)
+	return main
+
+
+## A template's details, in a sheet on a phone.
+func new_space_details() -> Node:
+	var main := await new_space()
+	(Router.screen(&"new_space") as NewSpaceScreen)._pick(&"coins")
+	await f._frames(12)
 	return main
 
 
@@ -119,6 +129,35 @@ func editor_piece() -> Node:
 	if screen._compact:
 		screen._open_inspector()
 	await f._frames(12)
+	return main
+
+
+## A picture's settings: a photo of the maker's own among the built-in ones.
+func editor_picture() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var m: CreatorModel = screen.model
+	m.tools.set_tool(CreatorTools.Tool.PIECES)
+	var photo := CreatorTemplates.picture("island").get_image()
+	var added := CreatorPhotos.add(m.tools.photos.dir, photo.save_png_to_buffer())
+	m.tools.photos.texture(added.file)
+	await m.tools.photos.loaded
+	var name := m.tools.pieces.add("picture", Vector3(0, 0.125, 2))
+	m.tools.pieces.set_setting(name, "image", added.file)
+	m.tools.piece_tool.select(name)
+	m.project.edited_doc()
+	screen.refresh()
+	if screen._compact:
+		screen._open_inspector()
+	await f._frames(12)
+	return main
+
+
+## A game template just opened: the "Make it yours" list, one line done.
+func editor_yours() -> Node:
+	var main := await _editor("arena")
+	(Router.model(AppCreator.ROUTE) as CreatorModel).yours.toggle(0)
+	await f._frames(8)
 	return main
 
 
@@ -253,7 +292,7 @@ func editor_publish_report() -> Node:
 
 
 static func reset() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 	CreatorProjects.default_root = CreatorProjects.ROOT
 	CreatorServers.root = CreatorProjects.ROOT
 
@@ -269,9 +308,11 @@ func _servers(m: CreatorModel) -> CreatorPublisher:
 
 ## A fresh scratch folder holding `spaces` ([title, template] each).
 func _projects(spaces: Array) -> CreatorProjects:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	CreatorProjects.default_root = ROOT
+	CreatorTemplates.default_root = ROOT + "-templates"
+	CreatorProjects.remove_tree(CreatorTemplates.default_root)
 	var p := CreatorProjects.new()
 	var now := Time.get_unix_time_from_system()
 	for i in spaces.size():
@@ -298,7 +339,7 @@ func _create_section() -> Node:
 
 
 func _editor(template: String) -> Node:
-	_projects([["My garden" if template == "garden" else "My lawn", template]])
+	_projects([[{"garden": "My garden", "lawn": "My lawn"}.get(template, "Sunset arena"), template]])
 	var id := "fixtureaaa"
 	var main := await f._start()
 	(main.creator as AppCreator).open_project(id)

@@ -38,6 +38,7 @@ Places that pieces ask for (coins, checkpoints, a race's finish, where an NPC wa
 | `sign_board` | Signs | A board with up to 3 short lines, on posts or a wall | `text`, `colour`, `size` (small, medium, large), `mount` (post, wall) |
 | `block_letters` | Signs | Words of cubes, 5 cubes high, standing or lying flat | `text` (A to Z, 0 to 9, spaces), `colour`, `size` (cubes of 0.125, 0.25 or 0.5 m), `style` |
 | `notice_board` | Signs | A board with a title and paragraphs that opens as visitors walk up | `title`, `text`, `focus` (metres; 0 opens it only on a tap) |
+| `picture` | Signs | A photo or drawing in a frame, hung on a wall ([voxel-spaces.md](voxel-spaces.md), `pictures[]`); stand it at the wall's foot, facing the room | `image` (`pictures/<name>.jpg` or `.png` in the space's folder, or a built-in one such as `builtin:hills`), `caption`, `size` (metres of its longer side), `height` (metres from the floor to its bottom edge), `frame` (wood, black, white, gold, none), `lit` |
 | `lamp` | Light and sound | A lamp post with a real light | `colour`, `brightness`, `range`, `night_only`, `flicker`, `on` |
 | `neon_sign` | Light and sound | Glowing block letters that light the wall behind them | `text`, `colour`, `anim` (still, pulse, blink, flicker, scroll), `on` |
 | `sound_spot` | Light and sound | A zone that plays a sound to each visitor who walks in | `sound`, `volume`, `radius` |
@@ -49,14 +50,14 @@ Places that pieces ask for (coins, checkpoints, a race's finish, where an NPC wa
 | `coin_hunt` | Games | Coins to find (a prop set), a saved coin count with a HUD chip, a board of the best finders | `coins` (places), `respawn` (seconds; 0 never), `colour`, `board` |
 | `race` | Games | A start, checkpoints in order, a finish, the best time and your best on a board | `checkpoints` (places), `finish` (a place), `board` |
 | `field_of_plots` | Games | Plots to plant, grow and harvest for coins | `rows`, `columns`, `crop` (carrot, wheat, pumpkin, berry), `start_coins` |
-| `quiz_board` | Games | A board that asks everyone near it your questions, with points for right answers | `title`, `questions` (`{"q", "answers", "correct"}`, 2 to 4 answers, `correct` counts from 0), `seconds` |
+| `quiz_board` | Games | A board that asks everyone near it your questions, with points for right answers | `title`, `questions` (`{"q", "answers", "correct"}`, 2 to 4 answers, `correct` counts from 0), `seconds`, `size` |
 | `scoreboard` | Games | A board of the best players of a game piece | `game` (a coin hunt, race, field or quiz), `rows`, `title` |
 | `team_start` | Games | A pad in a team's colour where its players start | `team` (any, team1 to team4) |
 | `zone` | Games | An area on the ground that knows who is inside, for a game's rules | `shape` (ring, box), `width`, `depth`, `height`, `colour`, `shown` |
 | `pickup` | Games | Things to run into (a prop set) that give points, a life or a counter; needs a game | `gives`, `amount`, `counter`, `respawn` (seconds; 0 next round), `look` (coin, heart, star, gem, key), `colour`, `more` (places) |
-| `hazard` | Games | Lava, spikes, water or a hidden area that sends people back or takes a life | `look`, `width`, `depth`, `height`, `does` (send back, take a life, nothing) |
+| `hazard` | Games | Lava, spikes, water or a hidden area that sends people back or takes a life | `look`, `width` and `depth` (up to 40 m; the big ones are made of bigger cubes), `height`, `does` (send back, take a life, nothing) |
 | `checkpoint` | Games | A flag; hazards send people back to the last one they reached | `colour` |
-| `round_board` | Games | The clock, the scores and the last winners; needs a game | `rows` |
+| `round_board` | Games | The clock, the scores and the last winners; needs a game | `rows`, `size` |
 | `build_bench` | Games | A canvas visitors build on together ([logic.md](logic.md#canvases)) | `size` (blocks a side), `cube` (tiny, small, medium), `builders` (everyone, nobody), `keep` |
 
 Game pieces keep each player's score in a saved player variable named `<piece>_score`, which a scoreboard ranks and a When/Then line can add to. Games with teams, rounds and winners are in [game-rules.md](game-rules.md).
@@ -78,7 +79,7 @@ Buttons and pads take short lists instead of rules: when something happens (pres
 | `do` | Fields | Does |
 | --- | --- | --- |
 | `open_door`, `close_door` | `door` | Opens or closes a door piece |
-| `show`, `hide` | `piece` | Shows or hides a sign, block letters, a notice board or a lamp |
+| `show`, `hide` | `piece` | Shows or hides a sign, a picture, block letters, a notice board or a lamp |
 | `light_on`, `light_off` | `piece` | Switches a lamp or a neon sign |
 | `sound` | `sound` | Plays a built-in sound to the visitor (or everyone, when the timer ends) |
 | `toast` | `text` (a template, up to 80 characters) | A short notice |
@@ -89,7 +90,9 @@ Buttons and pads take short lists instead of rules: when something happens (pres
 
 Lines may have conditions (0.5.0): `"press": {"if": [{"is": "door_open", "door": "shed", "not": true}], "then": [...]}` runs the lines only when every one of up to 3 If lines holds. The If lines, and more Then lines for points, lives and rounds, are in [game-rules.md](game-rules.md#rules).
 
-The built-in sounds are `chime`, `click`, `coin`, `door`, `fanfare` and `whoosh` (made by `tools/gltfgen/piece_sounds.py`).
+The built-in sounds are `chime`, `click`, `coin`, `door`, `fanfare`, `tune` and `whoosh` (made by `tools/gltfgen/piece_sounds.py`).
+
+The built-in pictures are `aurora`, `balloons`, `blocks`, `city`, `flower`, `hills`, `sunset` and `waves` (drawn by `tools/gltfgen/pictures.py`).
 
 ## Your own rules beside the pieces
 
@@ -146,6 +149,7 @@ A piece is a `webspace-piece/1` file in `server/internal/pieces/library/<kind>.j
 | `icon` | Its icon in the editor, from `client/ui/icons`; the category's without one |
 | `min_app` | The oldest app the piece works in |
 | `yaw_step` | `90`: the piece turns only in quarter turns |
+| `hangs` | It hangs on walls: the editor puts it flat against the wall that was tapped or dragged over. Names the number setting that says how high it hangs, or `""` when the piece itself is up there |
 | `answers` | The events other pieces' When/Then lines may send it: a `show` line sends `<name>_show`, so a piece that answers `show` has a rule `{"when": "emit", "name": "${name}_show", ...}` |
 | `events` | What can happen at it, for a game's When lines: `{"enter": {"when": "zone.enter", "zone": "${name}"}}` |
 | `uses` | Shared parts it needs once however many pieces ask (`library/shared/<name>.json`): `back`, the way back to a start or a checkpoint |
@@ -153,9 +157,9 @@ A piece is a `webspace-piece/1` file in `server/internal/pieces/library/<kind>.j
 | `params` | What the inspector shows: `name`, `type`, `title`, `default`, `help`, and per type `min`, `max`, `max_length`, `choices`, `kinds`, `answers` or `event` (which pieces a `piece` may name), `min_items`, `max_items`, `player` (steps: there is a visitor), `charset` (`font`: block letters), `optional` (may be left empty) and `none` (what the editor calls that) |
 | `values` | Values worked out from the settings, such as a crop's price: `{"price": {"$lookup": "crop", "in": {"carrot": 5, "wheat": 3}}}` |
 | `example` | A position, yaw, settings and `with` (other pieces it needs): its expected expansion and the piece's logic test build it |
-| `build` | What the piece becomes: the source lists (`spawns`, `portals`, `lights`, `colliders`, `props`, `zones`, `interactables`, `panes`, `npcs`, `sets`, `canvases`), `logic` (`things`, `lights`, `panes`, `sounds`, `portals`, `palettes`, `hud`), `nav`, `rules` (the sections of a rules file) and `files` (path: JSON, or `{"$library": "sounds/x.wav"}`) |
+| `build` | What the piece becomes: the source lists (`spawns`, `portals`, `lights`, `colliders`, `props`, `pictures`, `zones`, `interactables`, `panes`, `npcs`, `sets`, `canvases`), `logic` (`things`, `lights`, `panes`, `sounds`, `portals`, `palettes`, `hud`), `nav`, `rules` (the sections of a rules file) and `files` (path: JSON, or `{"$library": "sounds/x.wav"}`) |
 
-Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `choice`, `point` (a place, or `null` for none when the default is `null`), `points`, `spawn`, `piece`, `avatar`, `sound`, `steps`, `lines`, `questions`, `who`, `team`, `counter` (for a game).
+Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `choice`, `point` (a place, or `null` for none when the default is `null`), `points`, `spawn`, `piece`, `avatar`, `sound`, `steps`, `lines`, `questions`, `who`, `team`, `counter` (for a game), `picture` (a built-in picture or a file of the space).
 
 **Substitution.** A string that is exactly `${setting}` becomes the setting's value (a number stays a number, a list a list); inside longer text it is written as text (`"${name}_door"`). The piece's `name`, `kind`, `x`, `y`, `z`, `yaw` and `position` are always there, and so are `in_game`, `teams` (names), `team_colours` (four colours, the defaults without teams) and `home` (the spawn point everyone starts at); `${coins.count}` is a list's length and `${cp.0}` an item. Keys are substituted too.
 
@@ -166,6 +170,7 @@ Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `
 | `{"$box": [[lo], [hi]]}` | A zone box (`lo`, `hi`) round the piece, turned; or round `"from"` |
 | `{"$yaw": d}` | The piece's yaw plus `d`, from 0 to 360 |
 | `{"$sum": [a, b]}`, `{"$mul": [a, b]}` | Arithmetic on numbers and settings |
+| `{"$max": [a, b]}` | The largest of them |
 | `{"$round": x}` | The nearest whole number, for sizes in cubes |
 | `{"$if": "setting", "then": x, "else": y}` | `x` when the setting is set (true, not 0, not empty), else `y`; `"is"` or `"not"` compare it with a value. Without `else` the item or key is left out |
 | `{"$lookup": "setting", "in": {...}}` | The table's entry for the setting's value |

@@ -2,7 +2,7 @@ class_name CreatorPieceView
 extends Node3D
 ## One piece as the editor shows it (docs/creating.md): what it becomes
 ## (CreatorPieceBuild) drawn plainly: props and set models as coloured boxes,
-## panes as boards with their text, lights, portals in their style
+## panes as boards with their text, pictures in their frames, lights, portals in their style
 ## (PortalLook), NPCs in their look, spawn points, and the outlines of zones
 ## and build canvases. Plus its marker: the piece's icon floating over it,
 ## the same size on screen at any distance, so a piece with nothing to show (a
@@ -15,6 +15,7 @@ const ICON_LIFT := 0.5
 const OUTLINE_ZONE := Color(0.4, 0.85, 0.55)
 const OUTLINE_CANVAS := Color(0.95, 0.75, 0.35)
 const PANE_COLOUR := Color(0.12, 0.14, 0.18)
+const CANVAS_COLOUR := Color(0.925, 0.906, 0.863)  # the sides of a picture without a frame
 const LABEL_PIXEL := 0.004
 const LABEL_FONT := 48
 const LIGHT_SHARE := 0.6  # previews light a little less than the build
@@ -51,6 +52,8 @@ func build(build: CreatorPieceBuild, kind: String, name: String, at: Vector3, ya
 		_set_models(build, s, at, yaw)
 	for p: Variant in parts.get("panes", []):
 		_pane(p, settings, at, yaw)
+	for p: Variant in parts.get("pictures", []):
+		_picture(build.photos, p, at, yaw)
 	for l: Variant in parts.get("lights", []):
 		_light(l, at)
 	for p: Variant in parts.get("portals", []):
@@ -185,6 +188,74 @@ func _pane(p: Dictionary, settings: Dictionary, at: Vector3, yaw: float) -> void
 		node.add_child(label)
 	add_child(node)
 	_grow(node.transform * AABB(Vector3(-w * 0.5, -h * 0.5, -0.05), Vector3(w, h, 0.1)))
+
+
+## A picture as wsd hangs it (voxbuild/pictures.go): the frame's bars, or a plain
+## canvas, and the picture cut to fit. A square one while it loads.
+func _picture(photos: CreatorPhotos, p: Dictionary, at: Vector3, yaw: float) -> void:
+	var tex := photos.texture(String(p.get("file", "")))
+	var pixels := Vector2i(tex.get_size()) if tex else Vector2i.ONE
+	var frame := String(p.get("frame", ""))
+	var fit := CreatorPhotos.fit(pixels.x, pixels.y, float(p.get("size", 2.0)), frame != "")
+	var v := CreatorPhotos.FRAME_VOXEL
+	var w := float(fit.cells.x) * v
+	var h := float(fit.cells.y) * v
+	var border := float(fit.border) * v
+	var node := Node3D.new()
+	node.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("yaw", yaw)))), _vec(p.get("position"), at))
+	add_child(node)
+	var cut_out := frame == "" and tex != null and tex.has_alpha()
+	if not cut_out:
+		var wood := StandardMaterial3D.new()
+		wood.albedo_color = Color.html(frame) if Color.html_is_valid(frame) else CANVAS_COLOUR
+		wood.roughness = 0.9
+		var full := Vector2(w + border * 2.0, h + border * 2.0)
+		_slab(node, AABB(Vector3(-full.x * 0.5, 0, 0), Vector3(full.x, full.y, v)), wood)
+		if border > 0.0:
+			for x: float in [-full.x * 0.5, full.x * 0.5 - border]:
+				_slab(node, AABB(Vector3(x, 0, v), Vector3(border, full.y, v)), wood)
+			for y: float in [0.0, full.y - border]:
+				_slab(node, AABB(Vector3(-w * 0.5, y, v), Vector3(w, border, v)), wood)
+	var quad := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	quad.mesh = q
+	quad.position = Vector3(0, border + h * 0.5, (0.0 if cut_out else v) + 0.004)
+	quad.material_override = _picture_material(tex, fit.part, p.get("lit", false))
+	node.add_child(quad)
+	_grow(node.transform * AABB(Vector3(-w * 0.5 - border, 0, 0), Vector3(w + border * 2.0, h + border * 2.0, v * 2.0)))
+
+
+func _picture_material(tex: Texture2D, part: Rect2, lit: bool) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 0.9
+	if tex == null:
+		mat.albedo_color = PANE_COLOUR
+		return mat
+	mat.albedo_texture = tex
+	mat.uv1_scale = Vector3(part.size.x, part.size.y, 1)
+	mat.uv1_offset = Vector3(part.position.x, part.position.y, 0)
+	mat.texture_repeat = false
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if maxf(tex.get_width(), tex.get_height()) \
+		<= CreatorPhotos.PIXEL_ART else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if tex.has_alpha():
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	if lit:
+		mat.albedo_color = Color.WHITE * 0.35
+		mat.emission_enabled = true
+		mat.emission = Color.WHITE * 0.65
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mat.emission_texture = tex
+	return mat
+
+
+func _slab(node: Node3D, box: AABB, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	m.mesh = _box_mesh
+	m.position = box.get_center()
+	m.scale = box.size
+	m.material_override = mat
+	node.add_child(m)
 
 
 func _light(l: Dictionary, at: Vector3) -> void:
@@ -335,6 +406,11 @@ func set_labelled(on: bool) -> void:
 	if on != _labelled:
 		_labelled = on
 		_tint_marker()
+
+
+## Whether it shows the picture `file`.
+func shows(file: String) -> bool:
+	return not built_from.is_empty() and String(built_from[3]).contains(JSON.stringify(file))
 
 
 func _tint_marker() -> void:

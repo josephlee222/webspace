@@ -1,0 +1,350 @@
+{
+  "format": "webspace-voxspace",
+  "version": 10,
+  "manifest": {
+    "title": "My space",
+    "description": "A bright museum for your pictures",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#7db4e6",
+        "horizon": "#e3eff5",
+        "ground": "#a9b39b"
+      },
+      "sun": {
+        "yaw": 28,
+        "elevation": 58,
+        "color": "#fff4e2",
+        "energy": 0.8
+      },
+      "ambient": {
+        "color": "#eef1f6",
+        "energy": 0.7
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "trees"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 160000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-15.0, -0.5, -13.0],
+        "hi": [15.0, 4.75, 13.0]
+      },
+      "materials": {
+        "water": [
+          {
+            "index": 22,
+            "flow": [0.02, 0.02]
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-12.5, 0.0, -10.5],
+        "hi": [12.5, 4.5, 4.0]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 2,
+            "strength": 1.3
+          },
+          {
+            "index": 3,
+            "light": {
+              "energy": 0.6,
+              "range": 5.0
+            }
+          },
+          {
+            "index": 14,
+            "strength": 1.6,
+            "spill": 1.5
+          },
+          {
+            "index": 15,
+            "strength": 1.5,
+            "spill": 1.5
+          },
+          {
+            "index": 16,
+            "strength": 1.5,
+            "spill": 1.5
+          },
+          {
+            "index": 17,
+            "strength": 1.5,
+            "spill": 1.5
+          },
+          {
+            "index": 18,
+            "strength": 1.4,
+            "spill": 1.2
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-14.75, 0.0, 4.25],
+        "hi": [13.0, 6.75, 13.0]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Court",
+      "position": [-4.0, 0.0, 11.0]
+    }
+  ],
+  "seats": [
+    {
+      "name": "seat_1",
+      "height": 0.5,
+      "position": [-9.5, 0.5, -7.0]
+    },
+    {
+      "name": "seat_2",
+      "height": 0.5,
+      "position": [-8.5, 0.5, -7.0]
+    },
+    {
+      "name": "seat_3",
+      "height": 0.5,
+      "position": [0.5, 0.5, -7.0]
+    },
+    {
+      "name": "seat_4",
+      "height": 0.5,
+      "position": [1.5, 0.5, -7.0]
+    },
+    {
+      "name": "seat_5",
+      "height": 0.5,
+      "position": [7.5, 0.5, -0.75]
+    },
+    {
+      "name": "seat_6",
+      "height": 0.5,
+      "position": [10.5, 0.5, -0.75]
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "card",
+      "eye": [-11.8, 3.2, 2.6],
+      "target": [-1.6, 1.0, -8.0],
+      "fov": 66.0
+    },
+    {
+      "name": "start",
+      "eye": [-6.5, 2.2, 12.6],
+      "target": [-3.0, 2.0, 2.0],
+      "fov": 60.0
+    },
+    {
+      "name": "hall",
+      "eye": [-11.5, 2.3, 2.0],
+      "target": [-1.0, 1.3, -8.5],
+      "fov": 60.0
+    },
+    {
+      "name": "dark",
+      "eye": [6.4, 2.0, 2.0],
+      "target": [10.5, 1.7, -8.0],
+      "fov": 60.0
+    },
+    {
+      "name": "above",
+      "eye": [13.0, 15.0, 17.0],
+      "target": [-1.0, 0.0, -1.0],
+      "fov": 50.0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "picture",
+      "name": "picture1",
+      "position": [-9.0, 0.0, -10.5],
+      "settings": {
+        "image": "builtin:hills",
+        "size": 3.0,
+        "height": 1.25,
+        "caption": "Hills in the morning",
+        "frame": "black"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture2",
+      "position": [-4.0, 0.0, -10.5],
+      "settings": {
+        "image": "builtin:sunset",
+        "size": 3.0,
+        "height": 1.25,
+        "caption": "Evening on the water",
+        "frame": "wood"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture3",
+      "position": [1.0, 0.0, -10.5],
+      "settings": {
+        "image": "builtin:waves",
+        "size": 3.0,
+        "height": 1.25,
+        "caption": "The great wave",
+        "frame": "black"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture4",
+      "position": [-12.5, 0.0, -4.0],
+      "yaw": 90.0,
+      "settings": {
+        "image": "builtin:blocks",
+        "size": 2.5,
+        "height": 1.5,
+        "caption": "Blocks",
+        "frame": "wood"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture5",
+      "position": [-4.0, 0.0, -4.5],
+      "settings": {
+        "image": "builtin:flower",
+        "size": 1.5,
+        "height": 1.25,
+        "caption": "Three flowers",
+        "frame": "black"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture6",
+      "position": [-4.0, 0.0, -5.5],
+      "yaw": 180.0,
+      "settings": {
+        "image": "builtin:balloons",
+        "size": 1.5,
+        "height": 1.25,
+        "caption": "Up and away",
+        "frame": "wood"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture7",
+      "position": [9.0, 0.0, -10.5],
+      "settings": {
+        "image": "builtin:aurora",
+        "size": 4.0,
+        "height": 1.0,
+        "frame": "none",
+        "lit": true,
+        "caption": "Aurora"
+      }
+    },
+    {
+      "kind": "picture",
+      "name": "picture8",
+      "position": [12.5, 0.0, -4.0],
+      "yaw": 270.0,
+      "settings": {
+        "image": "builtin:city",
+        "size": 2.25,
+        "height": 0.75,
+        "frame": "none",
+        "lit": true,
+        "caption": "The city at night"
+      }
+    },
+    {
+      "kind": "sign_board",
+      "name": "welcome",
+      "position": [-1.25, 0.0, 6.5],
+      "yaw": -15.0,
+      "settings": {
+        "text": "Welcome! The dark room is on the right.",
+        "colour": "#2c3038",
+        "size": "small"
+      }
+    },
+    {
+      "kind": "block_letters",
+      "name": "name",
+      "position": [-4.0, 3.5, 4.125],
+      "settings": {
+        "text": "GALLERY",
+        "colour": "#2c3038",
+        "size": "medium"
+      }
+    },
+    {
+      "kind": "npc",
+      "name": "guide",
+      "position": [1.75, 0.0, 1.75],
+      "yaw": 45.0,
+      "settings": {
+        "title": "Iris",
+        "look": "builtin:bo",
+        "lines": [
+          "Hello! Take your time, there is no wrong way round.",
+          "Tap a picture to see it large.",
+          "The dark room is my favourite. Let your eyes get used to it."
+        ]
+      }
+    },
+    {
+      "kind": "portal",
+      "name": "home",
+      "position": [6.0, 0.0, 9.5],
+      "yaw": 200.0,
+      "settings": {
+        "address": "../plaza",
+        "title": "Back to the plaza",
+        "frame": "gate",
+        "surface": "clear",
+        "colour": "#8fb8d8"
+      }
+    }
+  ],
+  "editor": {
+    "camera": {
+      "focus": [-1.0, 1.0, -2.0],
+      "yaw": 30.0,
+      "pitch": -48.0,
+      "distance": 34.0
+    },
+    "grid": 0.0,
+    "layer": 0
+  }
+}

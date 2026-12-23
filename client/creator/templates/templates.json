@@ -1,0 +1,258 @@
+{
+  "format": "webspace-templates/1",
+  "templates": [
+    {
+      "name": "arena",
+      "kind": "game",
+      "title": "Team arena",
+      "line": "Two teams, hold the middle",
+      "about": "Red and blue race to the middle and hold it. The team with more time in the ring when the clock runs out wins.",
+      "players": [
+        2,
+        16
+      ],
+      "pieces": 8,
+      "yours": [
+        {
+          "text": "Name your two teams",
+          "game": "teams"
+        },
+        {
+          "text": "Set how long a round lasts",
+          "game": "round.seconds"
+        },
+        {
+          "text": "Write your own welcome sign",
+          "piece": "welcome",
+          "kind": "sign_board"
+        }
+      ],
+      "seconds": 180
+    },
+    {
+      "name": "coins",
+      "kind": "game",
+      "title": "Coin rush",
+      "line": "First to 20 coins",
+      "about": "An island full of coins and everyone for themselves. Climb the hill, run out on the jetty, look behind the waterfall: the first to 20 wins.",
+      "players": [
+        2,
+        16
+      ],
+      "pieces": 4,
+      "yours": [
+        {
+          "text": "Move the coins and add more",
+          "piece": "coins",
+          "kind": "pickup"
+        },
+        {
+          "text": "Set how many coins win",
+          "game": "win.target"
+        },
+        {
+          "text": "Build your own hiding places",
+          "tool": "blocks"
+        }
+      ],
+      "seconds": 240
+    },
+    {
+      "name": "obstacle",
+      "kind": "game",
+      "title": "Obstacle run",
+      "line": "Jump, balance, don't fall in",
+      "about": "A course of floats over a pool. Hop the discs, walk the beam, cross the lava and climb the tower. Fall in and you go back to the last checkpoint. First to the flag wins.",
+      "players": [
+        1,
+        16
+      ],
+      "pieces": 13,
+      "yours": [
+        {
+          "text": "Move the checkpoints",
+          "piece": "check1",
+          "kind": "checkpoint"
+        },
+        {
+          "text": "Add spikes and lava of your own",
+          "piece": "spikes1",
+          "kind": "hazard"
+        },
+        {
+          "text": "Set how long a round lasts",
+          "game": "round.seconds"
+        }
+      ],
+      "seconds": 300
+    },
+    {
+      "name": "quiz",
+      "kind": "game",
+      "title": "Quiz night",
+      "line": "Questions on the big screen",
+      "about": "A little theatre for a quiz with friends. Everybody answers on the big screen, and there is a point for each right answer. Write your own questions and you are the quizmaster.",
+      "players": [
+        1,
+        32
+      ],
+      "pieces": 10,
+      "yours": [
+        {
+          "text": "Write your own questions",
+          "piece": "quiz",
+          "kind": "quiz_board"
+        },
+        {
+          "text": "Give the host something to say",
+          "piece": "host",
+          "kind": "npc"
+        },
+        {
+          "text": "Change the name over the stage",
+          "piece": "name",
+          "kind": "block_letters"
+        }
+      ]
+    },
+    {
+      "name": "cafe",
+      "kind": "place",
+      "title": "Café",
+      "line": "Tables, a bar and a jukebox",
+      "about": "A warm café with a bar, a fire to read by and a terrace in the sun. Somewhere to meet, talk and put on a tune.",
+      "players": [
+        1,
+        32
+      ],
+      "pieces": 8,
+      "yours": [
+        {
+          "text": "Write your own menu",
+          "piece": "menu",
+          "kind": "sign_board"
+        },
+        {
+          "text": "Hang your own pictures",
+          "piece": "picture1",
+          "kind": "picture"
+        },
+        {
+          "text": "Give the barista a name and a story",
+          "piece": "barista",
+          "kind": "npc"
+        }
+      ]
+    },
+    {
+      "name": "gallery",
+      "kind": "place",
+      "title": "Gallery",
+      "line": "White walls for your pictures",
+      "about": "A bright museum for whatever you want to show: photos, drawings, a trip. Swap the pictures for your own and write a line under each.",
+      "players": [
+        1,
+        32
+      ],
+      "pieces": 12,
+      "yours": [
+        {
+          "text": "Hang your own photos",
+          "piece": "picture1",
+          "kind": "picture"
+        },
+        {
+          "text": "Write a welcome for visitors",
+          "piece": "welcome",
+          "kind": "sign_board"
+        },
+        {
+          "text": "Change the name over the door",
+          "piece": "name",
+          "kind": "block_letters"
+        }
+      ]
+    },
+    {
+      "name": "neon",
+      "kind": "place",
+      "title": "Neon street",
+      "line": "A rainy night market",
+      "about": "A narrow street at night, wet with rain and bright with signs. Take a stool at the noodle bar, or open a shop of your own.",
+      "players": [
+        1,
+        32
+      ],
+      "pieces": 13,
+      "yours": [
+        {
+          "text": "Change the neon signs",
+          "piece": "sign1",
+          "kind": "neon_sign"
+        },
+        {
+          "text": "Give the cook something to say",
+          "piece": "cook",
+          "kind": "npc"
+        },
+        {
+          "text": "Build something in the empty shop",
+          "tool": "blocks"
+        }
+      ]
+    },
+    {
+      "name": "trail",
+      "kind": "place",
+      "title": "Treasure trail",
+      "line": "Five clues to a hidden chest",
+      "about": "A walk through a forest with a clue at every stop. Each one leads to the next, and the last one opens the treasure. Good for one person or a whole party.",
+      "players": [
+        1,
+        16
+      ],
+      "pieces": 13,
+      "yours": [
+        {
+          "text": "Write your own clues",
+          "piece": "clue1",
+          "kind": "sign_board"
+        },
+        {
+          "text": "Hide the stops somewhere new",
+          "piece": "stop3",
+          "kind": "pad"
+        },
+        {
+          "text": "Change what the ranger says",
+          "piece": "ranger",
+          "kind": "npc"
+        }
+      ]
+    },
+    {
+      "name": "lawn",
+      "kind": "blank",
+      "title": "Empty lawn",
+      "line": "32 m of grass"
+    },
+    {
+      "name": "garden",
+      "kind": "blank",
+      "title": "Garden",
+      "line": "A pond, a stage and a tree"
+    },
+    {
+      "name": "island",
+      "kind": "blank",
+      "title": "Island",
+      "line": "Sand, sea, a jetty"
+    },
+    {
+      "name": "room",
+      "kind": "blank",
+      "title": "Indoor room",
+      "line": "Walls, floor, a door"
+    }
+  ]
+}

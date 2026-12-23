@@ -1,11 +1,13 @@
 class_name Tile
 extends Button
-## One choice in a TileGrid, in one of three forms:
+## One choice in a TileGrid, in one of four forms:
 ##   ROUND  a round picture (an Avatar: its coloured initial while there is
 ##          none), a name and an optional small tag ("Default",
 ##          "Imported"): avatars, stamps.
 ##   CARD   a picture across the top, a name and a line
 ##          under it: New space's templates.
+##   PICTURE  only a picture, wider than high; the name is
+##          its tooltip: what a frame on a wall shows.
 ##   FACE   only a small round picture; the name is its tooltip: avatars where
 ##          a row has to stay short (a browser's first visit).
 ## The chosen tile reads the same in all: an accent ring, a tick in the
@@ -16,16 +18,18 @@ extends Button
 ##     var t := Tile.make(&"robot", "Robot", "Default")
 ##     var c := Tile.card(&"garden", "Garden", "A pond, a stage and a tree", picture)
 
-enum Form { ROUND, CARD, FACE }
+enum Form { ROUND, CARD, FACE, PICTURE }
 
-## Picture diameter in dp (ROUND, FACE), and height (CARD).
+## Picture diameter in dp (ROUND, FACE), and height (PICTURE: FACE_DP too).
 const PICTURE_DP := 64.0
 const FACE_DP := 44.0
-const CARD_PICTURE_DP := 72.0
+## A CARD's picture is as wide as the tile, in this shape.
+const CARD_RATIO := 16.0 / 9.0
 ## Smallest tile width in dp (TileGrid fits as many columns as this allows).
 const MIN_WIDTH_DP := 112.0
 const CARD_MIN_WIDTH_DP := 150.0
 const FACE_MIN_WIDTH_DP := 56.0
+const PICTURE_MIN_WIDTH_DP := 76.0
 ## Width of the chosen tile's ring, and its tick's size, in dp.
 const RING_DP := 2.0
 const TICK_DP := 20.0
@@ -75,6 +79,15 @@ static func card(id_: StringName, title: String, line := "", texture: Texture2D 
 	return t
 
 
+## A PICTURE tile; `title` is translated already.
+static func picture_only(id_: StringName, title: String, texture: Texture2D = null) -> Tile:
+	var t := Tile.new(Form.PICTURE)
+	t.id = id_
+	t.title = title
+	t.set_picture(texture)
+	return t
+
+
 ## A FACE tile; `title` is data, as in make().
 static func face(id_: StringName, title: String, texture: Texture2D = null) -> Tile:
 	var t := Tile.new(Form.FACE)
@@ -99,6 +112,12 @@ func _init(form_ := Form.ROUND) -> void:
 		line_label = B.named(Text.wrapped("", &"caption"), "Line") as Label
 		line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		parts = [picture, name_label, line_label]
+	elif form == Form.PICTURE:
+		picture = B.named(Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM), "Picture") as Thumbnail
+		picture.fallback_icon = &"image"
+		picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.visible = false
+		parts = [picture, name_label]
 	else:
 		picture = B.named(Avatar.of("", "", FACE_DP if form == Form.FACE else PICTURE_DP), "Picture") as Thumbnail
 		tag = B.named(StatusChip.make(""), "Tag")
@@ -135,7 +154,7 @@ var title: String:
 	set(v):
 		name_label.text = v
 		accessibility_name = v
-		if form == Form.FACE:
+		if form in [Form.FACE, Form.PICTURE]:
 			tooltip_text = v
 		_recolor()
 
@@ -168,13 +187,16 @@ func _recolor() -> void:
 ## The box sits inside the style's content margins; the button is as big
 ## as the box needs (a Button ignores its children's sizes).
 func _fit() -> void:
-	if form == Form.CARD:
-		B.height(picture, CARD_PICTURE_DP)
 	var sb := get_theme_stylebox(&"normal")
 	var tl := Vector2(sb.get_margin(SIDE_LEFT), sb.get_margin(SIDE_TOP)) if sb else Vector2.ZERO
 	var br := Vector2(sb.get_margin(SIDE_RIGHT), sb.get_margin(SIDE_BOTTOM)) if sb else Vector2.ZERO
+	if form == Form.PICTURE:
+		B.height(picture, FACE_DP)
+	elif form == Form.CARD:  # follows the width, which the grid decides
+		picture.custom_minimum_size.y = roundf(maxf(size.x - tl.x - br.x, Ui.dp(CARD_MIN_WIDTH_DP)) / CARD_RATIO)
 	var need := box.get_combined_minimum_size()
-	var least := Ui.dp({Form.CARD: CARD_MIN_WIDTH_DP, Form.FACE: FACE_MIN_WIDTH_DP}.get(form, MIN_WIDTH_DP))
+	var least := Ui.dp({Form.CARD: CARD_MIN_WIDTH_DP, Form.FACE: FACE_MIN_WIDTH_DP,
+		Form.PICTURE: PICTURE_MIN_WIDTH_DP}.get(form, MIN_WIDTH_DP))
 	var want := Vector2(maxf(least, need.x + tl.x + br.x), need.y + tl.y + br.y)
 	if custom_minimum_size != want:
 		custom_minimum_size = want

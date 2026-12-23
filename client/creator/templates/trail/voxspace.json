@@ -1,0 +1,495 @@
+{
+  "format": "webspace-voxspace",
+  "version": 10,
+  "manifest": {
+    "title": "My space",
+    "description": "A walk through a forest to a hidden chest",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#7fb6e6",
+        "horizon": "#ffe2bd",
+        "ground": "#6f8f5a"
+      },
+      "sun": {
+        "yaw": 50,
+        "elevation": 38,
+        "color": "#ffe3b0",
+        "energy": 1.35
+      },
+      "ambient": {
+        "color": "#dfe9d8",
+        "energy": 0.85
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "sunset",
+        "horizon": "hills"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 160000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-24.0, -1.25, -24.0],
+        "hi": [24.0, 7.0, 24.0]
+      },
+      "materials": {
+        "water": [
+          {
+            "index": 10,
+            "flow": [0.0, 0.35]
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-3.0, 0.0, -12.25],
+        "hi": [17.25, 4.25, 19.5]
+      },
+      "materials": {
+        "glow": [4, 5, 9]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-22.5, 0.25, -23.5],
+        "hi": [23.25, 9.75, 24.0]
+      },
+      "collide": "none"
+    },
+    {
+      "name": "plants",
+      "file": "voxels/plants.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-21.875, 0.0, -20.375],
+        "hi": [22.625, 2.625, 23.0]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Camp",
+      "position": [1.5, 0.0, 17.5]
+    }
+  ],
+  "seats": [
+    {
+      "name": "seat_1",
+      "height": 0.5,
+      "position": [0.75, 0.5, 13.25],
+      "yaw": 180
+    },
+    {
+      "name": "seat_2",
+      "height": 0.5,
+      "position": [2.5, 0.5, 14.75],
+      "yaw": 90
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "card",
+      "eye": [15.0, 11.0, 20.0],
+      "target": [-0.5, 0.5, -2.0],
+      "fov": 50.0
+    },
+    {
+      "name": "start",
+      "eye": [2.0, 2.2, 21.5],
+      "target": [-2.0, 1.2, 10.0],
+      "fov": 60.0
+    },
+    {
+      "name": "bridge",
+      "eye": [-7.5, 3.0, 2.5],
+      "target": [4.0, 0.2, 1.5],
+      "fov": 60.0
+    },
+    {
+      "name": "ruin",
+      "eye": [-12.5, 3.2, 0.5],
+      "target": [-8.0, 1.5, -7.0],
+      "fov": 60.0
+    },
+    {
+      "name": "top",
+      "eye": [3.5, 6.4, -9.0],
+      "target": [-2.0, 4.4, -16.0],
+      "fov": 60.0
+    },
+    {
+      "name": "tree",
+      "eye": [12.0, 3.0, 9.5],
+      "target": [5.0, 2.0, 4.0],
+      "fov": 60.0
+    }
+  ],
+  "game": {
+    "title": "Treasure trail",
+    "round": {
+      "seconds": 1800,
+      "players": 1,
+      "wait": 3
+    },
+    "win": {
+      "by": "first",
+      "target": 1
+    },
+    "counters": [
+      {
+        "name": "clues",
+        "title": "Clues",
+        "icon": "map",
+        "each": true
+      }
+    ],
+    "rules": [
+      {
+        "when": {
+          "on": "round_start"
+        },
+        "then": [
+          {
+            "do": "toast",
+            "text": "Follow the path and stand on the stones to collect five clues."
+          }
+        ]
+      },
+      {
+        "when": {
+          "on": "press",
+          "button": "chest"
+        },
+        "if": [
+          {
+            "is": "counter",
+            "counter": "clues",
+            "than": "below",
+            "value": 5
+          }
+        ],
+        "then": [
+          {
+            "do": "toast",
+            "who": "player",
+            "text": "It is locked. Find all five clues first."
+          }
+        ]
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "kind": "sign_board",
+      "name": "clue1",
+      "position": [-6.5, 0.5, 9.0],
+      "settings": {
+        "text": "Clue 1. Look for the ring of mushrooms.",
+        "colour": "#6e4c35"
+      }
+    },
+    {
+      "kind": "pad",
+      "name": "stop1",
+      "position": [-7.0, 0.5, 10.25],
+      "settings": {
+        "colour": "#f0c850",
+        "step_on": {
+          "if": [
+            {
+              "is": "counter",
+              "counter": "clues",
+              "than": "exactly",
+              "value": 0
+            }
+          ],
+          "then": [
+            {
+              "do": "counter",
+              "counter": "clues",
+              "change": "add",
+              "by": 1
+            },
+            {
+              "do": "sound",
+              "sound": "coin"
+            },
+            {
+              "do": "toast",
+              "who": "player",
+              "text": "Found it! Now for the mushrooms."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "sign_board",
+      "name": "clue2",
+      "position": [-15.25, 1.0, 3.5],
+      "yaw": 90.0,
+      "settings": {
+        "text": "Clue 2. Something old is still standing past the bend.",
+        "colour": "#6e4c35"
+      }
+    },
+    {
+      "kind": "pad",
+      "name": "stop2",
+      "position": [-14.0, 1.0, 3.0],
+      "settings": {
+        "colour": "#f0c850",
+        "step_on": {
+          "if": [
+            {
+              "is": "counter",
+              "counter": "clues",
+              "than": "exactly",
+              "value": 1
+            }
+          ],
+          "then": [
+            {
+              "do": "counter",
+              "counter": "clues",
+              "change": "add",
+              "by": 1
+            },
+            {
+              "do": "sound",
+              "sound": "coin"
+            },
+            {
+              "do": "toast",
+              "who": "player",
+              "text": "Well spotted. An old ruin is next."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "sign_board",
+      "name": "clue3",
+      "position": [-9.75, 0.5, -4.75],
+      "settings": {
+        "text": "Clue 3. Cross the water and turn left at the big tree.",
+        "colour": "#6e4c35"
+      }
+    },
+    {
+      "kind": "pad",
+      "name": "stop3",
+      "position": [-9.5, 0.75, -2.5],
+      "settings": {
+        "colour": "#f0c850",
+        "step_on": {
+          "if": [
+            {
+              "is": "counter",
+              "counter": "clues",
+              "than": "exactly",
+              "value": 2
+            }
+          ],
+          "then": [
+            {
+              "do": "counter",
+              "counter": "clues",
+              "change": "add",
+              "by": 1
+            },
+            {
+              "do": "sound",
+              "sound": "coin"
+            },
+            {
+              "do": "toast",
+              "who": "player",
+              "text": "Good eyes. Over the bridge with you!"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "sign_board",
+      "name": "clue4",
+      "position": [9.5, 0.5, 5.5],
+      "yaw": 225.0,
+      "settings": {
+        "text": "Clue 4. Follow the lanterns up the hill.",
+        "colour": "#6e4c35"
+      }
+    },
+    {
+      "kind": "pad",
+      "name": "stop4",
+      "position": [8.5, 0.5, 3.5],
+      "settings": {
+        "colour": "#f0c850",
+        "step_on": {
+          "if": [
+            {
+              "is": "counter",
+              "counter": "clues",
+              "than": "exactly",
+              "value": 3
+            }
+          ],
+          "then": [
+            {
+              "do": "counter",
+              "counter": "clues",
+              "change": "add",
+              "by": 1
+            },
+            {
+              "do": "sound",
+              "sound": "coin"
+            },
+            {
+              "do": "toast",
+              "who": "player",
+              "text": "Nearly there. Follow the lanterns."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "sign_board",
+      "name": "clue5",
+      "position": [12.75, 2.25, -8.5],
+      "yaw": 135.0,
+      "settings": {
+        "text": "Clue 5. The highest place has the best view.",
+        "colour": "#6e4c35"
+      }
+    },
+    {
+      "kind": "pad",
+      "name": "stop5",
+      "position": [13.0, 2.25, -8.75],
+      "settings": {
+        "colour": "#f0c850",
+        "step_on": {
+          "if": [
+            {
+              "is": "counter",
+              "counter": "clues",
+              "than": "exactly",
+              "value": 4
+            }
+          ],
+          "then": [
+            {
+              "do": "counter",
+              "counter": "clues",
+              "change": "add",
+              "by": 1
+            },
+            {
+              "do": "sound",
+              "sound": "coin"
+            },
+            {
+              "do": "toast",
+              "who": "player",
+              "text": "That was the last clue. Climb to the top and open the chest!"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "button",
+      "name": "chest",
+      "position": [-1.5, 4.0, -14.5],
+      "settings": {
+        "prompt": "Open the chest",
+        "colour": "#f0c850",
+        "press": {
+          "if": [
+            {
+              "is": "counter",
+              "counter": "clues",
+              "than": "above",
+              "value": 4
+            }
+          ],
+          "then": [
+            {
+              "do": "sound",
+              "sound": "fanfare"
+            },
+            {
+              "do": "points",
+              "who": "player",
+              "by": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "npc",
+      "name": "ranger",
+      "position": [-2.0, 0.0, 15.0],
+      "yaw": 200.0,
+      "settings": {
+        "title": "Fern",
+        "look": "builtin:bo",
+        "lines": [
+          "Welcome to the trail! There are five clues out there.",
+          "Stand on the yellow stone beside each sign to collect it.",
+          "The chest at the top opens when you have all five."
+        ]
+      }
+    },
+    {
+      "kind": "portal",
+      "name": "home",
+      "position": [4.0, 0.25, 19.5],
+      "yaw": 215.0,
+      "settings": {
+        "address": "../plaza",
+        "title": "Back to the plaza",
+        "frame": "arch",
+        "surface": "shimmer"
+      }
+    }
+  ],
+  "editor": {
+    "camera": {
+      "focus": [0.0, 1.0, 0.0],
+      "yaw": 30.0,
+      "pitch": -45.0,
+      "distance": 44.0
+    },
+    "grid": 0.0,
+    "layer": 0
+  }
+}

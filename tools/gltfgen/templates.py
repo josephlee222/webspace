@@ -1,27 +1,39 @@
 #!/usr/bin/env python3
 """The in-app editor's start templates (docs/creating.md).
 
-New space in the app starts from one of four sources, made here with the
+New space in the app starts from one of twelve sources, made here with the
 voxel kit and bundled with the app (client/creator/templates/<name>/,
-voxspace.json + voxels/*.vox; exports include the folder):
+voxspace.json + voxels/*.vox; exports include the folder). Eight are finished
+spaces to change, each drawn by its module in starters/:
+
+    arena, coins, obstacle, quiz      games to play
+    cafe, gallery, neon, trail        places to be
+
+and four are blank ground:
 
     lawn     Empty lawn: grass inside a low hedge, room to build
-    garden   Garden: today's starter (voxspace.starter_scene)
+    garden   Garden: the first starter (voxspace.starter_scene)
     island   Island: a sandy island with palms in a shallow sea
     room     Indoor room: a plank floor, walls with windows and a door, lamps
 
-New layers follow the editor's defaults: ground (0.25 m cubes, collide),
-details (0.125 m, collide) and foliage (0.5 m, walk-through). The app sets
-the title when it copies a template. The files are committed;
-tools/gltfgen/tests/test_templates.py fails when they are out of date.
-Regenerate with:
+templates.json beside them says what New space shows for each: its title, a
+line, who it is for and the "Make it yours" list. New layers follow the
+editor's defaults: ground (0.25 m cubes, collide), details (0.125 m, collide)
+and foliage (walk-through). The app sets the title when it copies a template.
+The files are committed; tools/gltfgen/tests/test_templates.py fails when they
+are out of date. Regenerate with:
 
     python3 tools/gltfgen/templates.py
+
+The finished ones' pictures are drawn by the app itself:
+
+    python3 tools/build.py template-pictures
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import shutil
 import sys
@@ -40,7 +52,18 @@ OUT = ROOT / "client" / "creator" / "templates"
 # a project): the first layer, at most 48 blocks across.
 THUMBS = ROOT / "client" / "creator" / "thumbs"
 THUMB = ("--size", "192", "--cubes", "48")
-NAMES = ("lawn", "garden", "island", "room")
+# Finished spaces, one module each in starters/, and blank ground, in the
+# order New space shows them.
+STARTERS = ("arena", "coins", "obstacle", "quiz", "cafe", "gallery", "neon", "trail")
+BLANK = {
+    "lawn": ("Empty lawn", "32 m of grass"),
+    "garden": ("Garden", "A pond, a stage and a tree"),
+    "island": ("Island", "Sand, sea, a jetty"),
+    "room": ("Indoor room", "Walls, floor, a door"),
+}
+NAMES = STARTERS + tuple(BLANK)
+INDEX = "templates.json"
+COLLIDE = {"ground": "auto", "details": "auto"}
 TITLE = "My space"  # the app writes the creator's own
 
 SKY = {"top": "#7fb2e8", "horizon": "#dcecf7", "ground": "#8a9a7a"}
@@ -176,22 +199,55 @@ def room() -> tuple[SpaceScene, dict, dict]:
 def build() -> dict[str, bytes]:
     """Every template's files, by path under OUT."""
     out: dict[str, bytes] = {}
+    entries = []
     with tempfile.TemporaryDirectory() as tmp:
         for name in NAMES:
-            scene, manifest, collide = globals()[name]()
             folder = Path(tmp) / name
-            export_scene(scene, manifest, folder, tri_max=60_000, collide=collide)
+            if name in BLANK:
+                scene, manifest, collide = globals()[name]()
+                export_scene(scene, manifest, folder, tri_max=60_000, collide=collide)
+                title, line = BLANK[name]
+                entries.append({"name": name, "kind": "blank", "title": title, "line": line})
+            else:
+                about = importlib.import_module(f"starters.{name}").ABOUT
+                scene, manifest = importlib.import_module(f"starters.{name}").make()
+                export_scene(scene, {**manifest, "title": TITLE}, folder, collide=COLLIDE)
+                entries.append(_entry(name, about, scene))
             for path in sorted(folder.rglob("*")):
                 if path.is_file():
                     out[f"{name}/{path.relative_to(folder).as_posix()}"] = path.read_bytes()
+    index = {"format": "webspace-templates/1", "templates": entries}
+    out[INDEX] = (json.dumps(index, indent=2, ensure_ascii=False) + "\n").encode()
     return out
 
 
+def _entry(name: str, about: dict, scene: SpaceScene) -> dict:
+    """What New space shows for a finished template, and its "Make it yours"
+    list: each line names the piece, tool or setting of the game it is about
+    ("round.seconds"), which must exist."""
+    kinds = {p["name"]: p["kind"] for p in scene.pieces}
+    game = scene.game or {}
+    for line in about["yours"]:
+        where = [k for k in ("piece", "tool", "game") if k in line]
+        found = len(where) == 1 and ("piece" not in line or line["piece"] in kinds)
+        setting = game
+        for key in line["game"].split(".") if "game" in line else []:
+            setting = setting.get(key, {})
+        if not found or ("game" in line and not setting):
+            raise ValueError(f"{name}: {line['text']!r} has nothing to show")
+    entry = {"name": name, "kind": about["kind"], "title": about["title"], "line": about["line"], "about": about["about"],
+             "players": about["players"], "pieces": len(scene.pieces),
+             "yours": [{**line, "kind": kinds[line["piece"]]} if "piece" in line else line for line in about["yours"]]}
+    if game and about["kind"] == "game":
+        entry["seconds"] = game["round"]["seconds"]
+    return entry
+
+
 def pictures(out: Path = OUT, thumbs: Path = THUMBS, check: bool = False) -> int:
-    """Draws each template's picture from its files in `out` (`wsd picture`);
-    check only says which are out of date. Returns wsd's exit code."""
+    """Draws each blank template's picture from its files in `out` (`wsd
+    picture`); check only says which are out of date. Returns wsd's exit code."""
     pairs: list[Path] = []
-    for name in NAMES:
+    for name in BLANK:
         doc = json.loads((out / name / "voxspace.json").read_text(encoding="utf-8"))
         pairs += [out / name / doc["layers"][0]["file"], thumbs / f"{name}.png"]
     return wsd("picture", *(["--check"] if check else []), *THUMB, *pairs)

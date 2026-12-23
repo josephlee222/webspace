@@ -17,6 +17,8 @@ var world: WebspaceVoxelWorld
 var pieces: CreatorPieces
 var _done: Array = []  # WORLD or {pieces: snapshot, tag, at}
 var _undone: Array = []
+## Edits that changed cubes since the space opened.
+var world_steps := 0
 
 
 func reset(w: WebspaceVoxelWorld, p: CreatorPieces) -> void:
@@ -24,10 +26,12 @@ func reset(w: WebspaceVoxelWorld, p: CreatorPieces) -> void:
 	pieces = p
 	_done.clear()
 	_undone.clear()
+	world_steps = 0
 
 
 ## A world step was just made (an edit that changed cubes).
 func world_step() -> void:
+	world_steps += 1
 	_push(WORLD)
 
 

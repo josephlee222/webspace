@@ -7,7 +7,8 @@ extends SceneTree
 ## Writes <space>-<view>.png and <space>-stats.json (triangles and draw calls
 ## in each view, shadow passes included, after culling and visibility
 ## ranges). With a thumbnail path, the first view is also saved there at
-## 320 x 180 (build.py shots --thumbnails). The work is in shot_runner.gd.
+## 320 x 180 (build.py shots --thumbnails), or at the size given after it as
+## "thumb_size=800x450". The work is in shot_runner.gd.
 
 
 var _runner: RefCounted  # kept while it works

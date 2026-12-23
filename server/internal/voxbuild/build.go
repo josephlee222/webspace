@@ -188,6 +188,9 @@ func (sp *Space) fill() error {
 		t := floats(pyjson.RF(num(pos[0])), pyjson.RF(num(pos[1])), pyjson.RF(num(pos[2])))
 		s.props = append(s.props, &prop{name: name, grid: g, t: t, yaw: yaw})
 	}
+	if err := sp.addPictures(doc); err != nil {
+		return err
+	}
 	for _, x := range list(doc, "panes") {
 		o := x.(*pyjson.Object)
 		pos := get(o, "position").([]any)

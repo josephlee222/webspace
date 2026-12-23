@@ -5,7 +5,8 @@ extends RefCounted
 ## new screen code. Text, names and addresses are text fields; numbers sliders
 ## between the param's min and max; whole numbers steppers; yes/no a switch;
 ## colours a row of swatches; choices a segmented control or a menu (looks,
-## sounds, spawn points, other pieces); a place is set by tapping the world.
+## sounds, spawn points, other pieces); a picture a grid of them with a button
+## for a photo of the maker's own; a place is set by tapping the world.
 ## Lists (lines, places, questions) are CreatorListFields and If/Then lines
 ## CreatorStepsEditor.
 ##
@@ -59,6 +60,8 @@ func field(p: Dictionary, value: Variant, set_value: Callable) -> Control:
 			c = _choice(title, help, p.choices, String(value), set_value)
 		"avatar", "sound", "spawn", "piece", "team", "who", "counter":
 			c = _pick(p, title, help, String(value), set_value)
+		"picture":
+			c = _picture(p, title, help, String(value), set_value)
 		"point":
 			c = _point(p, title, help, value, set_value)
 		"points", "lines", "questions":
@@ -170,6 +173,39 @@ func _menu_button(title: String, help: String, shown: String, items: Array, set_
 			set_value.call("" if id == NONE else String(id)))
 		menu.open_at(b))
 	return _labelled(title, help, b, true)
+
+
+## The maker's own photos, then the built-in pictures, and a way to add a photo.
+func _picture(p: Dictionary, title: String, help: String, value: String, set_value: Callable) -> Control:
+	var photos := model.tools.photos
+	var grid := TileGrid.new()
+	for file in photos.own():
+		grid.add_tile(Tile.picture_only(StringName(file), tr("Your photo"), photos.texture(file)))
+	for name: String in CreatorPhotos.BUILTINS:
+		var file := CreatorPhotos.BUILTIN + name
+		grid.add_tile(Tile.picture_only(StringName(file), tr(CreatorPhotos.BUILTINS[name]), photos.texture(file)))
+	grid.selected_id = StringName(value)
+	grid.chosen.connect(func(id: StringName) -> void: set_value.call(String(id)))
+	var arrived := func(file: String) -> void:
+		if grid.tile(StringName(file)):
+			grid.tile(StringName(file)).set_picture(photos.texture(file))
+	photos.loaded.connect(arrived)
+	grid.tree_exiting.connect(photos.loaded.disconnect.bind(arrived), CONNECT_ONE_SHOT)
+	var key := String(p.name)
+	var add := B.named(B.button(tr("Choose a photo"), &"tonal", func() -> void: _choose_photo(grid, key), &"accent"), "Photo") as Button
+	B.icon(add, &"image", 20)
+	add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add.disabled = photos.busy
+	return _labelled(title, help, B.vbox(&"", [add, grid]), true)
+
+
+func _choose_photo(grid: TileGrid, key: String) -> void:
+	var add := grid.get_parent().get_node(^"Photo") as Button
+	add.disabled = true
+	add.text = tr("Adding the photo…")
+	await model.tools.piece_tool.choose_photo(key, model.tools.photos)
+	rebuild.call()  # its tile, and the button as it was
+	model.notify_changed()
 
 
 ## A place: where it is, Set by tapping, and None when it may have none.

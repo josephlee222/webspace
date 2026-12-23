@@ -35,6 +35,12 @@ const COVER_LETTER_MAX_DP := 56.0
 	set(v):
 		fit = v
 		queue_redraw()
+## Width over height: the least height follows the width a layout gives it,
+## so the picture keeps this shape. 0: any shape.
+var ratio := 0.0:
+	set(v):
+		ratio = v
+		_keep_ratio()
 ## The colour behind the picture; transparent uses the theme's "raised".
 var tint := Color(0, 0, 0, 0):
 	set(v):
@@ -93,6 +99,7 @@ func _init() -> void:
 	material = ShaderMaterial.new()
 	(material as ShaderMaterial).shader = MASK
 	resized.connect(_update_mask)
+	resized.connect(_keep_ratio)
 
 
 func _ready() -> void:
@@ -118,6 +125,11 @@ func _update_skeleton() -> void:
 func radii() -> Vector4:
 	var r := minf(Ui.dp(radius_dp), minf(size.x, size.y) * 0.5)
 	return Vector4(r, r, 0.0, 0.0) if top_only else Vector4(r, r, r, r)
+
+
+func _keep_ratio() -> void:
+	if ratio > 0.0:
+		custom_minimum_size.y = roundf(size.x / ratio)
 
 
 func _update_mask() -> void:

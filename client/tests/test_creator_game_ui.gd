@@ -18,7 +18,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	_was_compact = AppState.compact
 
@@ -32,7 +32,7 @@ func after_each() -> void:
 
 
 func after_all() -> void:
-	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.remove_tree(ROOT)
 
 
 func test_an_arena_on_a_phone_without_typing() -> void:

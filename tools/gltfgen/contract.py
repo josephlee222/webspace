@@ -35,6 +35,14 @@ MAX_DISTRICT_TRIANGLES = 160000  # each district is held to a phone's budget alo
 MAX_AUTO_BOXES = 2000  # collider boxes "collide": "auto" makes of a layer; more means the layer is decoration
 DEFAULT_SEAT_HEIGHT = 0.45  # metres from the floor to the top of a seat
 
+# Pictures on walls (docs/voxel-spaces.md).
+MAX_PICTURES = 32  # pictures of a space
+PICTURE_SIDE = 1024  # pixels the app shrinks a picture's longer side to
+MAX_PICTURE_SIDE = 2048  # pixels of a picture's longer side
+MAX_PICTURE_BYTES = 4194304  # a picture's file
+MIN_PICTURE_SIZE = 0.25  # metres of a picture's longer side
+MAX_PICTURE_SIZE = 12.0  # metres of a picture's longer side
+
 # Traffic lanes.
 MAX_LANE_POINTS = 64  # points of a lane's path
 MAX_LANE_CARS = 256  # cars on a lane
@@ -213,7 +221,7 @@ PANE_PINS = ["bottom"]
 PIECE_CATEGORIES = ["arrive", "signs", "light_sound", "people", "interactive", "games"]
 PIECE_PARAM_TYPES = [
     "text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn",
-    "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter",
+    "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter", "picture",
 ]
 # names a parameter may not take
 PIECE_BUILTINS = [
@@ -240,6 +248,8 @@ SOURCE_NPC_FIELDS = [
 ]
 # a sets[] entry's, besides its name and models
 SOURCE_SET_FIELDS = ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin"]
+# a pictures[] entry's
+SOURCE_PICTURE_FIELDS = ["name", "file", "position", "yaw", "size", "frame", "lit"]
 # a canvases[] entry's, besides its name and place
 SOURCE_CANVAS_FIELDS = ["size", "voxel", "palette", "initial", "builders", "prompt", "range"]
 # what a district's own source may hold: world, never logic
@@ -254,5 +264,6 @@ REPORT_REASONS = ["spam", "harassment", "inappropriate", "cheating", "other"]
 NAME_PATTERN = r"[A-Za-z_][A-Za-z0-9_]{0,31}"  # a name in logic, rules, panes and pieces (MaxNameLen)
 COLOUR_PATTERN = r"#[0-9A-Fa-f]{6}"  # a colour, #rrggbb
 VERSION_PATTERN = r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}"  # an app version, for min_app
+PICTURE_PATTERN = r"(builtin:[a-z0-9_]{1,24}|pictures/[A-Za-z0-9_-]{1,48}\.(png|jpg))"  # a picture on a wall: a built-in one or a file of the space
 AVATAR_PATTERN = r"builtin:[a-z0-9_-]{1,32}"  # a built-in avatar
 ICON_PATTERN = r"[a-z0-9-]{1,40}"  # an icon of the app

@@ -125,25 +125,26 @@ def cmd_rounding() -> None:
     print("rounding: no fused multiply-adds in the voxel builder")
 
 
-# The piece library (docs/pieces.md) and the app's copy of its JSON files,
+# The piece library (docs/pieces.md) and the app's copy of what it reads of it,
 # made on every import of the client and not committed.
 PIECE_LIBRARY = ROOT / "server" / "internal" / "pieces" / "library"
 APP_PIECES = CLIENT / "creator" / "pieces"
 
 
 def copy_piece_library() -> None:
-    """The templates, When/Then steps and block font the editor reads
-    (res://creator/pieces). Only changed files are written, so Godot does
-    not import the rest again."""
-    APP_PIECES.mkdir(parents=True, exist_ok=True)
-    want = {p.name: p.read_bytes() for p in PIECE_LIBRARY.glob("*.json")}
-    for old in APP_PIECES.glob("*.json"):
-        if old.name not in want:
-            old.unlink()
-    for name, data in want.items():
-        path = APP_PIECES / name
-        if not path.exists() or path.read_bytes() != data:
-            path.write_bytes(data)
+    """The templates, When/Then steps, block font and built-in pictures the
+    editor reads (res://creator/pieces). Only changed files are written, so
+    Godot does not import the rest again."""
+    for kind in ("*.json", "pictures/*.png"):
+        want = {p.relative_to(PIECE_LIBRARY): p.read_bytes() for p in PIECE_LIBRARY.glob(kind)}
+        for old in APP_PIECES.glob(kind):
+            if old.relative_to(APP_PIECES) not in want:
+                old.unlink()
+        for name, data in want.items():
+            path = APP_PIECES / name
+            if not path.exists() or path.read_bytes() != data:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
 
 
 def cmd_new_space(folder: Path, title: str, size: float, voxel: float, force: bool) -> None:

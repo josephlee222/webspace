@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from gltfgen import wedge_hull
+from pictures import png
 from spacegen import SpaceScene, build_space, wsd
 from vox_import import read_vox
 from voxel import Palette, VoxelGrid
@@ -175,6 +176,22 @@ class ExportTest(unittest.TestCase):
             self.assertEqual(doc["layers"][0]["materials"]["water"], [3, {"index": 5, "flow": [0, -1.5]}])
             for name, data in scene.logic_files.items():
                 self.assertEqual((folder / name).read_bytes(), data, name)
+
+    def test_pictures_hang_built_in_ones_and_files(self):
+        scene, manifest = small_scene()
+        with tempfile.TemporaryDirectory() as tmp:
+            photo = Path(tmp) / "cat.png"
+            photo.write_bytes(png(np.zeros((4, 6, 3), dtype=np.uint8)))
+            scene.picture("hall", "builtin:hills", (0.0, 1.0, -3.9), 2.0, frame="#6e4c35")
+            scene.picture("cat", photo, (3.9, 1.0, 0.0), 1.5, yaw=-90.0, lit=True)
+            folder = Path(tmp) / "small"
+            doc = export(scene, manifest, folder)
+            self.assertEqual(doc["version"], 10)
+            self.assertEqual(doc["pictures"], [
+                {"name": "hall", "file": "builtin:hills", "size": 2, "frame": "#6e4c35", "position": [0, 1, -3.9]},
+                {"name": "cat", "file": "pictures/cat.png", "size": 1.5, "lit": True, "position": [3.9, 1, 0], "yaw": -90}])
+            self.assertEqual((folder / "pictures/cat.png").read_bytes(), photo.read_bytes())
+            self.assertEqual(wsd("build", str(folder)), 0)
 
     def test_neon_is_written_as_it_was_given(self):
         neon = {"strength": 2.5, "spill": {"radius": 3, "strength": 1}, "anim": "pulse"}

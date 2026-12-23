@@ -486,8 +486,8 @@ TEST_CASE("Manifest: logic file on the manifest's origin only", "[manifest][logi
 
 TEST_CASE("Manifest: the credits of a remix", "[manifest][credits]") {
     const auto credits_of = [](std::string_view credits) {
-        const std::string json = R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"credits":)" +
-                                 std::string(credits) + "}";
+        const std::string json =
+            R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"credits":)" + std::string(credits) + "}";
         auto r = parse(json);
         REQUIRE(r.ok());
         return r.manifest->credits;

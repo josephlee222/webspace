@@ -41,6 +41,10 @@ type Set struct {
 	// -> the Interact prompt. Items showing other models (or none) are not.
 	Prompts map[string]string `json:"prompts,omitempty"`
 	Range   float64           `json:"range,omitempty"` // default contract.DefaultInteractRange
+	// Touch makes items something to walk into: when a visitor comes this
+	// close (metres, along the ground) to an item that shows a model, the
+	// room fires touch with event.index.
+	Touch float64 `json:"touch,omitempty"`
 }
 
 // SetGrid lays out Columns x Rows items from At: columns go along +X and
@@ -126,6 +130,9 @@ func checkSets(p *Public, file string, ps *problems) {
 		total += items
 		if !finite(s.Yaw, s.Range) || s.Range < 0 || s.Range > contract.MaxInteractRange {
 			ps.addf("%s: yaw must be a number and range 0 to %g m", label, contract.MaxInteractRange)
+		}
+		if !finite(s.Touch) || s.Touch < 0 || s.Touch > contract.MaxSetTouch {
+			ps.addf("%s.touch must be 0 to %g m", label, contract.MaxSetTouch)
 		}
 		if len(s.Models) == 0 || len(s.Models) > contract.MaxSetModels {
 			ps.addf("%s.models must name 1 to %d models", label, contract.MaxSetModels)
@@ -289,6 +296,7 @@ func (s *scope) doSetItem(a *action) error {
 			return err
 		}
 		e.markItem(a.name, i)
+		e.untouch(a.name, i)
 	}
 	return nil
 }
@@ -344,6 +352,7 @@ func (e *Engine) loadSetItems(n string, v expr.Value) {
 		if it != items[i] {
 			items[i] = it
 			e.markItem(n, i)
+			e.untouch(n, i)
 		}
 	}
 }

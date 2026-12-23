@@ -16,6 +16,7 @@ var list: VBoxContainer
 var empty: EmptyState
 var _lib: CreatorLibrary
 var _category := ""
+var _with_game := false
 
 
 func _init() -> void:
@@ -43,9 +44,11 @@ func _init() -> void:
 	B.add(add_scroll_body([search, tabs]), [list, empty])
 
 
-## Lists `lib`'s pieces (call before opening).
-func show_library(lib: CreatorLibrary) -> void:
+## Lists `lib`'s pieces (call before opening); the ones for a game only when
+## the space has one.
+func show_library(lib: CreatorLibrary, with_game: bool) -> void:
 	_lib = lib
+	_with_game = with_game
 	_fill()
 
 
@@ -55,7 +58,7 @@ func _fill() -> void:
 		c.queue_free()
 	if _lib == null:
 		return
-	var kinds := _lib.kinds(_category, search.text)
+	var kinds := _lib.kinds(_category, search.text, _with_game)
 	empty.visible = kinds.is_empty()
 	for kind in kinds:
 		var t := _lib.template(kind)

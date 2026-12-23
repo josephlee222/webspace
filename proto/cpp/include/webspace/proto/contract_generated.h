@@ -74,6 +74,7 @@ inline constexpr int kMaxSets = 16;  // prop sets of a space
 inline constexpr int kMaxSetItems = 256;  // items of a set
 inline constexpr int kMaxSetModels = 16;  // models of a set
 inline constexpr int kMaxSetLabel = 40;  // characters of an item's label
+inline constexpr double kMaxSetTouch = 4.0;  // metres from an item at which it is touched
 inline constexpr int kMaxHud = 6;  // stats a space declares
 inline constexpr int kMaxHudShown = 3;  // stats shown at once: the first whose `if` holds
 inline constexpr int kMaxHudLabel = 24;  // characters of a stat's label
@@ -144,7 +145,22 @@ inline constexpr int kMaxSavedKeepDays = 3650;  // saved data of a player who st
 // Pieces (docs/pieces.md).
 inline constexpr int kMaxPieces = 256;  // pieces of a space
 inline constexpr int kMaxPieceName = 16;  // characters; the name prefixes the names a piece makes
-inline constexpr int kMaxPieceSteps = 6;  // When/Then lines of one event
+inline constexpr int kMaxPieceSteps = 6;  // Then lines of one event or rule
+inline constexpr int kMaxPieceIfs = 3;  // If lines of one event or rule
+
+// Games (docs/game-rules.md).
+inline constexpr int kMaxGameTitle = 40;  // characters of a game's title
+inline constexpr int kMaxGameTeams = 4;  // teams of a game
+inline constexpr int kMaxTeamName = 16;  // characters of a team's name
+inline constexpr int kMaxGameRules = 24;  // When, If, Then rules of a game
+inline constexpr int kMaxGameCounters = 8;  // counters of a game
+inline constexpr int kMaxGameZones = 32;  // zone pieces of a game
+inline constexpr int kMaxGameLives = 20;  // lives each player starts a round with
+inline constexpr int kMaxGamePlayers = 16;  // players a round may wait for
+inline constexpr int kMaxGameTarget = 10000;  // the score a game is played to
+inline constexpr double kMinRoundSeconds = 15.0;  // the shortest round
+inline constexpr double kMaxRoundSeconds = 3600.0;  // the longest round: every round ends when its time is up
+inline constexpr int kMaxRoundWait = 60;  // seconds counted down before a round
 
 // People.
 inline constexpr int kMaxChatRunes = 500;  // characters of a chat message
@@ -211,25 +227,34 @@ inline constexpr const char* kPieceCategories[] = {
 };
 inline constexpr const char* kPieceParamTypes[] = {
     "text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn",
-    "piece", "avatar", "sound", "steps", "lines", "questions",
+    "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter",
 };
 // names a parameter may not take
 inline constexpr const char* kPieceBuiltins[] = {
-    "name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player",
+    "name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player", "in_game", "teams",
+    "team_colours", "home",
 };
+
+// Games (docs/game-rules.md).
+// who wins a round: most points when the time is up, first to a score, last one standing, everyone together
+inline constexpr const char* kGameWins[] = {"most", "first", "last", "together"};
+// a round starts by itself once enough people are here, or when a rule or button starts it
+inline constexpr const char* kGameStarts[] = {"auto", "button"};
+// who a Then line is for; teams stands for team1 to team4 in a line's choices
+inline constexpr const char* kGameWho[] = {"player", "team", "everyone", "teams", "score", "nobody"};
 
 // voxspace.json (docs/voxel-spaces.md).
 // the sections of "logic" that map names to entries, as in logic.json
 inline constexpr const char* kSourceLogicSections[] = {"things", "lights", "panes", "sounds", "portals"};
 // what else "logic" may hold
-inline constexpr const char* kSourceLogicValues[] = {"hud", "min_app", "palettes"};
+inline constexpr const char* kSourceLogicValues[] = {"hud", "game", "min_app", "palettes"};
 // an npcs[] entry's, besides its name and place
 inline constexpr const char* kSourceNpcFields[] = {
     "title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible",
 };
 // a sets[] entry's, besides its name and models
 inline constexpr const char* kSourceSetFields[] = {
-    "positions", "grid", "yaw", "initial", "labels", "prompts", "range",
+    "positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch",
 };
 // a canvases[] entry's, besides its name and place
 inline constexpr const char* kSourceCanvasFields[] = {

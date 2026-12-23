@@ -210,6 +210,24 @@ class ExportTest(unittest.TestCase):
             self.assertEqual(wsd("build", "--out", again, kept), 0)
             self.assertEqual((again / "logic.json").read_bytes(), (folder / "logic.json").read_bytes())
 
+    def test_round_zones_touch_and_a_game(self):
+        plain, manifest = small_scene()
+        scene, _ = small_scene()
+        scene.zone("ring", (-3, 0, -3), (-1, 2, -1), drum=True)
+        coin = VoxelGrid((-0.25, 0, -0.25), (0.25, 0.5, 0.25), 0.125, palette())
+        coin.box((-0.125, 0, -0.125), (0.125, 0.25, 0.125), "lamp")
+        scene.prop_set("coins", {"coin": coin}, positions=[(2, 0, 2)], initial="coin", touch=0.9)
+        scene.logic["game"] = {"title": "Coin rush"}
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, kept = Path(tmp) / "small", Path(tmp) / "source"
+            self.assertEqual(export(plain, manifest, Path(tmp) / "plain")["version"], 9, "older servers build it")
+            self.assertEqual(build_space(scene, folder, manifest, 160_000, export=kept), 0)
+            self.assertEqual(json.loads((kept / SOURCE).read_text(encoding="utf-8"))["version"], 10)
+            logic = json.loads((folder / "logic.json").read_text(encoding="utf-8"))
+            self.assertTrue(logic["zones"]["ring"]["round"])
+            self.assertEqual(logic["sets"]["coins"]["touch"], 0.9)
+            self.assertEqual(logic["game"], {"title": "Coin rush"})
+
     def test_auto_collide_leaves_the_boxes_to_the_build(self):
         scene, manifest = small_scene()
         with tempfile.TemporaryDirectory() as tmp:

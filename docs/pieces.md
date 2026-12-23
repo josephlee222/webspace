@@ -51,9 +51,15 @@ Places that pieces ask for (coins, checkpoints, a race's finish, where an NPC wa
 | `field_of_plots` | Games | Plots to plant, grow and harvest for coins | `rows`, `columns`, `crop` (carrot, wheat, pumpkin, berry), `start_coins` |
 | `quiz_board` | Games | A board that asks everyone near it your questions, with points for right answers | `title`, `questions` (`{"q", "answers", "correct"}`, 2 to 4 answers, `correct` counts from 0), `seconds` |
 | `scoreboard` | Games | A board of the best players of a game piece | `game` (a coin hunt, race, field or quiz), `rows`, `title` |
+| `team_start` | Games | A pad in a team's colour where its players start | `team` (any, team1 to team4) |
+| `zone` | Games | An area on the ground that knows who is inside, for a game's rules | `shape` (ring, box), `width`, `depth`, `height`, `colour`, `shown` |
+| `pickup` | Games | Things to run into (a prop set) that give points, a life or a counter; needs a game | `gives`, `amount`, `counter`, `respawn` (seconds; 0 next round), `look` (coin, heart, star, gem, key), `colour`, `more` (places) |
+| `hazard` | Games | Lava, spikes, water or a hidden area that sends people back or takes a life | `look`, `width`, `depth`, `height`, `does` (send back, take a life, nothing) |
+| `checkpoint` | Games | A flag; hazards send people back to the last one they reached | `colour` |
+| `round_board` | Games | The clock, the scores and the last winners; needs a game | `rows` |
 | `build_bench` | Games | A canvas visitors build on together ([logic.md](logic.md#canvases)) | `size` (blocks a side), `cube` (tiny, small, medium), `builders` (everyone, nobody), `keep` |
 
-Game pieces keep each player's score in a saved player variable named `<piece>_score`, which a scoreboard ranks and a When/Then line can add to.
+Game pieces keep each player's score in a saved player variable named `<piece>_score`, which a scoreboard ranks and a When/Then line can add to. Games with teams, rounds and winners are in [game-rules.md](game-rules.md).
 
 ## When / Then
 
@@ -81,6 +87,8 @@ Buttons and pads take short lists instead of rules: when something happens (pres
 | `add_score` | `game`, `by` | Adds points to the visitor's score in a game piece |
 | `emit` | `event` | Fires an `emit` event your own rules can answer |
 
+Lines may have conditions (0.5.0): `"press": {"if": [{"is": "door_open", "door": "shed", "not": true}], "then": [...]}` runs the lines only when every one of up to 3 If lines holds. The If lines, and more Then lines for points, lives and rounds, are in [game-rules.md](game-rules.md#rules).
+
 The built-in sounds are `chime`, `click`, `coin`, `door`, `fanfare` and `whoosh` (made by `tools/gltfgen/piece_sounds.py`).
 
 ## Your own rules beside the pieces
@@ -106,7 +114,7 @@ To add rules of your own, keep that `include` in your `logic/rules.json` and wri
 
 Generated models are never written to the folder: the build makes them every time.
 
-**Oldest app.** A space's `min_app` becomes the newest one its pieces need, so older apps are turned away only when a piece truly needs a newer app: a build bench or a neon sign needs 0.4.0, a coin hunt, race, field or quiz 0.3.0, and the rest open in any app. A `logic.min_app` you set yourself is never lowered.
+**Oldest app.** A space's `min_app` becomes the newest one its pieces need, so older apps are turned away only when a piece truly needs a newer app: a build bench or a neon sign needs 0.4.0, a coin hunt, race, field or quiz 0.3.0, a game or one of its pieces 0.5.0, and the rest open in any app. A `logic.min_app` you set yourself is never lowered.
 
 ## Writing a new piece
 
@@ -138,14 +146,17 @@ A piece is a `webspace-piece/1` file in `server/internal/pieces/library/<kind>.j
 | `min_app` | The oldest app the piece works in |
 | `yaw_step` | `90`: the piece turns only in quarter turns |
 | `answers` | The events other pieces' When/Then lines may send it: a `show` line sends `<name>_show`, so a piece that answers `show` has a rule `{"when": "emit", "name": "${name}_show", ...}` |
-| `params` | What the inspector shows: `name`, `type`, `title`, `default`, `help`, and per type `min`, `max`, `max_length`, `choices`, `kinds` or `answers` (which pieces a `piece` may name), `min_items`, `max_items`, `player` (steps: there is a visitor), `charset` (`font`: block letters), `optional` |
+| `events` | What can happen at it, for a game's When lines: `{"enter": {"when": "zone.enter", "zone": "${name}"}}` |
+| `uses` | Shared parts it needs once however many pieces ask (`library/shared/<name>.json`): `back`, the way back to a start or a checkpoint |
+| `game` | `true`: only for a space with a `game` |
+| `params` | What the inspector shows: `name`, `type`, `title`, `default`, `help`, and per type `min`, `max`, `max_length`, `choices`, `kinds`, `answers` or `event` (which pieces a `piece` may name), `min_items`, `max_items`, `player` (steps: there is a visitor), `charset` (`font`: block letters), `optional` |
 | `values` | Values worked out from the settings, such as a crop's price: `{"price": {"$lookup": "crop", "in": {"carrot": 5, "wheat": 3}}}` |
 | `example` | A position, yaw, settings and `with` (other pieces it needs): its expected expansion and the piece's logic test build it |
 | `build` | What the piece becomes: the source lists (`spawns`, `portals`, `lights`, `colliders`, `props`, `zones`, `interactables`, `panes`, `npcs`, `sets`, `canvases`), `logic` (`things`, `lights`, `panes`, `sounds`, `portals`, `palettes`, `hud`), `nav`, `rules` (the sections of a rules file) and `files` (path: JSON, or `{"$library": "sounds/x.wav"}`) |
 
-Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `choice`, `point` (a place, or `null` for none when the default is `null`), `points`, `spawn`, `piece`, `avatar`, `sound`, `steps`, `lines`, `questions`.
+Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `choice`, `point` (a place, or `null` for none when the default is `null`), `points`, `spawn`, `piece`, `avatar`, `sound`, `steps`, `lines`, `questions`, `who`, `team`, `counter` (for a game).
 
-**Substitution.** A string that is exactly `${setting}` becomes the setting's value (a number stays a number, a list a list); inside longer text it is written as text (`"${name}_door"`). The piece's `name`, `kind`, `x`, `y`, `z`, `yaw` and `position` are always there; `${coins.count}` is a list's length and `${cp.0}` an item. Keys are substituted too.
+**Substitution.** A string that is exactly `${setting}` becomes the setting's value (a number stays a number, a list a list); inside longer text it is written as text (`"${name}_door"`). The piece's `name`, `kind`, `x`, `y`, `z`, `yaw` and `position` are always there, and so are `in_game`, `teams` (names), `team_colours` (four colours, the defaults without teams) and `home` (the spawn point everyone starts at); `${coins.count}` is a list's length and `${cp.0}` an item. Keys are substituted too.
 
 | Operator | Gives |
 | --- | --- |
@@ -154,11 +165,12 @@ Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `
 | `{"$box": [[lo], [hi]]}` | A zone box (`lo`, `hi`) round the piece, turned; or round `"from"` |
 | `{"$yaw": d}` | The piece's yaw plus `d`, from 0 to 360 |
 | `{"$sum": [a, b]}`, `{"$mul": [a, b]}` | Arithmetic on numbers and settings |
+| `{"$round": x}` | The nearest whole number, for sizes in cubes |
 | `{"$if": "setting", "then": x, "else": y}` | `x` when the setting is set (true, not 0, not empty), else `y`; `"is"` or `"not"` compare it with a value. Without `else` the item or key is left out |
 | `{"$lookup": "setting", "in": {...}}` | The table's entry for the setting's value |
 | `{"$each": "list", "as": "cp", "do": x}` | In a list: `x` once per item, with `${cp}`, `${i}` (from 0) and `${n}` (from 1) |
 | `{"$steps": "press"}` | In a list of actions: the When/Then lines of a `steps` setting, each from the library's `steps.json` |
-| `"$model": {...}` | In an object (a prop or a set model): a generated model, `voxel` (0.0625 to 1 m), `colours`, `materials`, `boxes` (`[[x, y, z], [x, y, z], colour]` in cubes, the high corner left out) and `letters` (`text`, `colour`, `at`, `depth`, `plane`: `up` or `flat`); it adds `file`, `voxel` and `bounds` |
+| `"$model": {...}` | In an object (a prop or a set model): a generated model, `voxel` (0.0625 to 1 m), `colours`, `materials`, `boxes` (`[[x, y, z], [x, y, z], colour]` in cubes, the high corner left out), `tiles` (`lo`, `hi`, `every` `[x, z]` and `boxes`: as many whole tiles as fit, or with `clip` cut off at the edge), `rings` (`at`, `outer`, `inner`, `height`, `colour`) and `letters` (`text`, `colour`, `at`, `depth`, `plane`: `up` or `flat`); it adds `file`, `voxel` and `bounds` |
 
 Prefix every name the piece makes with `${name}`, keep sounds under `sounds/pieces/`, pane documents under `panes/pieces/`, and data files as `logic/${name}_<what>.json`.
 
@@ -176,4 +188,5 @@ Only wsd expands pieces (`server/internal/pieces`). The app's editor draws its o
 
 - [voxel-spaces.md](voxel-spaces.md): the rest of `voxspace.json`
 - [logic.md](logic.md): what the pieces' rules can do, and `include`
+- [game-rules.md](game-rules.md): rounds, teams and When / If / Then rules
 - [games.md](games.md): game spaces by hand

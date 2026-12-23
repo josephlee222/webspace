@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/josephlee222/webspace/server/internal/pieces"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -29,7 +30,7 @@ func TestColourTableIsTheSRGBCurve(t *testing.T) {
 }
 
 // messageCase is a broken source and what Check says about it
-// (testdata/messages.json). -update rewrites the messages; add a case with
+// (testdata/messages.json, game_messages.json). -update rewrites the messages; add a case with
 // an empty message and run it once.
 type messageCase struct {
 	What    string          `json:"what"`
@@ -38,7 +39,27 @@ type messageCase struct {
 }
 
 func TestCheckMessages(t *testing.T) {
-	const path = "testdata/messages.json"
+	checkMessages(t, "testdata/messages.json", func(doc *pyjson.Object) error {
+		_, err := Check(doc)
+		return err
+	})
+}
+
+// TestGameMessages: what a creator reads when a game's teams, rounds or rules
+// don't fit together. Pieces and games turn into rules before Check.
+func TestGameMessages(t *testing.T) {
+	lib, err := pieces.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkMessages(t, "testdata/game_messages.json", func(doc *pyjson.Object) error {
+		_, err := lib.Expand(doc, nil)
+		return err
+	})
+}
+
+func checkMessages(t *testing.T, path string, check func(doc *pyjson.Object) error) {
+	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -49,13 +70,13 @@ func TestCheckMessages(t *testing.T) {
 	}
 	var lines []string
 	for _, c := range cases {
-		doc, err := pyjson.Parse(c.Doc)
+		v, err := pyjson.Parse(c.Doc)
 		if err != nil {
 			t.Fatalf("%s: %v", c.What, err)
 		}
-		_, err = Check(doc)
+		err = check(v.(*pyjson.Object))
 		if err == nil {
-			t.Errorf("%s: Check took it (want: %s)", c.What, c.Message)
+			t.Errorf("%s: it was taken (want: %s)", c.What, c.Message)
 			continue
 		}
 		if !*update && err.Error() != c.Message {

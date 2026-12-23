@@ -57,8 +57,10 @@ from spacegen import SpaceScene
 from voxel import AIR, Palette, VoxelGrid
 
 FORMAT = "webspace-voxspace"
-# What each version added is in docs/voxel-spaces.md; wsd reads them all.
-VERSION = 9
+# What each version added is in docs/voxel-spaces.md; wsd reads them all. A
+# scene that uses nothing newer is saved as 9, which servers from 0.4.0 build.
+VERSION = 10
+PLAIN_VERSION = 9
 DISTRICT_FOLDER = "districts"
 DISTRICT_JOBS_MAX = 4  # districts laid out at once: each holds its own voxels
 SOURCE = "voxspace.json"
@@ -292,7 +294,9 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
             out["yaw"] = r(item["yaw"])
         return out
 
-    doc = {"format": FORMAT, "version": VERSION,
+    newest = (any(z["round"] for z in scene.zones) or any("touch" in st for st in scene.sets)
+              or "game" in (scene.logic or {}))
+    doc = {"format": FORMAT, "version": VERSION if newest else PLAIN_VERSION,
            "manifest": {k: v for k, v in manifest.items() if k not in ("format", "scene")},
            "budget": {"triangles": int(tri_max)}}
     if scene.voxel_materials is not None:
@@ -330,7 +334,8 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
             props.append(entry)
         doc["props"] = props
     if scene.zones:
-        doc["zones"] = [{"name": z["name"], "box": {"lo": _clean(z["lo"]), "hi": _clean(z["hi"])}} for z in scene.zones]
+        doc["zones"] = [{"name": z["name"], "box": {"lo": _clean(z["lo"]), "hi": _clean(z["hi"])},
+                         **({"round": True} if z["round"] else {})} for z in scene.zones]
     if scene.interactables:
         items = []
         for it in scene.interactables:

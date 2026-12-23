@@ -1,0 +1,255 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 10,
+    "manifest": {
+      "title": "Checkpoint"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      },
+      {
+        "name": "half",
+        "title": "",
+        "position": [
+          0.0,
+          0.0,
+          -4.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "logic": {
+      "sounds": {
+        "piece_chime": {
+          "file": "sounds/pieces/chime.wav",
+          "volume": 0.8
+        },
+        "piece_whoosh": {
+          "file": "sounds/pieces/whoosh.wav",
+          "volume": 0.8
+        }
+      },
+      "min_app": "0.5.0"
+    },
+    "props": [
+      {
+        "name": "half_flag",
+        "position": [
+          0.0,
+          0.0,
+          -4.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/half/half_flag.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.25,
+            0.0,
+            -1.25
+          ],
+          "hi": [
+            1.25,
+            2.25,
+            1.25
+          ]
+        }
+      },
+      {
+        "name": "pool",
+        "position": [
+          0.0,
+          0.0,
+          -8.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/pool/pool.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.5,
+            0.0,
+            -1.5
+          ],
+          "hi": [
+            1.5,
+            0.25,
+            1.5
+          ]
+        },
+        "materials": {
+          "water": [
+            {
+              "index": 1
+            }
+          ]
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "half",
+        "box": {
+          "lo": [
+            -1.25,
+            -0.25,
+            -5.25
+          ],
+          "hi": [
+            1.25,
+            2.5,
+            -2.75
+          ]
+        },
+        "round": true
+      },
+      {
+        "name": "pool",
+        "box": {
+          "lo": [
+            -1.5,
+            -0.25,
+            -9.5
+          ],
+          "hi": [
+            1.5,
+            0.75,
+            -6.5
+          ]
+        }
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "private_player_vars": {
+          "back_spot": ""
+        },
+        "procs": {
+          "go_start": {
+            "player": true,
+            "do": [
+              {
+                "teleport": "start"
+              }
+            ]
+          },
+          "go_back": {
+            "player": true,
+            "do": [
+              {
+                "if": "player.back_spot != ''",
+                "then": [
+                  {
+                    "teleport": "{{player.back_spot}}"
+                  }
+                ],
+                "else": [
+                  {
+                    "call": "go_start"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "rules": [
+          {
+            "when": "zone.enter",
+            "zone": "half",
+            "if": "player.back_spot != 'half'",
+            "do": [
+              {
+                "set_player": "back_spot",
+                "to": "'half'"
+              },
+              {
+                "sound": "piece_chime",
+                "to": "player.id"
+              },
+              {
+                "toast": "Checkpoint",
+                "to": "player.id"
+              }
+            ]
+          },
+          {
+            "when": "zone.enter",
+            "zone": "pool",
+            "do": [
+              {
+                "sound": "piece_whoosh",
+                "to": "player.id"
+              },
+              {
+                "call": "go_back"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "sounds/pieces/chime.wav": {
+      "sha256": "87ed5e26788566593e3117079524554c48801b0934545ef3cfc9fc08d8fa9a12",
+      "bytes": 39734
+    },
+    "sounds/pieces/whoosh.wav": {
+      "sha256": "300e3917134ba78dffd9567efc2cc7e73415cace476599401ac9d8148def8f82",
+      "bytes": 26504
+    }
+  },
+  "models": {
+    "pieces/half/half_flag.vox": {
+      "sha256": "0e7fc24fa991e53dd3fd8efb389d60e8bde73a3843af70ec284cec45e260c09b",
+      "bytes": 1899,
+      "cubes": {
+        "#f08c28": 144,
+        "#e8ecf2": 18
+      }
+    },
+    "pieces/pool/pool.vox": {
+      "sha256": "746b95a8469551d4780fe88d524661a4afb18ab10dd1fecafb55a5d8dab76ab7",
+      "bytes": 3923,
+      "cubes": {
+        "#2f86d6": 484,
+        "#b9b2a3": 184
+      }
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "zone",
+  "title": "Zone",
+  "category": "games",
+  "summary": "An area that knows who is inside, for the game's rules",
+  "min_app": "0.5.0",
+  "yaw_step": 90,
+  "events": {"enter": {"when": "zone.enter", "zone": "${name}"}, "leave": {"when": "zone.exit", "zone": "${name}"}},
+  "params": [
+    {"name": "shape", "type": "choice", "title": "Shape", "choices": ["ring", "box"], "default": "ring"},
+    {"name": "width", "type": "number", "title": "Width (m)", "min": 1, "max": 16, "default": 5},
+    {
+      "name": "depth",
+      "type": "number",
+      "title": "Depth (m)",
+      "min": 1,
+      "max": 16,
+      "help": "For a box; a ring is as deep as it is wide",
+      "default": 5
+    },
+    {"name": "height", "type": "number", "title": "Height (m)", "min": 0.5, "max": 20, "default": 3},
+    {"name": "colour", "type": "colour", "title": "Colour", "default": "#ffd166"},
+    {"name": "shown", "type": "bool", "title": "Shown on the ground", "default": true}
+  ],
+  "values": {
+    "deep": {"$if": "shape", "is": "ring", "then": "${width}", "else": "${depth}"},
+    "x0": {"$round": {"$mul": ["${width}", -4]}},
+    "x1": {"$round": {"$mul": ["${width}", 4]}},
+    "z0": {"$round": {"$mul": ["${deep}", -4]}},
+    "z1": {"$round": {"$mul": ["${deep}", 4]}},
+    "xa": {"$round": {"$sum": ["${x0}", 2]}},
+    "xb": {"$round": {"$sum": ["${x1}", -2]}},
+    "za": {"$round": {"$sum": ["${z0}", 2]}},
+    "zb": {"$round": {"$sum": ["${z1}", -2]}}
+  },
+  "example": {
+    "name": "hold",
+    "position": [0, 0, 0],
+    "settings": {"width": 6},
+    "with": [
+      {"kind": "team_start", "name": "red1", "position": [-8, 0, 0], "yaw": 270, "settings": {"team": "team1"}},
+      {"kind": "team_start", "name": "blue1", "position": [8, 0, 0], "yaw": 90, "settings": {"team": "team2"}}
+    ],
+    "game": {
+      "title": "Hold the middle",
+      "teams": [{"name": "Red", "colour": "#e5484d"}, {"name": "Blue", "colour": "#3e7bfa"}],
+      "round": {"seconds": 60, "players": 2, "wait": 3},
+      "win": {"by": "first", "target": 5},
+      "rules": [
+        {
+          "when": {"on": "every", "seconds": 1},
+          "if": [{"is": "only_in", "zone": "hold"}],
+          "then": [{"do": "points", "who": "team", "by": 1}]
+        }
+      ]
+    }
+  },
+  "build": {
+    "zones": [
+      {
+        "name": "${name}",
+        "box": {
+          "$box": [
+            [{"$mul": ["${width}", -0.5]}, -0.25, {"$mul": ["${deep}", -0.5]}],
+            [{"$mul": ["${width}", 0.5]}, "${height}", {"$mul": ["${deep}", 0.5]}]
+          ]
+        },
+        "round": {"$if": "shape", "is": "ring", "then": true}
+      }
+    ],
+    "props": [
+      {
+        "$if": "shown",
+        "then": {
+          "name": "${name}_line",
+          "$model": {
+            "voxel": 0.125,
+            "colours": ["${colour}"],
+            "materials": {"glow": [{"index": 1, "strength": 1.4, "spill": 0.6}]},
+            "rings": {
+              "$if": "shape",
+              "is": "ring",
+              "then": [{"at": [0, 0, 0], "outer": "${x1}", "inner": "${xb}", "height": 1, "colour": 1}],
+              "else": []
+            },
+            "boxes": {
+              "$if": "shape",
+              "is": "box",
+              "then": [
+                [["${x0}", 0, "${z0}"], ["${x1}", 1, "${za}"], 1],
+                [["${x0}", 0, "${zb}"], ["${x1}", 1, "${z1}"], 1],
+                [["${x0}", 0, "${z0}"], ["${xa}", 1, "${z1}"], 1],
+                [["${xb}", 0, "${z0}"], ["${x1}", 1, "${z1}"], 1]
+              ],
+              "else": []
+            }
+          },
+          "position": {"$at": [0, 0, 0]},
+          "yaw": {"$yaw": 0}
+        }
+      }
+    ]
+  }
+}

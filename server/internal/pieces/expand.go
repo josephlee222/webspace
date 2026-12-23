@@ -55,19 +55,27 @@ func newer(a, b string) bool {
 	return slices.Compare(va[:], vb[:]) > 0
 }
 
-// Check checks pieces[] (kinds, names, places, settings); Expand does too.
+// Check checks pieces[] (kinds, names, places, settings) and game; Expand
+// does too.
 func (l *Library) Check(doc *pyjson.Object) error {
-	_, err := l.entries(doc)
+	_, _, err := l.entries(doc)
 	return err
 }
 
-func (l *Library) entries(doc *pyjson.Object) ([]entry, error) {
+// spawnKinds are the pieces that are also spawn points.
+var spawnKinds = []string{"spawn", "team_start", "checkpoint"}
+
+func (l *Library) entries(doc *pyjson.Object) ([]entry, *game, error) {
+	g, err := parseGame(doc)
+	if err != nil {
+		return nil, nil, err
+	}
 	raw, has := doc.Get("pieces")
 	list, ok := raw.([]any)
 	if has && (!ok || len(list) > contract.MaxPieces) {
-		return nil, errf("pieces lists at most %d pieces", contract.MaxPieces)
+		return nil, nil, errf("pieces lists at most %d pieces", contract.MaxPieces)
 	}
-	c := &ctx{kinds: map[string]string{}, spawns: map[string]bool{}}
+	c := &ctx{kinds: map[string]string{}, spawns: map[string]bool{}, game: g}
 	for _, s := range objList(get(doc, "spawns")) {
 		if o, ok := s.(*pyjson.Object); ok {
 			if n, ok := get(o, "name").(string); ok {
@@ -80,38 +88,50 @@ func (l *Library) entries(doc *pyjson.Object) ([]entry, error) {
 			n, _ := get(p, "name").(string)
 			k, _ := get(p, "kind").(string)
 			c.kinds[n] = k
-			if k == "spawn" {
+			if slices.Contains(spawnKinds, k) {
 				c.spawns[n] = true
 			}
 		}
 	}
 	names := map[string]bool{}
+	zones := 0
 	var out []entry
 	for i, pv := range list {
 		w := fmt.Sprintf("pieces[%d]", i)
 		piece, ok := pv.(*pyjson.Object)
 		if !ok {
-			return nil, errf("%s must be an object", w)
+			return nil, nil, errf("%s must be an object", w)
 		}
 		if k := unknownKey(piece, []string{"kind", "name", "position", "yaw", "settings"}); k != "" {
-			return nil, errf("%s: unknown key %s", w, pyjson.ReprString(k))
+			return nil, nil, errf("%s: unknown key %s", w, pyjson.ReprString(k))
 		}
 		kind, _ := get(piece, "kind").(string)
 		t, ok := l.Templates[kind]
 		if !ok {
-			return nil, errf("%s.kind %s is not in the piece library (made by a newer kit?)", w, pyjson.ReprValue(get(piece, "kind")))
+			return nil, nil, errf("%s.kind %s is not in the piece library (made by a newer kit?)", w, pyjson.ReprValue(get(piece, "kind")))
 		}
 		name, isStr := get(piece, "name").(string)
 		if !isStr || !reLogicName.MatchString(name) || len(name) > contract.MaxPieceName {
-			return nil, errf("%s.name is letters, digits and _, starting with a letter, at most %d long", w, contract.MaxPieceName)
+			return nil, nil, errf("%s.name is letters, digits and _, starting with a letter, at most %d long", w, contract.MaxPieceName)
 		}
 		if names[name] {
-			return nil, errf("%s.name %s is used twice", w, pyjson.ReprString(name))
+			return nil, nil, errf("%s.name %s is used twice", w, pyjson.ReprString(name))
 		}
 		names[name] = true
+		if g != nil && (name == "game" || strings.HasPrefix(name, "game_") || strings.HasPrefix(name, "count_")) {
+			return nil, nil, errf("%s.name: names in a game can't be game or start with game_ or count_", w)
+		}
+		if get(t, "game") == true && g == nil {
+			return nil, nil, errf("%s: a %s is for a game (add \"game\" to voxspace.json)", w, strings.ReplaceAll(kind, "_", " "))
+		}
+		if kind == "zone" {
+			if zones++; zones > contract.MaxGameZones {
+				return nil, nil, errf("%s: at most %d zones", w, contract.MaxGameZones)
+			}
+		}
 		w = fmt.Sprintf("pieces[%d] (%s)", i, name)
 		if !isPoint(get(piece, "position")) {
-			return nil, errf("%s.position must be [x, y, z] in metres", w)
+			return nil, nil, errf("%s.position must be [x, y, z] in metres", w)
 		}
 		yaw, ok := piece.Get("yaw")
 		if !ok {
@@ -119,18 +139,49 @@ func (l *Library) entries(doc *pyjson.Object) ([]entry, error) {
 		}
 		y, _ := pyjson.Number(yaw)
 		if !isNum(yaw) || y < -360 || y > 360 {
-			return nil, errf("%s.yaw is degrees, -360 to 360", w)
+			return nil, nil, errf("%s.yaw is degrees, -360 to 360", w)
 		}
 		if n, _ := pyjson.Number(get(t, "yaw_step")); n == 90 && math.Mod(y, 90) != 0 {
-			return nil, errf("%s.yaw: a %s turns in quarter turns (0, 90, 180 or 270)", w, kind)
+			return nil, nil, errf("%s.yaw: a %s turns in quarter turns (0, 90, 180 or 270)", w, kind)
 		}
 		s, err := l.settings(t, piece, w, c)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
+		}
+		if g != nil && kind == "pickup" {
+			if err := checkPickup(g, s, w); err != nil {
+				return nil, nil, err
+			}
 		}
 		out = append(out, entry{piece, t, s})
 	}
-	return out, nil
+	if g != nil {
+		if err := l.checkRules(g, c); err != nil {
+			return nil, nil, err
+		}
+	}
+	return out, g, nil
+}
+
+// homeSpawn is where everyone starts: manifest.spawn, else the first spawn
+// point that is not a team's or a checkpoint.
+func homeSpawn(doc *pyjson.Object, entries []entry) string {
+	if s := strOf(get(asObject(get(doc, "manifest")), "spawn")); s != "" {
+		return s
+	}
+	for _, s := range objList(get(doc, "spawns")) {
+		if n := strOf(get(asObject(s), "name")); n != "" {
+			return n
+		}
+	}
+	for _, kind := range spawnKinds {
+		for _, en := range entries {
+			if get(en.piece, "kind") == kind {
+				return strOf(get(en.piece, "name"))
+			}
+		}
+	}
+	return ""
 }
 
 // turn is cos and sin of yaw degrees, exact on quarter turns.
@@ -206,6 +257,8 @@ type expander struct {
 	models map[string][]byte
 	extra  []any
 	base   env
+	game   *game
+	kinds  map[string]string // every piece's kind
 }
 
 func (x *expander) lookup(p string, e env) (any, error) {
@@ -437,6 +490,25 @@ func (x *expander) op(d *pyjson.Object, e env) (any, error) {
 			return nil, errf("%s: $lookup %s has no %s", x.w, strOf(get(d, "$lookup")), pyjson.ReprString(key))
 		}
 		return x.value(get(table, key), e)
+	case d.Has("$round"):
+		v, err := x.value(get(d, "$round"), e)
+		if err != nil {
+			return nil, err
+		}
+		f, ok := pyjson.Number(v)
+		if !ok {
+			return nil, errf("%s: $round takes a number", x.w)
+		}
+		return pyjson.Int(math.Floor(f + 0.5)), nil
+	case d.Has("$event"):
+		// What another piece calls something that happens at it, as a rule's
+		// when and filter.
+		of := strOf(e[strOf(get(d, "of"))])
+		ev, ok := asObject(get(x.lib.Templates[x.kinds[of]], "events")).Get(strOf(get(d, "$event")))
+		if !ok {
+			return nil, errf("%s: %s has no %s", x.w, of, strOf(get(d, "$event")))
+		}
+		return x.value(ev, env{"name": of})
 	case d.Has("$library"):
 		rel, err := x.value(get(d, "$library"), e)
 		if err != nil {
@@ -555,30 +627,8 @@ func (x *expander) steps(param string, e env) ([]any, error) {
 		return nil, err
 	}
 	player, _ := e["$player_"+param].(bool)
-	out := []any{}
-	for _, s := range objList(sv) {
-		step := s.(*pyjson.Object)
-		sd := get(x.lib.Steps, strOf(get(step, "do"))).(*pyjson.Object)
-		sub := x.base.with("owner", x.name, "player", player)
-		for _, k := range step.Keys() {
-			if k != "do" {
-				sub[k] = get(step, k)
-			}
-		}
-		do, err := x.list(objList(get(sd, "do")), sub)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, do...)
-		if b, ok := sd.Get("build"); ok {
-			part, err := x.value(b, sub)
-			if err != nil {
-				return nil, err
-			}
-			x.extra = append(x.extra, part)
-		}
-	}
-	return out, nil
+	ifs, then, _ := eventLines(sv)
+	return x.block(ifs, then, player, "")
 }
 
 func mergeMap(into *pyjson.Object, items any, what, w string) error {
@@ -626,17 +676,49 @@ func (l *Library) Expand(doc *pyjson.Object, src fs.FS) (*Expansion, error) {
 		}
 	}
 	exp := &Expansion{Doc: out, Models: map[string][]byte{}, Files: map[string][]byte{}}
-	if !pyjson.Truthy(get(doc, "pieces")) {
+	if !pyjson.Truthy(get(doc, "pieces")) && !doc.Has("game") {
 		return exp, nil
 	}
-	entries, err := l.entries(doc)
+	entries, g, err := l.entries(doc)
 	if err != nil {
 		return nil, err
 	}
-	rules := pyjson.NewObject()
-	files := pyjson.NewObject()
+	out.Delete("game")
+	m := &merger{doc: out, logic: objOf(out, "logic"), rules: pyjson.NewObject(), files: pyjson.NewObject()}
 	minApp := ""
-	logic := objOf(out, "logic")
+	needs := func(v string) {
+		if v != "" && (minApp == "" || newer(v, minApp)) {
+			minApp = v
+		}
+	}
+	home := homeSpawn(doc, entries)
+	kinds := map[string]string{}
+	common := env{"in_game": g != nil, "teams": []any{}, "team_colours": teamColours(g), "home": home}
+	if g != nil {
+		common["teams"] = g.strings(func(t team) string { return t.name })
+		common["game_title"], common["game_seconds"], common["game_players"] = g.title, g.seconds, pyjson.Int(g.players)
+		if g.title == "" {
+			common["game_title"] = "Scores"
+		}
+		rows := make([]string, len(g.teams))
+		for i := range rows {
+			rows[i] = fmt.Sprintf("[game_names[%d], game_scores[%d]]", i, i)
+		}
+		common["team_rows"] = "[" + strings.Join(rows, ", ") + "]"
+	}
+	used := map[string]bool{}
+	var parts []string // shared parts in the order they are first needed
+	use := func(names ...string) {
+		for _, n := range names {
+			if !used[n] {
+				used[n] = true
+				parts = append(parts, n)
+			}
+		}
+	}
+	for _, en := range entries {
+		kinds[strOf(get(en.piece, "name"))] = strOf(get(en.piece, "kind"))
+	}
 	for _, en := range entries {
 		name := strOf(get(en.piece, "name"))
 		w := "piece " + name
@@ -645,17 +727,17 @@ func (l *Library) Expand(doc *pyjson.Object, src fs.FS) (*Expansion, error) {
 		if !ok {
 			yawV = pyjson.Int(0)
 		}
-		x := &expander{lib: l, w: w, name: name, models: exp.Models}
+		x := &expander{lib: l, w: w, name: name, models: exp.Models, game: g, kinds: kinds}
 		x.yaw, _ = pyjson.Number(yawV)
 		for k := range 3 {
 			x.pos[k], _ = pyjson.Number(pos[k])
 		}
 		x.base = env{"name": name, "kind": get(en.piece, "kind"), "x": pos[0], "y": pos[1], "z": pos[2],
-			"yaw": yawV, "position": clone(pos)}
+			"yaw": yawV, "position": clone(pos)}.merge(common)
 		for _, k := range en.settings.Keys() {
 			x.base[k] = get(en.settings, k)
 		}
-		e := x.base.with()
+		e := x.lineEnv(en.t, en.settings, false)
 		for _, pv := range objList(get(en.t, "params")) {
 			p := pv.(*pyjson.Object)
 			if get(p, "type") == "steps" {
@@ -675,86 +757,44 @@ func (l *Library) Expand(doc *pyjson.Object, src fs.FS) (*Expansion, error) {
 		if err != nil {
 			return nil, err
 		}
-		parts := append([]any{first}, x.extra...)
-		if m := strOf(get(en.t, "min_app")); m != "" && (minApp == "" || newer(m, minApp)) {
-			minApp = m
-		}
-		for _, pv := range parts {
-			part, ok := pv.(*pyjson.Object)
-			if !ok {
-				return nil, errf("%s: a build must be an object", w)
-			}
-			for _, k := range ListKeys {
-				if v, ok := part.Get(k); ok {
-					cur, has := out.Get(k)
-					if !has {
-						cur = []any{}
-					}
-					out.Set(k, append(cur.([]any), objList(v)...))
-				}
-			}
-			if lv, ok := part.Get("logic"); ok {
-				lo, _ := lv.(*pyjson.Object)
-				for _, k := range lo.Keys() {
-					v := get(lo, k)
-					switch {
-					case k == "hud":
-						cur, has := logic.Get("hud")
-						if !has {
-							cur = []any{}
-						}
-						logic.Set("hud", append(cur.([]any), objList(v)...))
-					case slices.Contains(logicSections, k):
-						if err := mergeMap(objOf(logic, k), v, "logic."+k, w); err != nil {
-							return nil, err
-						}
-					default:
-						return nil, errf("%s: logic.%s can't come from a piece", w, k)
-					}
-				}
-			}
-			if nav, ok := part.Get("nav"); ok && !out.Has("nav") {
-				out.Set("nav", nav)
-			}
-			if rv, ok := part.Get("rules"); ok {
-				ro, _ := rv.(*pyjson.Object)
-				for _, k := range ro.Keys() {
-					v := get(ro, k)
-					switch {
-					case slices.Contains(rulesMaps, k):
-						if err := mergeMap(objOf(rules, k), v, "rules "+k, w); err != nil {
-							return nil, err
-						}
-					case slices.Contains(rulesLists, k):
-						cur, _ := rules.Get(k)
-						lst, _ := cur.([]any)
-						if cur == nil {
-							lst = []any{}
-						}
-						for _, it := range objList(v) {
-							if !slices.ContainsFunc(lst, func(a any) bool { return pyjson.Equal(a, it) }) {
-								lst = append(lst, it)
-							}
-						}
-						rules.Set(k, lst)
-					case k == "rules":
-						cur, has := rules.Get("rules")
-						if !has {
-							cur = []any{}
-						}
-						rules.Set("rules", append(cur.([]any), objList(v)...))
-					default:
-						return nil, errf("%s: rules.%s can't come from a piece", w, k)
-					}
-				}
-			}
-			if fv, ok := part.Get("files"); ok {
-				if err := mergeFiles(files, fv, w); err != nil {
-					return nil, err
-				}
-			}
+		needs(strOf(get(en.t, "min_app")))
+		use(strList(get(en.t, "uses"))...)
+		if err := m.add(w, append([]any{first}, x.extra...)); err != nil {
+			return nil, err
 		}
 	}
+	if g != nil {
+		needs(GameMinApp)
+		use("back")
+	}
+	if len(parts) > 0 && home == "" {
+		return nil, errf("add a spawn point: people start there and go back to it")
+	}
+	x := &expander{lib: l, w: "game", name: "game", models: exp.Models, game: g, kinds: kinds, base: common.with("name", "game")}
+	for _, n := range parts {
+		e := x.base.with()
+		if g != nil {
+			e.merge(g.env(entries, home))
+		}
+		part, err := x.value(get(l.Shared[n], "build"), e)
+		if err != nil {
+			return nil, err
+		}
+		if err := m.add("library part "+n, []any{part}); err != nil {
+			return nil, err
+		}
+	}
+	if g != nil {
+		made, err := l.gameParts(g, x, entries, home)
+		if err != nil {
+			return nil, err
+		}
+		if err := m.add("game", append(made, x.extra...)); err != nil {
+			return nil, err
+		}
+	}
+	setHome(out, entries, home)
+	logic, rules, files := m.logic, m.rules, m.files
 	if minApp != "" {
 		old := strOf(get(logic, "min_app"))
 		if old == "" || newer(minApp, old) {
@@ -802,6 +842,143 @@ func (l *Library) Expand(doc *pyjson.Object, src fs.FS) (*Expansion, error) {
 		}
 	}
 	return exp, nil
+}
+
+// teamColours are the game's team colours, and the usual ones after them.
+func teamColours(g *game) []any {
+	out := make([]any, len(defaultTeamColours))
+	for i, c := range defaultTeamColours {
+		out[i] = c
+		if g != nil && i < len(g.teams) {
+			out[i] = g.teams[i].colour
+		}
+	}
+	return out
+}
+
+// setHome names home as where everyone arrives when the space's first spawn
+// point is a team's start or a checkpoint.
+func setHome(doc *pyjson.Object, entries []entry, home string) {
+	first := ""
+	if l := objList(get(doc, "spawns")); len(l) > 0 {
+		first = strOf(get(asObject(l[0]), "name"))
+	}
+	if first == home || home == "" || strOf(get(asObject(get(doc, "manifest")), "spawn")) != "" {
+		return
+	}
+	for _, en := range entries {
+		if get(en.piece, "name") == first && get(en.piece, "kind") != "spawn" {
+			objOf(doc, "manifest").Set("spawn", home)
+			return
+		}
+	}
+}
+
+// merger adds what pieces and the game build to the source.
+type merger struct {
+	doc, logic, rules, files *pyjson.Object
+}
+
+func (m *merger) add(w string, parts []any) error {
+	for _, pv := range parts {
+		part, ok := pv.(*pyjson.Object)
+		if !ok {
+			return errf("%s: a build must be an object", w)
+		}
+		for _, k := range ListKeys {
+			if v, ok := part.Get(k); ok {
+				cur, has := m.doc.Get(k)
+				if !has {
+					cur = []any{}
+				}
+				m.doc.Set(k, append(cur.([]any), objList(v)...))
+			}
+		}
+		if err := m.addLogic(w, asObject(get(part, "logic"))); err != nil {
+			return err
+		}
+		if nav, ok := part.Get("nav"); ok && !m.doc.Has("nav") {
+			m.doc.Set("nav", nav)
+		}
+		if err := m.addRules(w, asObject(get(part, "rules"))); err != nil {
+			return err
+		}
+		if fv, ok := part.Get("files"); ok {
+			if err := mergeFiles(m.files, fv, w); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (m *merger) addLogic(w string, lo *pyjson.Object) error {
+	for _, k := range lo.Keys() {
+		v := get(lo, k)
+		switch {
+		case k == "hud":
+			if len(objList(v)) == 0 {
+				continue
+			}
+			cur, has := m.logic.Get("hud")
+			if !has {
+				cur = []any{}
+			}
+			m.logic.Set("hud", append(cur.([]any), objList(v)...))
+		case k == "game":
+			if m.logic.Has("game") {
+				return errf("logic.game and game can't both be there: game writes it")
+			}
+			m.logic.Set("game", v)
+		case slices.Contains(logicSections, k):
+			if err := mergeMap(objOf(m.logic, k), v, "logic."+k, w); err != nil {
+				return err
+			}
+		default:
+			return errf("%s: logic.%s can't come from a piece", w, k)
+		}
+	}
+	return nil
+}
+
+func (m *merger) addRules(w string, ro *pyjson.Object) error {
+	for _, k := range ro.Keys() {
+		v := get(ro, k)
+		switch {
+		case slices.Contains(rulesMaps, k):
+			if err := mergeMap(objOf(m.rules, k), v, "rules "+k, w); err != nil {
+				return err
+			}
+		case slices.Contains(rulesLists, k):
+			lst := objList(get(m.rules, k))
+			if lst == nil {
+				lst = []any{}
+			}
+			for _, it := range objList(v) {
+				if !slices.ContainsFunc(lst, func(a any) bool { return pyjson.Equal(a, it) }) {
+					lst = append(lst, it)
+				}
+			}
+			m.rules.Set(k, lst)
+		case k == "rules":
+			cur, has := m.rules.Get("rules")
+			if !has {
+				cur = []any{}
+			}
+			lst := cur.([]any)
+			for _, r := range objList(v) {
+				// A button nobody gave steps does nothing by itself: a game's
+				// rules may listen for it.
+				if len(objList(get(asObject(r), "do"))) > 0 {
+					lst = append(lst, r)
+				}
+			}
+			m.rules.Set("rules", lst)
+		default:
+			return errf("%s: rules.%s can't come from a piece", w, k)
+		}
+	}
+	return nil
 }
 
 // mergeFiles adds a build's files; bytes ($library) compare as bytes.

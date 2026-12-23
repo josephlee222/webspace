@@ -1,0 +1,17 @@
+{
+  "format": "webspace-piece-part/1",
+  "about": "Where people go back to: go_back takes the current player to their last checkpoint, or their start. Used by hazards, checkpoints and games.",
+  "build": {
+    "rules": {
+      "private_player_vars": {"back_spot": ""},
+      "procs": {
+        "go_start": {"player": true, "do": [
+          {"$if": "in_game", "then": {"teleport": "{{pick(game_starts[${start_of}], 1)[0]}}"}, "else": {"teleport": "${home}"}}
+        ]},
+        "go_back": {"player": true, "do": [
+          {"if": "player.back_spot != ''", "then": [{"teleport": "{{player.back_spot}}"}], "else": [{"call": "go_start"}]}
+        ]}
+      }
+    }
+  }
+}

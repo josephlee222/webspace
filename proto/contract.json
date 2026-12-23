@@ -7,7 +7,7 @@
       "MaxNameLen": {"value": 32, "about": "characters of a name in logic, rules, panes and pieces, and of the name a visitor or an NPC shows", "cpp": "size_t",
         "schema": ["logic#/properties/npcs/additionalProperties/properties/name/maxLength"]},
       "MaxNodeNameLen": {"value": 128, "about": "bytes of a scene node's name in logic.json and rules",
-        "schema": ["logic#/$defs/nodes/items/maxLength", "logic#/properties/portals/additionalProperties/properties/node/maxLength", "rules#/$defs/action/oneOf/18/properties/name/maxLength", "rules#/$defs/action/oneOf/28/properties/teleport/maxLength"]},
+        "schema": ["logic#/$defs/nodes/items/maxLength", "logic#/properties/portals/additionalProperties/properties/node/maxLength", "rules#/$defs/action/oneOf/18/properties/name/maxLength"]},
       "MaxPathBytes": {"value": 256, "about": "bytes of a file's path inside a space", "cpp": "size_t",
         "schema": ["logic#/properties/npcs/additionalProperties/properties/avatar/maxLength", "logic#/properties/npcs/additionalProperties/properties/model/maxLength", "logic#/properties/sets/additionalProperties/properties/models/additionalProperties/maxLength", "logic#/properties/canvases/additionalProperties/properties/initial/maxLength", "pane#/$defs/path/maxLength", "portal-style#/properties/{texture,sound,enter_sound}/maxLength", "rules#/$defs/action/oneOf/45/properties/avatar/maxLength"]},
       "MaxManifestBytes": {"value": "256 KiB", "about": "space.json", "cpp": "size_t"},
@@ -79,6 +79,7 @@
         "schema": ["logic#/properties/sets/additionalProperties/properties/{positions,labels}/maxItems", "logic#/properties/sets/additionalProperties/properties/grid/properties/{columns,rows}/maximum"]},
       "MaxSetModels": {"value": 16, "about": "models of a set", "schema": ["logic#/properties/sets/additionalProperties/properties/models/maxProperties"]},
       "MaxSetLabel": {"value": 40, "about": "characters of an item's label", "schema": ["logic#/properties/sets/additionalProperties/properties/labels/items/maxLength"]},
+      "MaxSetTouch": {"value": 4.0, "about": "metres from an item at which it is touched", "schema": ["logic#/properties/sets/additionalProperties/properties/touch/maximum"]},
       "MaxHud": {"value": 6, "about": "stats a space declares", "schema": ["logic#/properties/hud/maxItems"]},
       "MaxHudShown": {"value": 3, "about": "stats shown at once: the first whose `if` holds"},
       "MaxHudLabel": {"value": 24, "about": "characters of a stat's label", "schema": ["logic#/properties/hud/items/properties/label/maxLength"]}
@@ -153,7 +154,22 @@
     "Pieces (docs/pieces.md)": {
       "MaxPieces": {"value": 256, "about": "pieces of a space"},
       "MaxPieceName": {"value": 16, "about": "characters; the name prefixes the names a piece makes"},
-      "MaxPieceSteps": {"value": 6, "about": "When/Then lines of one event"}
+      "MaxPieceSteps": {"value": 6, "about": "Then lines of one event or rule"},
+      "MaxPieceIfs": {"value": 3, "about": "If lines of one event or rule"}
+    },
+    "Games (docs/game-rules.md)": {
+      "MaxGameTitle": {"value": 40, "about": "characters of a game's title", "schema": ["logic#/properties/game/properties/title/maxLength"]},
+      "MaxGameTeams": {"value": 4, "about": "teams of a game", "schema": ["logic#/properties/game/properties/teams/maxItems"]},
+      "MaxTeamName": {"value": 16, "about": "characters of a team's name", "schema": ["logic#/properties/game/properties/teams/items/properties/name/maxLength"]},
+      "MaxGameRules": {"value": 24, "about": "When, If, Then rules of a game"},
+      "MaxGameCounters": {"value": 8, "about": "counters of a game"},
+      "MaxGameZones": {"value": 32, "about": "zone pieces of a game"},
+      "MaxGameLives": {"value": 20, "about": "lives each player starts a round with"},
+      "MaxGamePlayers": {"value": 16, "about": "players a round may wait for"},
+      "MaxGameTarget": {"value": 10000, "about": "the score a game is played to"},
+      "MinRoundSeconds": {"value": 15.0, "about": "the shortest round", "schema": ["logic#/properties/game/properties/round/properties/seconds/minimum"]},
+      "MaxRoundSeconds": {"value": 3600.0, "about": "the longest round: every round ends when its time is up", "schema": ["logic#/properties/game/properties/round/properties/seconds/maximum"]},
+      "MaxRoundWait": {"value": 60, "about": "seconds counted down before a round"}
     },
     "People": {
       "MaxChatRunes": {"value": 500, "about": "characters of a chat message"},
@@ -195,14 +211,19 @@
     },
     "Pieces (docs/pieces.md)": {
       "PieceCategories": {"value": ["arrive", "signs", "light_sound", "people", "interactive", "games"], "schema": ["piece#/properties/category/enum"]},
-      "PieceParamTypes": {"value": ["text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece", "avatar", "sound", "steps", "lines", "questions"], "schema": ["piece#/$defs/param/properties/type/enum"]},
-      "PieceBuiltins": {"value": ["name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player"], "about": "names a parameter may not take", "schema": ["piece#/$defs/param/properties/name/not/enum"]}
+      "PieceParamTypes": {"value": ["text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter"], "schema": ["piece#/$defs/param/properties/type/enum"]},
+      "PieceBuiltins": {"value": ["name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player", "in_game", "teams", "team_colours", "home"], "about": "names a parameter may not take", "schema": ["piece#/$defs/param/properties/name/not/enum"]}
+    },
+    "Games (docs/game-rules.md)": {
+      "GameWins": {"value": ["most", "first", "last", "together"], "about": "who wins a round: most points when the time is up, first to a score, last one standing, everyone together", "schema": ["logic#/properties/game/properties/round/properties/win/enum"]},
+      "GameStarts": {"value": ["auto", "button"], "about": "a round starts by itself once enough people are here, or when a rule or button starts it"},
+      "GameWho": {"value": ["player", "team", "everyone", "teams", "score", "nobody"], "about": "who a Then line is for; teams stands for team1 to team4 in a line's choices"}
     },
     "voxspace.json (docs/voxel-spaces.md)": {
       "SourceLogicSections": {"value": ["things", "lights", "panes", "sounds", "portals"], "about": "the sections of \"logic\" that map names to entries, as in logic.json"},
-      "SourceLogicValues": {"value": ["hud", "min_app", "palettes"], "about": "what else \"logic\" may hold"},
+      "SourceLogicValues": {"value": ["hud", "game", "min_app", "palettes"], "about": "what else \"logic\" may hold"},
       "SourceNpcFields": {"value": ["title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible"], "about": "an npcs[] entry's, besides its name and place"},
-      "SourceSetFields": {"value": ["positions", "grid", "yaw", "initial", "labels", "prompts", "range"], "about": "a sets[] entry's, besides its name and models"},
+      "SourceSetFields": {"value": ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch"], "about": "a sets[] entry's, besides its name and models"},
       "SourceCanvasFields": {"value": ["size", "voxel", "palette", "initial", "builders", "prompt", "range"], "about": "a canvases[] entry's, besides its name and place"},
       "DistrictKeys": {"value": ["format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic"], "about": "what a district's own source may hold: world, never logic"}
     },

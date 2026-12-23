@@ -264,6 +264,11 @@ func expand(dir string, src *pyjson.Object) (*pyjson.Object, *pieces.Expansion, 
 	if err != nil {
 		return nil, nil, errf("%s", err.Error())
 	}
+	if src.Has("pieces") {
+		// Pieces are written for this kit's version, whatever the source's
+		// own is (9 or later, or it could not have pieces).
+		exp.Doc.Set("version", pyjson.Int(Version))
+	}
 	doc, err := Check(exp.Doc)
 	if err != nil {
 		if src.Has("pieces") && pyjson.Truthy(get(src, "pieces")) {

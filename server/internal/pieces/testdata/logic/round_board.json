@@ -1,0 +1,56 @@
+{
+  "seed": 1,
+  "steps": [
+    {
+      "note": "The board follows the clock and the scores"
+    },
+    {
+      "join": "ada"
+    },
+    {
+      "expect": {
+        "game_phase": "waiting"
+      }
+    },
+    {
+      "join": "bo"
+    },
+    {
+      "wait": 3.1
+    },
+    {
+      "move": "ada",
+      "to": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "interact": "goal",
+      "who": "ada"
+    },
+    {
+      "wait": 1
+    },
+    {
+      "expect": {
+        "game_scores": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "wait": 60
+    },
+    {
+      "expect": {
+        "game_phase": "results",
+        "game_last": [
+          "Red wins"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "round_board",
+  "title": "Round board",
+  "category": "games",
+  "summary": "A wall board with the clock, the scores and the last winners",
+  "min_app": "0.5.0",
+  "game": true,
+  "params": [
+    {
+      "name": "rows",
+      "type": "int",
+      "title": "Players listed",
+      "min": 3,
+      "max": 8,
+      "help": "Without teams",
+      "default": 5
+    }
+  ],
+  "example": {
+    "name": "board",
+    "position": [0, 0, -8],
+    "game": {
+      "title": "Hold the middle",
+      "teams": [{"name": "Red", "colour": "#e5484d"}, {"name": "Blue", "colour": "#3e7bfa"}],
+      "round": {"seconds": 60, "players": 2, "wait": 3}
+    },
+    "with": [
+      {
+        "kind": "button",
+        "name": "goal",
+        "position": [2, 0, 0],
+        "settings": {"press": [{"do": "points", "who": "player", "by": 2}]}
+      }
+    ]
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": 0.0625,
+          "colours": ["#2f3a4a", "#5a4632"],
+          "boxes": [[[-22, 10, -1], [22, 43, 0], 1], [[-20, 0, -2], [-18, 10, 0], 2], [[18, 0, -2], [20, 10, 0], 2]]
+        },
+        "position": {"$at": [0, 0, 0]},
+        "yaw": {"$yaw": 0}
+      }
+    ],
+    "panes": [{"name": "${name}", "position": {"$at": [0, 1.65, 0.01]}, "size": [2.5, 1.8], "yaw": {"$yaw": 0}}],
+    "logic": {"panes": {"${name}": {"document": "panes/pieces/${name}.json", "visible": true}}},
+    "files": {
+      "panes/pieces/${name}.json": {
+        "format": "webspace-pane/1",
+        "size": [2.5, 1.8],
+        "title": "Scores",
+        "blocks": [
+          {
+            "row": [
+              {"icon": "trophy", "size": 32},
+              {"heading": "${game_title}"},
+              {"countdown": "game_clock", "seconds": "${game_seconds}", "if": "data.playing"}
+            ],
+            "valign": "center",
+            "gap": "md"
+          },
+          {"text": "The next round starts when ${game_players} people are here", "if": "data.waiting"},
+          {"text": "Get ready", "if": "data.starting"},
+          {"text": "**{{vars.game_says}}**", "if": "data.results"},
+          {
+            "table": "data.rows",
+            "columns": {"$if": "teams", "then": ["team", "points"], "else": ["place", "name", "value"]},
+            "titles": {"$if": "teams", "then": ["Team", "Points"], "else": ["#", "Player", "Points"]}
+          },
+          {"text": "**Last winners**", "if": "data.last"},
+          {"each": "data.last", "as": "line", "blocks": [{"text": "{{line}}"}], "if": "data.last"}
+        ]
+      }
+    },
+    "rules": {
+      "timers": ["${name}_t"],
+      "procs": {
+        "${name}_fill": {
+          "do": [
+            {
+              "set_pane": "${name}",
+              "data": {
+                "waiting": "game_phase == 'waiting'",
+                "starting": "game_phase == 'starting'",
+                "playing": "game_phase == 'playing'",
+                "results": "game_phase == 'results'",
+                "rows": {"$if": "teams", "then": "${team_rows}", "else": "ranking('game_score', ${rows})"},
+                "last": "game_last"
+              }
+            }
+          ]
+        }
+      },
+      "rules": [
+        {"when": "room.start", "do": [{"call": "${name}_fill"}]},
+        {"when": "var.changed", "var": "game_phase", "do": [{"call": "${name}_fill"}]},
+        {
+          "when": "var.changed",
+          "var": {"$if": "teams", "then": "game_scores", "else": "game_score"},
+          "if": "not timer.running('${name}_t')",
+          "do": [{"start_timer": "${name}_t", "seconds": 0.5}]
+        },
+        {"when": "timer.done", "timer": "${name}_t", "do": [{"call": "${name}_fill"}]}
+      ]
+    }
+  }
+}

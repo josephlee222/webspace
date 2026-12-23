@@ -1,0 +1,85 @@
+{
+  "seed": 1,
+  "steps": [
+    {
+      "note": "A point each second for the only team in the ring; none while both are in"
+    },
+    {
+      "join": "ada"
+    },
+    {
+      "join": "bo"
+    },
+    {
+      "wait": 3.1
+    },
+    {
+      "expect": {
+        "game_phase": "playing"
+      }
+    },
+    {
+      "move": "ada",
+      "to": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "wait": 2.1
+    },
+    {
+      "expect": {
+        "game_scores": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "move": "bo",
+      "to": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "wait": 3
+    },
+    {
+      "expect": {
+        "game_scores": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "note": "The corner of the ring's box is outside the ring"
+    },
+    {
+      "move": "ada",
+      "to": [
+        2.8,
+        0,
+        2.8
+      ]
+    },
+    {
+      "wait": 5.1
+    },
+    {
+      "expect": {
+        "game_phase": "results",
+        "game_scores": [
+          2,
+          5
+        ],
+        "game_winner": 2,
+        "game_says": "Blue wins"
+      }
+    }
+  ]
+}

@@ -35,6 +35,11 @@ func pieces() -> Array:
 	return doc.pieces
 
 
+## The source's "game" (docs/game-rules.md), {} without one.
+func game() -> Dictionary:
+	return doc.game if doc.get("game") is Dictionary else {}
+
+
 func spawns() -> Array:
 	return doc.spawns if doc.get("spawns") is Array else []
 
@@ -240,20 +245,22 @@ func restore(snap: Dictionary) -> void:
 func spawn_points() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for it in items():
-		if it.kind == "spawn":
+		if lib.is_spawn(it.kind):
 			var title := String(settings(it.name).get("title", it.name))
 			out.append({name = it.name, title = title if title != "" else it.name, position = it.position})
 	return out
 
 
 ## Names of the pieces a "piece" setting may name: of `kinds` (any when
-## empty) that can do `answer` (anything when "").
-func pieces_for(kinds: Array, answer: String) -> Array[String]:
+## empty) that can do `answer` and where `event` happens (anything when "").
+func pieces_for(kinds: Array, answer: String, event := "") -> Array[String]:
 	var out: Array[String] = []
 	for it in items():
 		if it.fixed or (not kinds.is_empty() and it.kind not in kinds):
 			continue
 		if answer != "" and answer not in lib.answers(it.kind):
+			continue
+		if event != "" and not (lib.template(it.kind).get("events", {}) as Dictionary).has(event):
 			continue
 		out.append(it.name)
 	return out
@@ -302,13 +309,30 @@ func _check(p: Dictionary, v: Variant, spawn_names: Array) -> String:
 					if not (lib.font.get("glyphs", {}) as Dictionary).has(ch):
 						return tr("block letters have A to Z, 0 to 9 and spaces, not “%s”.") % ch
 		"steps":
-			for step: Variant in (v if v is Array else []):
-				var sd: Dictionary = lib.steps.get(String(step.get("do", "")), {}) if step is Dictionary else {}
-				for f: Dictionary in sd.get("fields", []):
-					var why := _check(f, step.get(f.name), spawn_names)
-					if why != "":
-						return "%s: %s" % [tr(String(sd.title)), why]
+			return _check_lines(v, spawn_names)
 	return ""
+
+
+func _check_lines(v: Variant, spawn_names: Array) -> String:
+	for line in _lines(v):
+		for f: Dictionary in line.def.get("fields", []):
+			var why := _check(f, line.line.get(f.name), spawn_names)
+			if why != "":
+				return "%s: %s" % [tr(String(line.def.title)), why]
+	return ""
+
+
+## Every If and Then line of a "steps" setting with its definition:
+## [{line, def}].
+func _lines(v: Variant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for line: Variant in CreatorLibrary.if_lines(v):
+		if line is Dictionary:
+			out.append({line = line, def = lib.ifs.get(String(line.get("is", "")), {})})
+	for line: Variant in CreatorLibrary.then_lines(v):
+		if line is Dictionary:
+			out.append({line = line, def = lib.steps.get(String(line.get("do", "")), {})})
+	return out
 
 
 func _check_piece(p: Dictionary, v: String, title: String) -> String:
@@ -321,6 +345,8 @@ func _check_piece(p: Dictionary, v: String, title: String) -> String:
 		return tr("“%s” is not the right kind of piece.") % v
 	if p.has("answers") and String(p.answers) not in lib.answers(kind):
 		return tr("“%s” can't do that.") % v
+	if p.has("event") and not (lib.template(kind).get("events", {}) as Dictionary).has(String(p.event)):
+		return tr("“%s” is not the right kind of piece.") % v
 	return ""
 
 
@@ -331,17 +357,14 @@ func _rename_refs(p: Dictionary, from: String, to: String) -> void:
 	for k: String in own:
 		var param := lib.param(String(p.get("kind", "")), k)
 		match String(param.get("type", "")):
-			"piece":
+			"piece", "spawn":
 				if own[k] == from:
 					own[k] = to
 			"steps":
-				for step: Variant in own[k]:
-					if not step is Dictionary:
-						continue
-					var sd: Dictionary = lib.steps.get(String(step.get("do", "")), {})
-					for f: Dictionary in sd.get("fields", []):
-						if f.type == "piece" and step.get(f.name) == from:
-							step[f.name] = to
+				for line in _lines(own[k]):
+					for f: Dictionary in line.def.get("fields", []):
+						if f.type in ["piece", "spawn"] and line.line.get(f.name) == from:
+							line.line[f.name] = to
 
 
 func _turned(kind: String, yaw: float) -> float:

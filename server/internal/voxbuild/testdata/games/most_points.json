@@ -1,0 +1,77 @@
+{
+  "about": "Two teams hold a ring; the most points when the time is up win",
+  "game": {
+    "title": "Hold the middle",
+    "teams": [{"name": "Red", "colour": "#e5484d"}, {"name": "Blue", "colour": "#3e7bfa"}],
+    "round": {"seconds": 20, "players": 2, "wait": 5},
+    "win": {"by": "most"},
+    "keep_wins": true,
+    "rules": [
+      {
+        "when": {"on": "round_start"},
+        "then": [{"do": "toast", "text": "Get to the ring!"}, {"do": "send", "who": "everyone"}]
+      },
+      {
+        "when": {"on": "every", "seconds": 1},
+        "if": [{"is": "only_in", "zone": "ring"}],
+        "then": [{"do": "points", "who": "team", "by": 1}]
+      },
+      {
+        "when": {"on": "touch", "piece": "lava"},
+        "if": [{"is": "round_on"}],
+        "then": [{"do": "send", "who": "player"}, {"do": "points", "who": "player", "by": -1}]
+      },
+      {"when": {"on": "team_score", "points": 60}, "then": [{"do": "end_round", "who": "team"}]}
+    ]
+  },
+  "pieces": [
+    {"kind": "team_start", "name": "red1", "position": [-10, 0, 0], "yaw": 270, "settings": {"team": "team1"}},
+    {"kind": "team_start", "name": "blue1", "position": [10, 0, 0], "yaw": 90, "settings": {"team": "team2"}},
+    {"kind": "zone", "name": "ring", "position": [0, 0, 0], "settings": {"width": 6}},
+    {"kind": "hazard", "name": "lava", "position": [0, 0, 8], "settings": {"does": "nothing"}}
+  ],
+  "script": {
+    "seed": 1,
+    "steps": [
+      {"join": "ada"},
+      {"expect": {"game_phase": "waiting"}},
+      {"join": "bo"},
+      {"expect": {"game_phase": "starting"}},
+      {"note": "Someone leaves during the countdown: it stops"},
+      {"leave": "bo"},
+      {"expect": {"game_phase": "waiting"}},
+      {"join": "bo"},
+      {"join": "cy"},
+      {"wait": 5.1},
+      {"expect": {"game_phase": "playing", "game_round": 1}},
+      {"expect": {"player.game_team": 1}, "who": "cy"},
+      {"move": "ada", "to": [0, 0, 0]},
+      {"wait": 3},
+      {"expect": {"game_scores": [3, 0]}},
+      {"note": "Blue comes in too: nobody scores"},
+      {"move": "bo", "to": [1, 0, 1]},
+      {"wait": 2},
+      {"expect": {"game_scores": [3, 0]}},
+      {"move": "ada", "to": [9, 0, 9]},
+      {"wait": 4},
+      {"expect": {"game_scores": [3, 4]}},
+      {"note": "Lava takes a point, never below 0"},
+      {"move": "bo", "to": [0, 0, 8]},
+      {"expect": {"player.game_score": 0, "game_scores": [3, 3]}, "who": "bo"},
+      {"move": "bo", "to": [1, 0, 1]},
+      {"wait": 3},
+      {"expect": {"game_scores": [3, 6]}},
+      {"wait": 9},
+      {"expect": {"game_phase": "results", "game_winner": 2, "game_says": "Blue wins", "game_last": ["Blue wins"]}},
+      {"expect": {"player.game_wins": 1}, "who": "bo"},
+      {"expect": {"player.game_wins": 0}, "who": "ada"},
+      {"note": "The next round starts by itself, from nothing"},
+      {"move": "bo", "to": [5, 0, 5]},
+      {"wait": 13.2},
+      {"expect": {"game_phase": "playing", "game_round": 2, "game_scores": [0, 0]}},
+      {"note": "Nobody scores: a draw"},
+      {"wait": 20},
+      {"expect": {"game_phase": "results", "game_winner": 0, "game_says": "A draw"}}
+    ]
+  }
+}

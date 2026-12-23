@@ -95,6 +95,64 @@ func test_rename_follows_references_and_problems_say_why() -> void:
 	assert_true(spawn != "")
 
 
+func test_lines_with_conditions_are_checked_and_renamed() -> void:
+	var door := p.add("door", Vector3(4, 0, 0))
+	var gate := p.add("spawn", Vector3(6, 0, 0))
+	var b := p.add("button", Vector3.ZERO)
+	p.set_setting(b, "press", {"if": [{"is": "door_open", "door": door, "not": true}],
+		"then": [{"do": "open_door", "door": door}, {"do": "teleport", "spawn": gate}]})
+	assert_eq(p.problems(), [])
+	assert_eq(p.rename(door, "front"), "")
+	assert_eq(p.rename(gate, "yard"), "")
+	var press: Dictionary = p.settings(b).press
+	assert_eq(press["if"][0].door, "front")
+	assert_eq(press.then[0].door, "front")
+	assert_eq(press.then[1].spawn, "yard", "a spawn point's new name too")
+	p.remove("front")
+	assert_string_contains(p.problems()[0].text, "front")
+	assert_eq(CreatorLibrary.with_then(press, [{"do": "toast"}])["if"], press["if"], "editing Then keeps If")
+	assert_eq(CreatorLibrary.with_then([], [{"do": "toast"}]), [{"do": "toast"}])
+
+
+func test_a_new_line_leaves_optional_fields_out() -> void:
+	assert_eq(CreatorStepsEditor.new_step(lib, "toast"), {"do": "toast", "text": ""}, "older servers read it too")
+
+
+func test_teams_and_counters_are_picked_by_name() -> void:
+	doc["game"] = {"teams": [{"name": "Lime", "colour": "#88cc22"}, {"name": "Plum", "colour": "#884488"}],
+		"counters": [{"name": "keys", "title": "Keys"}, {"name": "wood"}]}
+	var tool := CreatorPieceTool.new()
+	tool.pieces = p
+	var texts := func(param: Dictionary) -> Array:
+		return tool.choices(param).map(func(c: Dictionary) -> String: return "%s=%s" % [c.id, c.text])
+	assert_eq(texts.call({"type": "team"}), ["team1=Lime", "team2=Plum"])
+	assert_eq(texts.call({"type": "who", "choices": ["player", "everyone", "teams"]}),
+		["player=Whoever did it", "everyone=Everyone", "team1=Lime", "team2=Plum"])
+	assert_eq(texts.call({"type": "counter"}), ["keys=Keys", "wood=wood"])
+
+
+func test_game_pieces_need_a_game() -> void:
+	assert_true(lib.kinds("games").has("pickup"))
+	assert_false(lib.kinds("games", "", false).has("pickup"))
+	assert_true(lib.kinds("games", "", false).has("hazard"), "lava needs no game")
+	assert_true(lib.whens.has("round_start") and lib.ifs.has("only_in"))
+	var start := p.add("team_start", Vector3.ZERO)
+	assert_true(p.spawn_points().any(func(s: Dictionary) -> bool: return s.name == start), "people can be sent to it")
+	assert_eq(p.pieces_for([], "", "touch"), [])
+	var lava := p.add("hazard", Vector3.ZERO)
+	assert_eq(p.pieces_for([], "", "touch"), [lava])
+
+
+func test_team_pieces_wear_the_teams_colours() -> void:
+	var build := CreatorPieceBuild.new(lib)
+	var colour := func() -> String:
+		var parts := build.expand("team_start", "red1", Vector3.ZERO, 0.0, {"team": "team1"})
+		return parts.props[0].model.colours[0]
+	assert_eq(colour.call(), CreatorPieceBuild.TEAM_COLOURS[0])
+	build.game = {"teams": [{"name": "Lime", "colour": "#88cc22"}, {"name": "Plum", "colour": "#884488"}]}
+	assert_eq(colour.call(), "#88cc22")
+
+
 func test_checks_count_spawn_pieces() -> void:
 	var w := WebspaceVoxelWorld.new()
 	doc.erase("spawns")
@@ -117,6 +175,7 @@ func test_previews_expand_like_wsd() -> void:
 		for piece: Dictionary in [ex.merged({"kind": kind})] + (ex.get("with", []) as Array):
 			(source.pieces as Array).append(piece.duplicate(true))
 		var here := CreatorPieces.new(source, lib)
+		build.game = ex.get("game", {})
 		var got := {"spawns": [{"name": "start", "position": [0.0, 0.0, 8.0]}]}
 		for item in here.pieces():
 			var n := String(item.name)

@@ -1,0 +1,42 @@
+{
+  "about": "Everyone collects for one score",
+  "game": {
+    "title": "Feed the oven",
+    "round": {"seconds": 20, "players": 1, "wait": 0},
+    "win": {"by": "together", "target": 4}
+  },
+  "pieces": [
+    {
+      "kind": "pickup",
+      "name": "wood",
+      "position": [2, 0, 0],
+      "settings": {"respawn": 5, "more": [[4, 0, 0]], "amount": 2, "look": "star"}
+    }
+  ],
+  "script": {
+    "seed": 1,
+    "steps": [
+      {"join": "ada"},
+      {"join": "bo"},
+      {"wait": 0.2},
+      {"expect": {"game_phase": "playing"}},
+      {"move": "ada", "to": [2, 0, 0]},
+      {"expect": {"game_total": 2}},
+      {"move": "bo", "to": [4, 0, 0]},
+      {
+        "expect": {"game_phase": "results", "game_winner": -2, "game_says": "Everyone wins", "player.game_wins": 1},
+        "who": "bo"
+      },
+      {"expect": {"player.game_wins": 1}, "who": "ada"},
+      {"move": "ada", "to": [9, 0, 9]},
+      {"move": "bo", "to": [9, 0, 9]},
+      {"wait": 8.3},
+      {"expect": {"game_phase": "playing", "game_total": 0}},
+      {"move": "ada", "to": [2, 0, 0]},
+      {"move": "ada", "to": [9, 0, 9]},
+      {"wait": 20},
+      {"expect": {"game_says": "Not this time", "game_winner": 0}},
+      {"expect": {"player.game_wins": 1}, "who": "ada"}
+    ]
+  }
+}

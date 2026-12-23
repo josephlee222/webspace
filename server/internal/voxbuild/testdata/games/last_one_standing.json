@@ -1,0 +1,53 @@
+{
+  "about": "Two lives each; whoever loses both watches, and the last team standing wins",
+  "game": {
+    "title": "Hot floor",
+    "teams": [{"name": "Red", "colour": "#e5484d"}, {"name": "Blue", "colour": "#3e7bfa"}],
+    "round": {"seconds": 60, "players": 2, "wait": 2},
+    "win": {"by": "last"},
+    "lives": 2,
+    "rules": [{"when": {"on": "out"}, "then": [{"do": "toast", "text": "{{player.name}} is out", "who": "everyone"}]}]
+  },
+  "pieces": [
+    {"kind": "team_start", "name": "red1", "position": [-10, 0, 0], "yaw": 270, "settings": {"team": "team1"}},
+    {"kind": "team_start", "name": "blue1", "position": [10, 0, 0], "yaw": 90, "settings": {"team": "team2"}},
+    {"kind": "hazard", "name": "lava", "position": [0, 0, 0], "settings": {"does": "take a life"}},
+    {"kind": "pickup", "name": "heart", "position": [6, 0, 6], "settings": {"gives": "life", "look": "heart"}}
+  ],
+  "script": {
+    "seed": 1,
+    "steps": [
+      {"join": "ada"},
+      {"join": "bo"},
+      {"join": "cy"},
+      {"wait": 2.1},
+      {"expect": {"player.game_team": 1}, "who": "ada"},
+      {"expect": {"player.game_team": 1}, "who": "cy"},
+      {"move": "ada", "to": [0, 0, 0]},
+      {"expect": {"player.game_lives": 1}, "who": "ada"},
+      {"note": "A heart gives one back"},
+      {"move": "ada", "to": [6, 0, 6]},
+      {"expect": {"player.game_lives": 2}, "who": "ada"},
+      {"move": "ada", "to": [0, 0, 0]},
+      {"move": "ada", "to": [5, 0, 0]},
+      {"move": "ada", "to": [0, 0, 0]},
+      {"expect": {"player.game_side": 0, "game_phase": "playing"}, "who": "ada"},
+      {"note": "Watching: lava still sends them back, but there is nothing left to take"},
+      {"move": "ada", "to": [5, 0, 0]},
+      {"move": "ada", "to": [0, 0, 0]},
+      {"expect": {"player.game_lives": 0}, "who": "ada"},
+      {"note": "Late joiners watch until the next round"},
+      {"join": "dee"},
+      {"expect": {"player.game_side": 0, "player.game_team": 2}, "who": "dee"},
+      {"note": "Leaving is losing"},
+      {"leave": "bo"},
+      {"expect": {"game_phase": "results", "game_winner": 1, "game_says": "Red wins"}},
+      {"expect": {"player.game_wins": 1}, "who": "ada"},
+      {"wait": 10.2},
+      {"expect": {"game_phase": "playing", "player.game_side": 2, "player.game_lives": 2}, "who": "dee"},
+      {"note": "Two teams left when the time is up: a draw"},
+      {"wait": 60},
+      {"expect": {"game_says": "A draw"}}
+    ]
+  }
+}

@@ -38,6 +38,8 @@ const POT_PATH := "res://i18n/messages.pot"
 const DATA_DIRS := ["res://creator/pieces", "res://creator/stamps"]
 const DATA_KEYS := ["title", "summary", "help"]
 const DATA_SKIP := ["font.json"]
+## Parts of a piece the app never shows: its test example, and what wsd builds.
+const DATA_SKIP_KEYS := ["example", "build"]
 ## Calls whose strings are for developers (logs, asserts), never shown.
 ## The HUD's status line (HudController.status) is a diagnostic line too.
 const DEV_CALLS := "\\b(push_error|push_warning|printerr|print|prints|print_verbose|assert|status)\\("
@@ -178,7 +180,7 @@ static func _data_strings(v: Variant, ref: String, out: Dictionary) -> void:
 			elif String(k) == "choices" and item is Array:
 				for ch: Variant in item:
 					found.append(String(ch).capitalize())
-			else:
+			elif String(k) not in DATA_SKIP_KEYS:
 				_data_strings(item, ref, out)
 	elif v is Array:
 		for item: Variant in v:

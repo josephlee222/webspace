@@ -15,6 +15,8 @@ import (
 type ctx struct {
 	kinds  map[string]string
 	spawns map[string]bool
+	game   *game // nil without one
+	roles  roles // who the line being checked can be for
 }
 
 func isNum(v any) bool {
@@ -173,6 +175,9 @@ func (l *Library) value(p *pyjson.Object, v any, w string, c *ctx, isDefault boo
 				return nil, errf("%s: %s is a %s, not a %s", w, pyjson.ReprString(s), kind,
 					strings.Join(strList(kinds), " or "))
 			}
+			if ev, ok := p.Get("event"); ok && !asObject(get(l.Templates[kind], "events")).Has(strOf(ev)) {
+				return nil, errf("%s: nobody can %s a %s", w, strOf(ev), strings.ReplaceAll(kind, "_", " "))
+			}
 			if a, ok := p.Get("answers"); ok && !slices.Contains(strList(get(l.Templates[kind], "answers")), strOf(a)) {
 				return nil, errf("%s: a %s can't %s", w, kind, strings.ReplaceAll(strOf(a), "_", " "))
 			}
@@ -204,6 +209,10 @@ func (l *Library) value(p *pyjson.Object, v any, w string, c *ctx, isDefault boo
 		return v, nil
 	case "questions":
 		return v, checkQuestions(p, v, w)
+	case "who", "team":
+		return v, l.who(p, v, w, c)
+	case "counter":
+		return v, checkCounter(p, v, w, c, isDefault)
 	}
 	return v, l.checkSteps(p, v, w, c)
 }
@@ -243,43 +252,46 @@ func checkQuestions(p *pyjson.Object, v any, w string) error {
 	return nil
 }
 
-func (l *Library) checkSteps(p *pyjson.Object, v any, w string, c *ctx) error {
-	hi := intOr(get(p, "max_items"), contract.MaxPieceSteps)
-	steps, ok := v.([]any)
-	if !ok || len(steps) > hi {
-		return errf("%s lists at most %d steps", w, hi)
-	}
-	for j, sv := range steps {
-		sw := fmt.Sprintf("%s[%d]", w, j)
-		step, _ := sv.(*pyjson.Object)
-		sd, _ := get(l.Steps, strOf(get(step, "do"))).(*pyjson.Object)
-		if _, isStr := get(step, "do").(string); step == nil || sd == nil || !isStr {
-			return errf("%s.do is one of %s", sw, strings.Join(l.Steps.Keys(), ", "))
-		}
-		var names []string
-		fields := map[string]*pyjson.Object{}
-		for _, fv := range objList(get(sd, "fields")) {
-			f := fv.(*pyjson.Object)
-			names = append(names, strOf(get(f, "name")))
-			fields[strOf(get(f, "name"))] = f
-		}
-		if k := unknownKey(step, []string{"do"}, names); k != "" {
-			return errf("%s: unknown key %s", sw, pyjson.ReprString(k))
-		}
-		if get(sd, "player") == true && get(p, "player") != true {
-			return errf("%s: %s needs a visitor, and nobody is there when this happens", sw, strOf(get(step, "do")))
-		}
-		for _, name := range names {
-			fv, ok := step.Get(name)
-			if !ok {
-				return errf("%s.%s is required", sw, name)
-			}
-			if _, err := l.value(fields[name], fv, sw+"."+name, c, false); err != nil {
-				return err
-			}
-		}
+// checkCounter checks the name of one of the game's counters.
+func checkCounter(p *pyjson.Object, v any, w string, c *ctx, isDefault bool) error {
+	s, ok := v.(string)
+	switch {
+	case !ok || (s == "" && !isDefault && get(p, "optional") != true):
+		return errf("%s: pick a counter", w)
+	case c == nil || s == "":
+		return nil
+	case c.game == nil || c.game.counter(s) == nil:
+		return errf("%s: the game has no counter %s", w, pyjson.ReprString(s))
+	case c.game.counter(s).each && !c.roles.player && get(p, "player") != true:
+		return errf("%s: each person has their own %s, and nobody is there when this happens", w, pyjson.ReprString(s))
 	}
 	return nil
+}
+
+// eventLines are a steps setting's If and Then lines: a list is Then lines
+// alone, {"if": [...], "then": [...]} has both.
+func eventLines(v any) (ifs, then []any, ok bool) {
+	if o, isObj := v.(*pyjson.Object); isObj {
+		ifs, okIf := get(o, "if").([]any)
+		then, okThen := get(o, "then").([]any)
+		return ifs, then, okThen && (okIf || !o.Has("if")) && unknownKey(o, []string{"if", "then"}) == ""
+	}
+	then, ok = v.([]any)
+	return nil, then, ok
+}
+
+func (l *Library) checkSteps(p *pyjson.Object, v any, w string, c *ctx) error {
+	hi := intOr(get(p, "max_items"), contract.MaxPieceSteps)
+	ifs, then, ok := eventLines(v)
+	if !ok || len(then) > hi || len(ifs) > contract.MaxPieceIfs {
+		return errf("%s lists at most %d steps (or {\"if\", \"then\"} with at most %d If lines)", w, hi, contract.MaxPieceIfs)
+	}
+	player := get(p, "player") == true
+	wThen := w
+	if _, isObj := v.(*pyjson.Object); isObj {
+		wThen = w + ".then"
+	}
+	return l.checkLines(ifs, then, w, wThen, c, roles{player: player, team: player && c != nil && c.game != nil})
 }
 
 // settings are a piece's settings with the defaults filled in, checked.

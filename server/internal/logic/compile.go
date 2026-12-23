@@ -25,6 +25,7 @@ var eventFilters = map[string][]string{
 	"player.leave": nil,
 	"zone.enter":   {"zone"},
 	"zone.exit":    {"zone"},
+	"touch":        {"target"},
 	"interact":     {"target"},
 	"pane.button":  {"pane", "button"},
 	"timer.done":   {"timer"},
@@ -70,6 +71,7 @@ type Program struct {
 	rules      []*rule
 	byEvent    map[string][]*rule
 	zones      []zoneDef
+	touch      []touchDef
 	emits      map[string]bool // custom events some rule listens for
 	procs      map[string]*proc
 	nav        *nav.Graph // nil: NPCs walk straight
@@ -111,6 +113,7 @@ type stateDef struct {
 type zoneDef struct {
 	name     string
 	min, max [3]float64
+	round    bool
 }
 
 type rule struct {
@@ -181,6 +184,7 @@ func Load(fsys fs.FS, publicPath string) (*Program, []string) {
 		p.compileRules(fsys, rules, ps)
 	}
 	p.checkHudTimers(publicPath, ps)
+	p.checkGameVars(publicPath, ps)
 	if len(ps.list) > 0 {
 		return nil, ps.list
 	}
@@ -361,6 +365,7 @@ func checkPublic(p *Public, file string, ps *problems) {
 	}
 	checkNpcs(p, file, ps)
 	checkSets(p, file, ps)
+	checkGame(p, file, ps)
 	checkHud(p, file, ps)
 	if p.MinApp != "" && !versionRE.MatchString(p.MinApp) {
 		ps.addf("%s: min_app %q must be a version such as 0.3.0", file, p.MinApp)
@@ -515,8 +520,9 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 
 	for _, n := range sortedKeys(p.Public.Zones) {
 		z := p.Public.Zones[n]
-		p.zones = append(p.zones, zoneDef{name: n, min: z.Box[0], max: z.Box[1]})
+		p.zones = append(p.zones, zoneDef{name: n, min: z.Box[0], max: z.Box[1], round: z.Round})
 	}
+	p.compileTouch()
 
 	// Machines: names first, so actions can refer to any state.
 	p.machineIdx = map[string]*machine{}
@@ -634,7 +640,11 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 	pub := c.p.Public
 	if v := out.filters["target"]; v != "" {
 		_, set := pub.Sets[v]
-		if _, ok := pub.Interactables[v]; !ok && pub.Npcs[v].Prompt == "" && !set {
+		if ru.When == "touch" {
+			if pub.Sets[v].Touch == 0 {
+				c.ps.addf("%s.target %q is not a set with touch in logic.json", label, v)
+			}
+		} else if _, ok := pub.Interactables[v]; !ok && pub.Npcs[v].Prompt == "" && !set {
 			c.ps.addf("%s.target %q is not an interactable, a set or an NPC with a prompt in logic.json", label, v)
 		}
 	}
@@ -783,7 +793,7 @@ func (c *compiler) compileProcs(file string, r *Rules) {
 
 // playerEvents carry a player in event.who.
 var playerEvents = map[string]bool{"player.join": true, "player.leave": true, "zone.enter": true,
-	"zone.exit": true, "interact": true, "pane.button": true, "npc.near": true, "npc.far": true,
+	"zone.exit": true, "interact": true, "touch": true, "pane.button": true, "npc.near": true, "npc.far": true,
 	"canvas.changed": true}
 
 // machineFor resolves an action's or filter's machine name; it may be left

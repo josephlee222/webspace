@@ -70,6 +70,7 @@ MAX_SETS = 16  # prop sets of a space
 MAX_SET_ITEMS = 256  # items of a set
 MAX_SET_MODELS = 16  # models of a set
 MAX_SET_LABEL = 40  # characters of an item's label
+MAX_SET_TOUCH = 4.0  # metres from an item at which it is touched
 MAX_HUD = 6  # stats a space declares
 MAX_HUD_SHOWN = 3  # stats shown at once: the first whose `if` holds
 MAX_HUD_LABEL = 24  # characters of a stat's label
@@ -140,7 +141,22 @@ MAX_SAVED_KEEP_DAYS = 3650  # saved data of a player who stays away is kept
 # Pieces (docs/pieces.md).
 MAX_PIECES = 256  # pieces of a space
 MAX_PIECE_NAME = 16  # characters; the name prefixes the names a piece makes
-MAX_PIECE_STEPS = 6  # When/Then lines of one event
+MAX_PIECE_STEPS = 6  # Then lines of one event or rule
+MAX_PIECE_IFS = 3  # If lines of one event or rule
+
+# Games (docs/game-rules.md).
+MAX_GAME_TITLE = 40  # characters of a game's title
+MAX_GAME_TEAMS = 4  # teams of a game
+MAX_TEAM_NAME = 16  # characters of a team's name
+MAX_GAME_RULES = 24  # When, If, Then rules of a game
+MAX_GAME_COUNTERS = 8  # counters of a game
+MAX_GAME_ZONES = 32  # zone pieces of a game
+MAX_GAME_LIVES = 20  # lives each player starts a round with
+MAX_GAME_PLAYERS = 16  # players a round may wait for
+MAX_GAME_TARGET = 10000  # the score a game is played to
+MIN_ROUND_SECONDS = 15.0  # the shortest round
+MAX_ROUND_SECONDS = 3600.0  # the longest round: every round ends when its time is up
+MAX_ROUND_WAIT = 60  # seconds counted down before a round
 
 # People.
 MAX_CHAT_RUNES = 500  # characters of a chat message
@@ -196,22 +212,33 @@ PANE_PINS = ["bottom"]
 PIECE_CATEGORIES = ["arrive", "signs", "light_sound", "people", "interactive", "games"]
 PIECE_PARAM_TYPES = [
     "text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn",
-    "piece", "avatar", "sound", "steps", "lines", "questions",
+    "piece", "avatar", "sound", "steps", "lines", "questions", "who", "team", "counter",
 ]
 # names a parameter may not take
-PIECE_BUILTINS = ["name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player"]
+PIECE_BUILTINS = [
+    "name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player", "in_game", "teams",
+    "team_colours", "home",
+]
+
+# Games (docs/game-rules.md).
+# who wins a round: most points when the time is up, first to a score, last one standing, everyone together
+GAME_WINS = ["most", "first", "last", "together"]
+# a round starts by itself once enough people are here, or when a rule or button starts it
+GAME_STARTS = ["auto", "button"]
+# who a Then line is for; teams stands for team1 to team4 in a line's choices
+GAME_WHO = ["player", "team", "everyone", "teams", "score", "nobody"]
 
 # voxspace.json (docs/voxel-spaces.md).
 # the sections of "logic" that map names to entries, as in logic.json
 SOURCE_LOGIC_SECTIONS = ["things", "lights", "panes", "sounds", "portals"]
 # what else "logic" may hold
-SOURCE_LOGIC_VALUES = ["hud", "min_app", "palettes"]
+SOURCE_LOGIC_VALUES = ["hud", "game", "min_app", "palettes"]
 # an npcs[] entry's, besides its name and place
 SOURCE_NPC_FIELDS = [
     "title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible",
 ]
 # a sets[] entry's, besides its name and models
-SOURCE_SET_FIELDS = ["positions", "grid", "yaw", "initial", "labels", "prompts", "range"]
+SOURCE_SET_FIELDS = ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch"]
 # a canvases[] entry's, besides its name and place
 SOURCE_CANVAS_FIELDS = ["size", "voxel", "palette", "initial", "builders", "prompt", "range"]
 # what a district's own source may hold: world, never logic

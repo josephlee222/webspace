@@ -38,7 +38,8 @@ const (
 // are in package contract. Going over a load-time limit refuses the
 // file; going over a run-time limit pauses that room's logic.
 const (
-	MaxActionsATick = 1000 // per room per tick
+	MaxActionsATick = 1000 // per room per tick, and
+	MaxActionsEach  = 100  // more for each person here: a round starts for everyone at once
 	MaxEmitDepth    = 8
 	MaxCallDepth    = 4    // procs calling procs, counted from the first call
 	MaxKeyedTimers  = 1024 // running keyed timers of a room, all names
@@ -82,6 +83,8 @@ type Public struct {
 	Palettes map[string][]string `json:"palettes,omitempty"`
 	// Hud lists up to 3 stats shown as chips under the app's top bar.
 	Hud []Hud `json:"hud,omitempty"`
+	// Game is what apps show of a game with teams or rounds (docs/game-rules.md).
+	Game *Game `json:"game,omitempty"`
 	// MinApp refuses apps older than this version ("0.3.0") at join: a
 	// game that needs sets or NPCs is not played half-drawn.
 	MinApp string `json:"min_app,omitempty"`
@@ -154,10 +157,12 @@ type Light struct {
 	Energy *float64 `json:"energy,omitempty"`
 }
 
-// Zone is a box ([min, max], metres). The room notices avatars entering and
-// leaving it; apps never report zones.
+// Zone is a box ([min, max], metres), or with Round the upright cylinder
+// that fills it. The room notices avatars entering and leaving it; apps never
+// report zones.
 type Zone struct {
-	Box [2][3]float64 `json:"box"`
+	Box   [2][3]float64 `json:"box"`
+	Round bool          `json:"round,omitempty"`
 }
 
 // Interactable is something visitors can press or tap. The room refuses a

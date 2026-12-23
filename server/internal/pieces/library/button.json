@@ -4,6 +4,7 @@
   "title": "Button",
   "category": "interactive",
   "summary": "Something to press: When pressed, then up to 6 things happen",
+  "events": {"press": {"when": "interact", "target": "${name}"}},
   "params": [
     {
       "name": "prompt",

@@ -571,9 +571,8 @@
           ],
           "properties": {
             "teleport": {
-              "type": "string",
-              "maxLength": 128,
-              "description": "a spawn point of the scene"
+              "$ref": "#/$defs/template",
+              "description": "A spawn point's name, or a template that gives one: \"{{player.back}}\""
             },
             "who": {
               "$ref": "#/$defs/value"
@@ -1064,6 +1063,48 @@
               "description": "A slot's key: forgets that slot"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "split_players",
+            "into"
+          ],
+          "properties": {
+            "split_players": {
+              "$ref": "#/$defs/name"
+            },
+            "into": {
+              "$ref": "#/$defs/value",
+              "description": "How many groups"
+            },
+            "who": {
+              "$ref": "#/$defs/value",
+              "description": "Only this player: into the smallest group"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reset"
+          ],
+          "properties": {
+            "reset": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "description": "Variables, player variables (everyone's) and sets that go back to how they start"
+            },
+            "who": {
+              "$ref": "#/$defs/value",
+              "description": "Only this player's player variables"
+            }
+          }
         }
       ]
     },
@@ -1346,6 +1387,7 @@
               "player.leave",
               "zone.enter",
               "zone.exit",
+              "touch",
               "interact",
               "pane.button",
               "timer.done",

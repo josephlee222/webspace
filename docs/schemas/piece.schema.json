@@ -45,7 +45,11 @@
               "i",
               "n",
               "owner",
-              "player"
+              "player",
+              "in_game",
+              "teams",
+              "team_colours",
+              "home"
             ]
           },
           "description": "Used as ${name} in build; not a built-in"
@@ -68,7 +72,10 @@
             "sound",
             "steps",
             "lines",
-            "questions"
+            "questions",
+            "who",
+            "team",
+            "counter"
           ]
         },
         "title": {
@@ -99,7 +106,7 @@
           "items": {
             "type": "string"
           },
-          "description": "For type choice"
+          "description": "For types choice and who"
         },
         "kinds": {
           "type": "array",
@@ -113,6 +120,11 @@
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$",
           "description": "For type piece: an event the named piece must answer"
+        },
+        "event": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$",
+          "description": "For type piece: one of the named piece's events"
         },
         "min_items": {
           "type": "integer",
@@ -132,7 +144,7 @@
         },
         "optional": {
           "type": "boolean",
-          "description": "For types spawn and piece: may be left empty"
+          "description": "For types spawn, piece and who: may be left empty"
         }
       }
     }
@@ -183,6 +195,30 @@
         "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
       },
       "description": "Events other pieces may send it (open, start...)"
+    },
+    "events": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "when"
+        ]
+      },
+      "description": "What can happen at the piece (enter, leave, touch, press), each as a rule's when and filter: a game's rules listen for it"
+    },
+    "uses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files of library/shared the piece needs, such as back (where people go back to)"
+    },
+    "game": {
+      "type": "boolean",
+      "description": "The piece only works in a space with a game"
     },
     "params": {
       "type": "array",

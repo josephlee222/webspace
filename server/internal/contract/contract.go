@@ -89,6 +89,7 @@ const (
 	MaxSetItems  = 256 // items of a set
 	MaxSetModels = 16  // models of a set
 	MaxSetLabel  = 40  // characters of an item's label
+	MaxSetTouch  = 4.0 // metres from an item at which it is touched
 	MaxHud       = 6   // stats a space declares
 	MaxHudShown  = 3   // stats shown at once: the first whose `if` holds
 	MaxHudLabel  = 24  // characters of a stat's label
@@ -167,7 +168,24 @@ const (
 const (
 	MaxPieces     = 256 // pieces of a space
 	MaxPieceName  = 16  // characters; the name prefixes the names a piece makes
-	MaxPieceSteps = 6   // When/Then lines of one event
+	MaxPieceSteps = 6   // Then lines of one event or rule
+	MaxPieceIfs   = 3   // If lines of one event or rule
+)
+
+// Games (docs/game-rules.md).
+const (
+	MaxGameTitle    = 40     // characters of a game's title
+	MaxGameTeams    = 4      // teams of a game
+	MaxTeamName     = 16     // characters of a team's name
+	MaxGameRules    = 24     // When, If, Then rules of a game
+	MaxGameCounters = 8      // counters of a game
+	MaxGameZones    = 32     // zone pieces of a game
+	MaxGameLives    = 20     // lives each player starts a round with
+	MaxGamePlayers  = 16     // players a round may wait for
+	MaxGameTarget   = 10000  // the score a game is played to
+	MinRoundSeconds = 15.0   // the shortest round
+	MaxRoundSeconds = 3600.0 // the longest round: every round ends when its time is up
+	MaxRoundWait    = 60     // seconds counted down before a round
 )
 
 // People.
@@ -244,10 +262,23 @@ var (
 	PieceCategories = []string{"arrive", "signs", "light_sound", "people", "interactive", "games"}
 	PieceParamTypes = []string{
 		"text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece",
-		"avatar", "sound", "steps", "lines", "questions",
+		"avatar", "sound", "steps", "lines", "questions", "who", "team", "counter",
 	}
 	// PieceBuiltins: names a parameter may not take
-	PieceBuiltins = []string{"name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player"}
+	PieceBuiltins = []string{
+		"name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player", "in_game", "teams",
+		"team_colours", "home",
+	}
+)
+
+// Games (docs/game-rules.md).
+var (
+	// GameWins: who wins a round: most points when the time is up, first to a score, last one standing, everyone together
+	GameWins = []string{"most", "first", "last", "together"}
+	// GameStarts: a round starts by itself once enough people are here, or when a rule or button starts it
+	GameStarts = []string{"auto", "button"}
+	// GameWho: who a Then line is for; teams stands for team1 to team4 in a line's choices
+	GameWho = []string{"player", "team", "everyone", "teams", "score", "nobody"}
 )
 
 // voxspace.json (docs/voxel-spaces.md).
@@ -255,13 +286,13 @@ var (
 	// SourceLogicSections: the sections of "logic" that map names to entries, as in logic.json
 	SourceLogicSections = []string{"things", "lights", "panes", "sounds", "portals"}
 	// SourceLogicValues: what else "logic" may hold
-	SourceLogicValues = []string{"hud", "min_app", "palettes"}
+	SourceLogicValues = []string{"hud", "game", "min_app", "palettes"}
 	// SourceNpcFields: an npcs[] entry's, besides its name and place
 	SourceNpcFields = []string{
 		"title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible",
 	}
 	// SourceSetFields: a sets[] entry's, besides its name and models
-	SourceSetFields = []string{"positions", "grid", "yaw", "initial", "labels", "prompts", "range"}
+	SourceSetFields = []string{"positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch"}
 	// SourceCanvasFields: a canvases[] entry's, besides its name and place
 	SourceCanvasFields = []string{"size", "voxel", "palette", "initial", "builders", "prompt", "range"}
 	// DistrictKeys: what a district's own source may hold: world, never logic

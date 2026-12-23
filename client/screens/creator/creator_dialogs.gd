@@ -27,7 +27,8 @@ func sheets() -> Array[Sheet]:
 ## upright phone.
 func open_pieces(compact: bool) -> void:
 	pieces_sheet.edge = _edge(pieces_sheet, compact)
-	pieces_sheet.show_library(model.tools.pieces.lib if model.tools.pieces else CreatorLibrary.shared())
+	var pieces := model.tools.pieces
+	pieces_sheet.show_library(pieces.lib if pieces else CreatorLibrary.shared(), pieces != null and not pieces.game().is_empty())
 	pieces_sheet.open()
 
 

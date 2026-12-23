@@ -26,6 +26,7 @@ const (
 	pCond                  // an expression that must give true or false
 	pPath                  // [key or index, ...] into lists and maps, each a value
 	pCanvas                // a canvas name: text with {{expression}} parts
+	pNames                 // a list of names
 )
 
 // What a verb's main name refers to.
@@ -42,7 +43,7 @@ const (
 	nPortal
 	nSound
 	nPane
-	nSpawn
+	nReset // variables, player variables and sets
 	nEmit
 	nNpc
 	nSet
@@ -74,6 +75,8 @@ var verbs = map[string]verbSpec{
 	"put_player":    {pName, nPlayerVar, map[string]param{"key": {pValue, true}, "value": {pValue, true}, "who": {pValue, false}}},
 	"remove_player": {pName, nPlayerVar, map[string]param{"key": {pValue, true}, "who": {pValue, false}}},
 	"set_at_player": {pName, nPlayerVar, map[string]param{"at": {pPath, true}, "to": {pValue, true}, "who": {pValue, false}}},
+	"split_players": {pName, nPlayerVar, map[string]param{"into": {pValue, true}, "who": {pValue, false}}},
+	"reset":         {pNames, nReset, map[string]param{"who": {pValue, false}}},
 	"goto":          {pName, nState, map[string]param{"machine": {pText, false}}},
 	"start_timer":   {pName, nTimer, map[string]param{"seconds": {pValue, true}, "key": {pValue, false}}},
 	"stop_timer":    {pName, nTimer, map[string]param{"key": {pValue, false}}},
@@ -101,7 +104,7 @@ var verbs = map[string]verbSpec{
 	"set_pane":     {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
 	"toast":        {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
 	"chat":         {pTemplate, nNone, nil},
-	"teleport":     {pName, nSpawn, map[string]param{"who": {pValue, false}}},
+	"teleport":     {pTemplate, nNone, map[string]param{"who": {pValue, false}}},
 	"portal":       {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
 	"emit":         {pName, nEmit, map[string]param{"value": {pValue, false}}},
 	"call":         {pName, nProc, map[string]param{"args": {pData, false}}},
@@ -114,6 +117,7 @@ type action struct {
 	verb    string
 	loc     string
 	name    string   // the verb's main name
+	names   []string // reset: what it sets back
 	machine *machine // goto
 	val     *expr.Expr
 	key     *expr.Expr   // put, remove, add, timers: a map key
@@ -206,6 +210,11 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 		out.tmpl = c.templ(label+"."+verb, raw, ctx)
 	case pText:
 		out.text = c.str(label+"."+verb, raw)
+	case pNames:
+		var err error
+		if out.names, err = nameList(raw); err != nil {
+			c.ps.addf("%s.%s %v", label, verb, err)
+		}
 	case pActions:
 		inner.player = true
 	case pCond:
@@ -256,7 +265,7 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			out.tmpl = c.templ(pl, raw, ctx)
 		case "at":
 			out.at = c.path(pl, raw, ctx)
-		case "by", "value", "on", "active":
+		case "by", "value", "on", "active", "into":
 			out.val = c.value(pl, raw, ctx)
 		case "seconds":
 			out.secs = c.value(pl, raw, ctx)
@@ -307,6 +316,14 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			c.checkNpcAction(label, out, a, ctx)
 		}
 	}
+	if verb == "teleport" {
+		if out.who == nil && !ctx.player {
+			c.ps.addf("%s: teleport has no player here; give \"who\"", label)
+		}
+		if t := out.tmpl; t != nil && len(t.Exprs()) == 0 && (t.Source() == "" || len(t.Source()) > contract.MaxNodeNameLen) {
+			c.ps.addf("%s: teleport %q is not a spawn point name", label, t.Source())
+		}
+	}
 	if verb == "portal" {
 		checkPortal(c.ps, label, out.text)
 	}
@@ -316,6 +333,10 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 // checkTarget makes sure the verb's main name exists.
 func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ctxInfo) {
 	n := a.name
+	if kind == nReset {
+		c.checkReset(label, a)
+		return
+	}
 	if kind == nNone || n == "" {
 		return
 	}
@@ -329,7 +350,7 @@ func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ct
 	case nPlayerVar:
 		_, ok = c.p.pvarIndex[n]
 		what = "a player variable"
-		if ok && a.who == nil && !ctx.player {
+		if verb != "split_players" && ok && a.who == nil && !ctx.player {
 			c.ps.addf("%s: %s has no player here; give \"who\"", label, verb)
 		}
 	case nState:
@@ -359,12 +380,6 @@ func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ct
 	case nPane:
 		_, ok = pub.Panes[n]
 		what = "a pane in logic.json"
-	case nSpawn:
-		ok = len(n) <= 128 // spawn points live in the scene file
-		what = "a spawn point name"
-		if (verb == "teleport") && a.who == nil && !ctx.player {
-			c.ps.addf("%s: teleport has no player here; give \"who\"", label)
-		}
 	case nNpc:
 		_, ok = pub.Npcs[n]
 		what = "an NPC in logic.json"

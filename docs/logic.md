@@ -56,17 +56,18 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | --- | --- | --- |
 | `things` | `nodes` (scene node names), `visible` (default true) | Shown, hidden, moved and animated together |
 | `lights` | `nodes` (scene lights), `on` (default true), `color` `#rrggbb`, `energy` 0 to 100 | Switched together |
-| `zones` | `box` `[[min], [max]]` in metres | The room notices avatars entering and leaving; apps never report zones, so a modified app cannot fake one |
+| `zones` | `box` `[[min], [max]]` in metres, `round` (0.5.0) | The room notices avatars entering and leaving; apps never report zones, so a modified app cannot fake one. A `round` zone is the upright cylinder that fills its box |
 | `interactables` | `at` `[x, y, z]`, `range` (default 2.5, at most 10), `prompt` (up to 40 characters), `nodes` (what can be tapped) | The room refuses a press from anyone farther than `range` from `at` (plus 0.75 m for network delay) |
 | `panes` | `document` (a `webspace-pane/1` file of the space), `focus` (metres, 0 to 10; 0 = open only on a tap), `visible` (default false), `style` (`"dialogue"`) and `npc` (the NPC who speaks) | 2D surfaces showing a document filled in with logic values ([panes.md](panes.md); dialogues: [npcs.md](npcs.md#dialogue-panes)) |
 | `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1, `confetti` (0.4.0) | A `confetti` sound also bursts voxel confetti for whoever hears it (over the canvas they build on, else in front of them): play it for a finished build. Older apps play only the sound |
 | `portals` | `node` (the portal's OMI_link or `ws:link` node; default: the name), `active` (default true) | Rules close and open them with `portal_state`; `wsd validate` checks the node is a portal of the scene. Apps from v0.3 dim a closed portal and stop it taking anyone through; older apps keep it open |
 | `npcs` | `name`, `avatar` or `model`, `at`, `yaw`, `speed`, `visible`, `prompt`, `range`, `notice`, `look_at_players` | Characters rules walk and voice ([npcs.md](npcs.md)); at most 32 |
 | `nav` | A graph `{points, links}`, or a file in `logic/` with one | Where NPCs walk ([npcs.md](npcs.md#nav)); at most 1,024 points |
-| `sets` | `positions` (a list of `[x, y, z]`) or `grid` (`at`, `columns` along +X, `rows` along +Z, `step` `[x, z]` metres), `yaw`, `models` (name: a `.glb` of the space), `initial` (the model every item starts with), `labels` (by index, up to 40 characters), `prompts` (model name: prompt), `range` | Many copies of a few small models, such as a field of plots ([Prop sets](#prop-sets)); at most 16 sets, 256 items each, 1,024 in all |
+| `sets` | `positions` (a list of `[x, y, z]`) or `grid` (`at`, `columns` along +X, `rows` along +Z, `step` `[x, z]` metres), `yaw`, `models` (name: a `.glb` of the space), `initial` (the model every item starts with), `labels` (by index, up to 40 characters), `prompts` (model name: prompt), `range`, `touch` (0.5.0; metres, at most 4) | Many copies of a few small models, such as a field of plots ([Prop sets](#prop-sets)); at most 16 sets, 256 items each, 1,024 in all |
 | `canvases` | `at` (the low corner), `size` `[x, y, z]` cells (1 to 32 each), `voxel` (a cell's side, 0.0625 to 1 m), `yaw` (0, 90, 180 or 270), `palette` (up to 63 colours, or a `palettes` name), `initial` (a `.vox` of the space), `builders` (`"nobody"` or `"everyone"`), `prompt`, `range` (default 4) | Boxes of small blocks that visitors build in ([Canvases](#canvases)); at most 32, 131 072 cells in all |
 | `palettes` | A name: a list of `#rrggbb` colours (up to 63) | Colours canvases share; at most 16 |
 | `hud` | `icon` (an icon name), `label` (up to 24 characters), `value` (`me.x`, `vars.x` or `state.x`) or `timer` (a timer's name), `if` (a binding, or `!` and one) | Up to 6 stat chips under the app's top bar, such as coins, of which the first 3 whose `if` holds show ([HUD stats](#hud-stats)) |
+| `game` | `title`, `team` (the player variable that holds a player's team, from 1), `teams` (2 to 4, each `name` and `color`), `round` (`win`, `target`, `lives`, `seconds`, `players`) | What apps show of a game with teams or rounds (0.5.0). [Game rules](game-rules.md) write it and the variables it needs; `teams` alone also works with rules of your own |
 | `min_app` | A version such as `"0.3.0"` | Older apps are turned away with a message to update ([Oldest app](#oldest-app)) |
 
 At most 64 of each kind, and 32 nodes per thing or light.
@@ -79,6 +80,7 @@ A set draws one of its models at each of its points, so a farm's 24 plots or a s
 - An item shows one of the set's models, or none (`""`), and may carry a floating label; apps show the labels of the 16 items nearest the camera.
 - `set_item` changes an item; `set_model('plots', i)` reads which model it shows. Name the set in `saved` to keep its items across restarts ([Saved data](#saved-data)).
 - An item can be pressed when its model has a prompt: `interact` fires with `event.target` the set's name and `event.index` the item. The room refuses a press from farther than `range` (default 2.5) from the item.
+- With `touch`, an item is something to walk into: `touch` fires with `event.target` and `event.index` when someone comes that close to an item that shows a model, and again only once they have stepped away or the item has changed. A rule that takes a coin sets its model to `''`.
 - Each model is a `.glb` of at most 1 MB and 1,500 triangles (it is drawn once per item). Voxel sources make them from `.vox` files ([voxel-spaces.md](voxel-spaces.md)).
 
 Names are shared with interactables and NPCs: a set can't have the name of either.
@@ -193,6 +195,7 @@ A variable's starting value sets its kind: a number, `true`/`false`, text, a lis
 | `player.leave` | | `who` (variables still readable) | yes |
 | `zone.enter`, `zone.exit` | `zone` | `who`, `zone` | yes |
 | `interact` | `target` | `who`, `target`, `index` (a set item's, else `null`) | yes |
+| `touch` | `target` | `who`, `target`, `index` ([prop sets](#prop-sets) with `touch`; 0.5.0) | yes |
 | `pane.button` | `pane`, `button` | `who`, `pane`, `button`, `value` | yes |
 | `timer.done` | `timer` | `timer`, `key` (a keyed timer's key) | |
 | `state.enter`, `state.exit` | `machine`, `state` | `machine`, `state`, `from` (enter) | |
@@ -250,6 +253,7 @@ Functions:
 | `saved_ranking('coins', 10)` | The space's top players by a saved player variable, here or not: `{key, name, value, place}` |
 | `players_with('answer', '')` | How many players have that value |
 | `ranking('score', 5)` | The top 5 players: a list of `{id, name, value, place}` (ties share a place) |
+| `player_values('team')`, `player_values('team', 'ring')` | The different values players have, here or in a zone, leaving out `0`, `''` and `false`: `len(player_values('team', 'ring')) == 1` when one team holds the ring (0.5.0) |
 | `player_name(id)` | A player's name, or `''` once they left |
 | `npc_at('greeter')` | Where an NPC is now, `[x, y, z]` |
 | `set_model('plots', i)` | The model a set item shows now (`''` for none) |
@@ -276,6 +280,8 @@ Each action is one object whose first key is the verb.
 | `set_at` | `{"set_at": "plots", "at": ["event.key", "'crop'"], "to": "'ready'"}` | Sets an item inside maps and lists (up to 4 levels); only the last key may be new |
 | `set_player` | `{"set_player": "answer", "to": "event.value", "who": "event.who"}` | Sets a player variable; `who` defaults to the current player |
 | `add_player`, `push_player`, `put_player`, `remove_player`, `set_at_player` | `{"add_player": "score", "by": 500}` | The same for a player's variables; each takes `who` |
+| `reset` | `{"reset": ["round", "score", "coins"]}` | Puts variables, everyone's player variables and prop sets back to how they start; with `who`, only that player's variables (0.5.0) |
+| `split_players` | `{"split_players": "team", "into": 2}` | Gives everyone a number from 1 to `into`, as even as it goes, and lets as many people as possible keep theirs; with `who`, only that player, into the smallest group (0.5.0) |
 | `goto` | `{"goto": "asking", "machine": "quiz"}` | Runs the old state's `on_exit`, then the new state's `on_enter`, then `state.exit` and `state.enter` rules; `machine` may be left out when there is one |
 | `start_timer` | `{"start_timer": "round", "seconds": 20}`, `{"start_timer": "grow", "key": "player.key", "seconds": 180}` | Starts or restarts a timer (0.1 s to 24 h); `timer.done` fires when it ends. With `key`, one timer runs per key (up to 1 024 in a room) and `timer.done` carries `event.key` |
 | `stop_timer` | `{"stop_timer": "round"}` | Stops it (or one `key` of it) without `timer.done` |
@@ -289,7 +295,7 @@ Each action is one object whose first key is the verb.
 | `show_pane`, `hide_pane`, `set_pane` | `{"show_pane": "answers", "to": "player.id", "data": {"q": "question"}}` | Shows, hides or fills a pane; with `to` it is that player's personal pane |
 | `toast` | `{"toast": "You placed {{place}}", "to": "player.id"}` | A short notice for everyone or one player |
 | `chat` | `{"chat": "Round {{round}} starts"}` | A chat line marked as coming from the space |
-| `teleport` | `{"teleport": "stage", "who": "event.who"}` | Moves a player to a spawn point of the scene |
+| `teleport` | `{"teleport": "stage", "who": "event.who"}`, `{"teleport": "{{spots[round]}}"}` | Moves a player to a spawn point of the scene; the name is a template (0.5.0) |
 | `portal` | `{"portal": "../gallery#quiz_door", "title": "Back to the gallery"}` | Offers a portal on the player's portal card; they still tap to go |
 | `emit` | `{"emit": "round_over", "value": "round"}` | Fires a custom event that `"when": "emit"` rules with that `name` hear |
 | `call` | `{"call": "pay", "args": {"amount": 5, "why": "'eggs'"}}` | Runs a proc with `arg.amount` and `arg.why` set ([Procs](#procs)) |
@@ -385,7 +391,7 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | Timers, machines, states per machine | 64, 16, 32 | Refused |
 | Procs, arguments of a proc, calls deep | 64, 8, 4 | Refused |
 | Data files | 8 (lists up to 4 096 items) | Refused |
-| Actions per room per tick (50 ms) | 1 000 | That room's logic pauses |
+| Actions per room per tick (50 ms) | 1 000, plus 100 for each person in the room | That room's logic pauses |
 | Events caused by events (emit, var.changed, state changes) | 8 deep | That room's logic pauses |
 | All variables of a room, player variables included | 64 KB | That room's logic pauses |
 | Saved player variables of one player, saved room variables of a space | 8 KB, 256 KB | The action fails |

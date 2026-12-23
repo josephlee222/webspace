@@ -14,6 +14,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/clientip"
 	"github.com/josephlee222/webspace/server/internal/httpjson"
+	"github.com/josephlee222/webspace/server/internal/voxbuild"
 )
 
 // The creator API, under /api/create (docs/hosting.md has the table):
@@ -283,6 +284,7 @@ func (s *Service) handleMe(w http.ResponseWriter, _ *http.Request, a Actor) {
 		quota["max_spaces"] = s.cfg.Settings.SpacesPerCreator
 	}
 	httpjson.Write(w, http.StatusOK, map[string]any{"key": a.Key, "role": role, "prefix": s.cfg.Settings.Prefix,
+		"voxspace":   voxbuild.Version, // the newest source this server builds
 		"can_create": role != "" && (role == "owner" || mine < s.cfg.Settings.SpacesPerCreator),
 		"quota":      quota, "spaces": spaces})
 }

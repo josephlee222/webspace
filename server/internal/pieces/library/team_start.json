@@ -1,0 +1,73 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "team_start",
+  "title": "Team start",
+  "category": "games",
+  "summary": "Where a team starts each round, and goes back to",
+  "min_app": "0.5.0",
+  "yaw_step": 90,
+  "params": [
+    {
+      "name": "team",
+      "type": "choice",
+      "title": "Team",
+      "choices": ["any", "team1", "team2", "team3", "team4"],
+      "help": "With several starts, people spread over them",
+      "default": "any"
+    }
+  ],
+  "example": {
+    "name": "red1",
+    "position": [-6, 0, 0],
+    "yaw": 270,
+    "settings": {"team": "team1"},
+    "with": [{"kind": "team_start", "name": "blue1", "position": [6, 0, 0], "yaw": 90, "settings": {"team": "team2"}}],
+    "game": {
+      "title": "Two teams",
+      "teams": [{"name": "Red", "colour": "#e5484d"}, {"name": "Blue", "colour": "#3e7bfa"}],
+      "round": {"seconds": 60, "players": 2, "wait": 3}
+    }
+  },
+  "build": {
+    "spawns": [{"name": "${name}", "title": "", "position": {"$at": [0, 0, 0]}, "yaw": {"$yaw": 0}}],
+    "props": [
+      {
+        "name": "${name}_pad",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            {
+              "$lookup": "team",
+              "in": {
+                "any": "#f2f2f2",
+                "team1": "${team_colours.0}",
+                "team2": "${team_colours.1}",
+                "team3": "${team_colours.2}",
+                "team4": "${team_colours.3}"
+              }
+            },
+            "#2a2e36",
+            "#c9ced8"
+          ],
+          "rings": [
+            {"at": [0, 0, 0], "outer": 10, "inner": 0, "height": 1, "colour": 2},
+            {"at": [0, 0, 0], "outer": 10, "inner": 8, "height": 2, "colour": 1}
+          ],
+          "boxes": [
+            [[-1, 1, -6], [1, 2, -5], 1],
+            [[-2, 1, -5], [2, 2, -4], 1],
+            [[-3, 1, -4], [3, 2, -3], 1],
+            [[-4, 1, -3], [4, 2, -2], 1],
+            [[-5, 1, -2], [5, 2, -1], 1],
+            [[-2, 1, -1], [2, 2, 5], 1],
+            [[-10, 0, 8], [-9, 18, 9], 3],
+            [[-9, 13, 8], [-2, 17, 9], 1],
+            [[-2, 14, 8], [0, 16, 9], 1]
+          ]
+        },
+        "position": {"$at": [0, 0, 0]},
+        "yaw": {"$yaw": 0}
+      }
+    ]
+  }
+}

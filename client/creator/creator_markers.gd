@@ -32,6 +32,8 @@ func _init() -> void:
 ## without being built again.
 func sync(pieces: CreatorPieces, moving := "") -> void:
 	var seen := {}
+	build.game = pieces.game()
+	var teams := JSON.stringify(build.game.get("teams", []))
 	for it in pieces.items():
 		var n: String = it.name
 		seen[n] = true
@@ -41,13 +43,14 @@ func sync(pieces: CreatorPieces, moving := "") -> void:
 			view = CreatorPieceView.new()
 			_views[n] = view
 			add_child(view)
-		var key := [it.kind, it.position, it.yaw, JSON.stringify(settings)]
+		var key := [it.kind, it.position, it.yaw, JSON.stringify(settings) + teams]
 		if view.built_from != key:
 			if n == moving and not view.built_from.is_empty() and view.built_from[0] == it.kind \
 					and view.built_from[3] == key[3]:
 				view.move_to(it.position, it.yaw)
 			else:
 				view.build(build, it.kind, n, it.position, it.yaw, settings)
+				view.built_from = key
 				view.show_markers(_markers_shown)
 	for n: String in _views.keys():
 		if not seen.has(n):

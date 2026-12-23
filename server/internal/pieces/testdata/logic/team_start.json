@@ -1,0 +1,71 @@
+{
+  "seed": 1,
+  "steps": [
+    {
+      "note": "Joining fills the smaller team; leavers make room"
+    },
+    {
+      "join": "ada"
+    },
+    {
+      "join": "bo"
+    },
+    {
+      "join": "cy"
+    },
+    {
+      "expect": {
+        "player.game_team": 1
+      },
+      "who": "ada"
+    },
+    {
+      "expect": {
+        "player.game_team": 2
+      },
+      "who": "bo"
+    },
+    {
+      "expect": {
+        "player.game_team": 1,
+        "game_phase": "starting"
+      },
+      "who": "cy"
+    },
+    {
+      "leave": "bo"
+    },
+    {
+      "join": "dee"
+    },
+    {
+      "expect": {
+        "player.game_team": 2
+      },
+      "who": "dee"
+    },
+    {
+      "note": "Three leave one: the round start evens the teams out"
+    },
+    {
+      "wait": 3.2
+    },
+    {
+      "expect": {
+        "game_phase": "playing"
+      }
+    },
+    {
+      "expect": {
+        "player.game_side": 1
+      },
+      "who": "ada"
+    },
+    {
+      "expect": {
+        "player.game_side": 2
+      },
+      "who": "dee"
+    }
+  ]
+}

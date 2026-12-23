@@ -55,13 +55,14 @@ func build(build: CreatorPieceBuild, kind: String, name: String, at: Vector3, ya
 		_portal(p, at, yaw)
 	for n: Variant in parts.get("npcs", []):
 		_npc(n, at, yaw)
-	for s: Variant in parts.get("spawns", []):
+	var plain := (parts.get("props", []) as Array).is_empty()  # a piece with a look needs no marker on the ground
+	for s: Variant in (parts.get("spawns", []) if plain else []):
 		_spawn(_vec(s.get("position"), at), float(s.get("yaw", yaw)), String(s.get("title", "")))
 	for z: Variant in parts.get("zones", []):
 		var b: Variant = z.get("box")
 		if b is Dictionary:
 			var lo := _vec(b.get("lo"), at)
-			_outline(AABB(lo, _vec(b.get("hi"), at) - lo), OUTLINE_ZONE)
+			_outline(AABB(lo, _vec(b.get("hi"), at) - lo), OUTLINE_ZONE, z.get("round", false))
 	for c: Variant in parts.get("canvases", []):
 		_canvas(c, at, yaw)
 	_marker(kind, at)
@@ -230,7 +231,7 @@ func _spawn(at: Vector3, yaw: float, title: String) -> void:
 	a.size = Vector3(0.3, 0.4, 0.04)
 	arrow.mesh = a
 	arrow.rotation = Vector3(-PI * 0.5, 0, 0)
-	arrow.position = Vector3(0, 0.03, SPAWN_RADIUS * 0.45)  # points the way people face (+z, glTF front)
+	arrow.position = Vector3(0, 0.03, -SPAWN_RADIUS * 0.45)  # points the way people face
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Ui.color(&"accent")
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -260,25 +261,36 @@ func _canvas(c: Dictionary, at: Vector3, yaw: float) -> void:
 	_grow(node.transform * AABB(Vector3.ZERO, extent))
 
 
-func _outline(box: AABB, colour: Color) -> void:
-	var m := _outline_mesh(box, colour)
+func _outline(box: AABB, colour: Color, round_zone := false) -> void:
+	var m := _outline_mesh(box, colour, round_zone)
 	add_child(m)
 	_outlines.append(m)
 	_grow(box)
 
 
-func _outline_mesh(box: AABB, colour: Color) -> MeshInstance3D:
+func _outline_mesh(box: AABB, colour: Color, round_zone := false) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	m.mesh = _box_mesh
+	m.mesh = _drum_mesh() if round_zone else _box_mesh
 	m.position = box.get_center()
 	m.scale = box.size.max(Vector3.ONE * 0.01)
 	var mat := ShaderMaterial.new()
 	mat.shader = GHOST_SHADER
 	mat.set_shader_parameter("size", box.size)
 	mat.set_shader_parameter("color", colour)
+	mat.set_shader_parameter("round_shape", round_zone)
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
+
+
+static func _drum_mesh() -> CylinderMesh:
+	var drum := CylinderMesh.new()
+	drum.top_radius = 0.5
+	drum.bottom_radius = 0.5
+	drum.height = 1.0
+	drum.radial_segments = 48
+	drum.rings = 0
+	return drum
 
 
 func _title(text: String, at: Vector3) -> void:

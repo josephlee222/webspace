@@ -1,0 +1,85 @@
+{
+  "seed": 1,
+  "steps": [
+    {
+      "note": "The lava takes a life; without lives you watch, and the last one wins"
+    },
+    {
+      "join": "ada"
+    },
+    {
+      "join": "bo"
+    },
+    {
+      "move": "ada",
+      "to": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "wait": 3.1
+    },
+    {
+      "expect": {
+        "player.game_lives": 2,
+        "game_phase": "playing"
+      },
+      "who": "ada"
+    },
+    {
+      "move": "ada",
+      "to": [
+        5,
+        0,
+        5
+      ]
+    },
+    {
+      "move": "ada",
+      "to": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "expect": {
+        "player.game_lives": 1
+      },
+      "who": "ada"
+    },
+    {
+      "move": "ada",
+      "to": [
+        5,
+        0,
+        5
+      ]
+    },
+    {
+      "move": "ada",
+      "to": [
+        1.9,
+        0,
+        0.9
+      ]
+    },
+    {
+      "expect": {
+        "player.game_lives": 0,
+        "player.game_side": 0
+      },
+      "who": "ada"
+    },
+    {
+      "expect": {
+        "game_phase": "results",
+        "game_says": "bo wins",
+        "player.game_wins": 1
+      },
+      "who": "bo"
+    }
+  ]
+}

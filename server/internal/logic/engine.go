@@ -96,8 +96,9 @@ type Engine struct {
 	d       dirty
 	effects []Effect
 	errs    []string
-	log     []string
-	notices bucket // toasts and chat lines to everyone
+	log     []loggedEvent // the last events, a ring: put into words only when someone reads them
+	logNext int           // where the next event goes once the ring is full
+	notices bucket        // toasts and chat lines to everyone
 }
 
 type player struct {
@@ -110,6 +111,7 @@ type player struct {
 	hasPos   bool
 	moved    bool
 	zones    uint64
+	touching []touched // set items within reach that already fired touch
 	personal map[string]*PaneState
 	notices  bucket // toasts to this player alone
 }
@@ -195,6 +197,12 @@ func (ev *event) filter(field string) string {
 		return ev.canvas
 	}
 	return ""
+}
+
+// loggedEvent is an event and when it happened, for the admin page.
+type loggedEvent struct {
+	at time.Duration
+	ev *event
 }
 
 func (ev *event) describe() string {
@@ -297,6 +305,9 @@ func (e *Engine) Start(now time.Duration) {
 	e.fire(event{kind: "room.start"})
 }
 
+// allowance is how many actions the room may run in a tick.
+func (e *Engine) allowance() int { return MaxActionsATick + MaxActionsEach*len(e.byID) }
+
 // Tick advances the room clock to now: it finds zone entries and exits,
 // fires due timers, forgets players who left long enough ago, and resets
 // the per-tick action budget.
@@ -304,7 +315,7 @@ func (e *Engine) Tick(now time.Duration) {
 	if now > e.now {
 		e.now = now
 	}
-	e.budget = MaxActionsATick
+	e.budget = e.allowance()
 	e.fireCanvasEvents()
 	if e.paused != "" || !e.p.HasRules() {
 		return
@@ -316,11 +327,12 @@ func (e *Engine) Tick(now time.Duration) {
 			delete(e.kept, key)
 		}
 	}
-	if len(e.p.zones) > 0 {
+	if len(e.p.zones) > 0 || len(e.p.touch) > 0 {
 		for _, pl := range append([]*player(nil), e.players...) {
 			if pl.moved {
 				pl.moved = false
 				e.updateZones(pl)
+				e.updateTouch(pl)
 			}
 		}
 	}
@@ -383,7 +395,7 @@ func (e *Engine) mayFire(i int) bool {
 func (e *Engine) updateZones(pl *player) {
 	var in uint64
 	for i, z := range e.p.zones {
-		if pl.hasPos && inBox(pl.pos, z.min, z.max) {
+		if pl.hasPos && z.holds(pl.pos) {
 			in |= 1 << i
 		}
 	}
@@ -621,9 +633,11 @@ func (e *Engine) drain() {
 }
 
 func (e *Engine) dispatch(ev *event) {
-	e.log = append(e.log, fmt.Sprintf("%s %s", fmtMs(e.now), ev.describe()))
-	if len(e.log) > maxEventLog {
-		e.log = e.log[len(e.log)-maxEventLog:]
+	if len(e.log) < maxEventLog {
+		e.log = append(e.log, loggedEvent{e.now, ev})
+	} else {
+		e.log[e.logNext] = loggedEvent{e.now, ev}
+		e.logNext = (e.logNext + 1) % maxEventLog
 	}
 	for _, r := range e.p.byEvent[ev.kind] {
 		match := true
@@ -684,7 +698,14 @@ func (e *Engine) TakeErrors() []string {
 }
 
 // EventLog returns the last 50 events, oldest first.
-func (e *Engine) EventLog() []string { return append([]string(nil), e.log...) }
+func (e *Engine) EventLog() []string {
+	var out []string
+	for i := range e.log {
+		l := e.log[(e.logNext+i)%len(e.log)]
+		out = append(out, fmtMs(l.at)+" "+l.ev.describe())
+	}
+	return out
+}
 
 // TakeEffects returns the effects since the last call.
 func (e *Engine) TakeEffects() []Effect {

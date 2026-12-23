@@ -146,6 +146,10 @@
             "minItems": 2,
             "maxItems": 2,
             "description": "[min, max] in metres; min below max on every axis"
+          },
+          "round": {
+            "type": "boolean",
+            "description": "The upright cylinder that fills the box, instead of the box (0.5.0)"
           }
         }
       }
@@ -440,6 +444,12 @@
             "type": "number",
             "minimum": 0,
             "maximum": 10
+          },
+          "touch": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "How close (metres, along the ground) a visitor comes to an item that shows a model before the room fires touch with event.index (0.5.0); 0: never"
           }
         }
       }
@@ -598,6 +608,85 @@
             ]
           }
         ]
+      }
+    },
+    "game": {
+      "description": "What apps show of a game with teams or rounds (docs/game-rules.md, 0.5.0). A space's \"game\" writes it; hand-written rules may use it too.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "team": {
+          "$ref": "#/$defs/name",
+          "description": "The player variable that holds a player's team, from 1 (0: none)"
+        },
+        "teams": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "color"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            }
+          }
+        },
+        "round": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "win",
+            "seconds",
+            "players"
+          ],
+          "description": "How a round is played. The rules keep game_phase, game_scores, game_winner, game_says, game_side, game_score and the timer game_clock",
+          "properties": {
+            "win": {
+              "enum": [
+                "most",
+                "first",
+                "last",
+                "together"
+              ]
+            },
+            "target": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The score to reach (first, together)"
+            },
+            "lives": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Lives a player starts with; 0: no lives"
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 15,
+              "maximum": 3600
+            },
+            "players": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Players a round needs"
+            }
+          }
+        }
       }
     },
     "min_app": {

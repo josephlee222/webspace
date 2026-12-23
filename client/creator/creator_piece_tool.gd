@@ -17,6 +17,9 @@ signal edited
 const RAISE_M := 0.25
 ## A copy lands this far beside the original.
 const COPY_OFFSET := Vector3(1.0, 0.0, 1.0)
+## Who a line is for, as a creator reads it (docs/game-rules.md).
+const WHO := {"player": "Whoever did it", "team": "Their team", "everyone": "Everyone",
+	"score": "Whoever has the most points", "nobody": "Nobody"}
 
 var pieces: CreatorPieces
 var history: CreatorHistory
@@ -177,7 +180,7 @@ func _set_point(at: Array) -> void:
 	set_setting(key, list)
 
 
-## What a looks, sound, spawn or piece setting `p` may name: [{id, text}].
+## What a looks, sound, spawn, piece, team or counter setting `p` may name: [{id, text}].
 func choices(p: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	match String(p.get("type", "")):
@@ -193,8 +196,26 @@ func choices(p: Dictionary) -> Array[Dictionary]:
 			for s in pieces.spawn_points():
 				out.append({id = s.name, text = s.title, data = true})
 		"piece":
-			for n in pieces.pieces_for(p.get("kinds", []), String(p.get("answers", ""))):
+			for n in pieces.pieces_for(p.get("kinds", []), String(p.get("answers", "")), String(p.get("event", ""))):
 				out.append({id = n, text = n, data = true})
+		"team":
+			out = _teams()
+		"who":
+			for who: String in p.get("choices", []):
+				if who == "teams":
+					out.append_array(_teams())
+				elif WHO.has(who):
+					out.append({id = who, text = tr(WHO[who])})
+		"counter":
+			for c: Dictionary in pieces.game().get("counters", []):
+				out.append({id = c.name, text = String(c.get("title", c.name)), data = true})
+	return out
+
+
+func _teams() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t: Dictionary in pieces.game().get("teams", []):
+		out.append({id = "team%d" % (out.size() + 1), text = String(t.get("name", "")), data = true})
 	return out
 
 

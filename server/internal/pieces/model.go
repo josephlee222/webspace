@@ -76,13 +76,103 @@ func intList(v any, n int) ([]int, bool) {
 	return out, true
 }
 
+type modelBox struct {
+	lo, hi []int
+	colour any
+}
+
+func modelBoxes(v any, w string) ([]modelBox, error) {
+	var out []modelBox
+	for _, bv := range objList(v) {
+		b, ok := bv.([]any)
+		var lo, hi []int
+		ok2, ok3 := false, false
+		if ok && len(b) == 3 {
+			lo, ok2 = intList(b[0], 3)
+			hi, ok3 = intList(b[1], 3)
+		}
+		if !ok || len(b) != 3 || !ok2 || !ok3 {
+			return nil, errf("%s: a $model box is [[x, y, z], [x, y, z], colour] in cubes", w)
+		}
+		for a := range 3 {
+			if hi[a]-lo[a] > ModelMaxSide {
+				return nil, errf("%s: a $model is at most %d cubes a side", w, ModelMaxSide)
+			}
+		}
+		out = append(out, modelBox{lo, hi, b[2]})
+	}
+	return out, nil
+}
+
+// modelTiles repeats a few boxes over an area (spikes, a lava crust): as many
+// whole tiles as fit between lo and hi, in the middle of it, or with "clip"
+// from lo on, cut off where the area ends.
+func modelTiles(v any, w string, fill func(lo, hi []int, c any) error) error {
+	t, _ := v.(*pyjson.Object)
+	lo, ok1 := intList(get(t, "lo"), 3)
+	hi, ok2 := intList(get(t, "hi"), 3)
+	every, ok3 := intList(get(t, "every"), 2)
+	if !ok1 || !ok2 || !ok3 || every[0] < 1 || every[1] < 1 || hi[0]-lo[0] > ModelMaxSide || hi[2]-lo[2] > ModelMaxSide {
+		return errf("%s: $model tiles are {\"lo\", \"hi\", \"every\": [x, z], \"clip\", \"boxes\"} in cubes, at most %d a side", w, ModelMaxSide)
+	}
+	boxes, err := modelBoxes(get(t, "boxes"), w)
+	if err != nil {
+		return err
+	}
+	nx, nz := max(0, hi[0]-lo[0])/every[0], max(0, hi[2]-lo[2])/every[1]
+	x0, z0 := lo[0]+(hi[0]-lo[0]-nx*every[0])/2, lo[2]+(hi[2]-lo[2]-nz*every[1])/2
+	xEnd, zEnd := 1<<30, 1<<30
+	if get(t, "clip") == true {
+		nx, nz = nx+1, nz+1
+		x0, z0, xEnd, zEnd = lo[0], lo[2], hi[0], hi[2]
+	}
+	for i := range nx {
+		for k := range nz {
+			x, z := x0+i*every[0], z0+k*every[1]
+			for _, b := range boxes {
+				if err := fill([]int{x + b.lo[0], lo[1] + b.lo[1], z + b.lo[2]},
+					[]int{min(x+b.hi[0], xEnd), lo[1] + b.hi[1], min(z+b.hi[2], zEnd)}, b.colour); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// modelRing is a flat ring (or a disc, inner 0) around the corner at at.
+func modelRing(v any, w string, fill func(lo, hi []int, c any) error) error {
+	r, _ := v.(*pyjson.Object)
+	at, ok1 := intList(get(r, "at"), 3)
+	size, ok2 := intList([]any{get(r, "outer"), get(r, "inner"), get(r, "height")}, 3)
+	if !ok1 || !ok2 || size[0] < 1 || size[0] > ModelMaxSide/2 || size[2] < 1 || size[2] > ModelMaxSide {
+		return errf("%s: a $model ring is {\"at\", \"outer\", \"inner\", \"height\", \"colour\"} in cubes, outer at most %d", w,
+			ModelMaxSide/2)
+	}
+	out, in := size[0], max(0, size[1])
+	for x := -out; x < out; x++ {
+		for z := -out; z < out; z++ {
+			// Twice the distance from the ring's corner to the cube's middle.
+			d := (2*x+1)*(2*x+1) + (2*z+1)*(2*z+1)
+			if d >= 4*out*out || d < 4*in*in {
+				continue
+			}
+			if err := fill([]int{at[0] + x, at[1], at[2] + z}, []int{at[0] + x + 1, at[1] + size[2], at[2] + z + 1},
+				get(r, "colour")); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // makeModel is a generated model: boxes and block letters of cubes in a
 // palette. It writes the .vox into models and returns the fields (file, voxel, bounds, materials)
 // a prop or a set model needs.
 func makeModel(font *Font, specV any, file string, models map[string][]byte, w string) (*pyjson.Object, error) {
 	spec, _ := specV.(*pyjson.Object)
-	if spec == nil || unknownKey(spec, []string{"voxel", "colours", "materials", "boxes", "letters"}) != "" {
-		return nil, errf("%s: a $model has voxel, colours, materials, boxes and letters", w)
+	if spec == nil || unknownKey(spec, []string{"voxel", "colours", "materials", "boxes", "tiles", "rings", "letters"}) != "" {
+		return nil, errf("%s: a $model has voxel, colours, materials, boxes, tiles, rings and letters", w)
 	}
 	voxelV := get(spec, "voxel")
 	voxel, ok := pyjson.Number(voxelV)
@@ -120,23 +210,22 @@ func makeModel(font *Font, specV any, file string, models map[string][]byte, w s
 		}
 		return nil
 	}
-	for _, bv := range objList(get(spec, "boxes")) {
-		b, ok := bv.([]any)
-		var lo, hi []int
-		ok2, ok3 := false, false
-		if ok && len(b) == 3 {
-			lo, ok2 = intList(b[0], 3)
-			hi, ok3 = intList(b[1], 3)
+	boxes, err := modelBoxes(get(spec, "boxes"), w)
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range boxes {
+		if err := fill(b.lo, b.hi, b.colour); err != nil {
+			return nil, err
 		}
-		if !ok || len(b) != 3 || !ok2 || !ok3 {
-			return nil, errf("%s: a $model box is [[x, y, z], [x, y, z], colour] in cubes", w)
+	}
+	if tv, ok := spec.Get("tiles"); ok {
+		if err := modelTiles(tv, w, fill); err != nil {
+			return nil, err
 		}
-		for a := range 3 {
-			if hi[a]-lo[a] > ModelMaxSide {
-				return nil, errf("%s: a $model is at most %d cubes a side", w, ModelMaxSide)
-			}
-		}
-		if err := fill(lo, hi, b[2]); err != nil {
+	}
+	for _, rv := range objList(get(spec, "rings")) {
+		if err := modelRing(rv, w, fill); err != nil {
 			return nil, err
 		}
 	}

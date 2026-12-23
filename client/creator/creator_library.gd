@@ -2,7 +2,7 @@ class_name CreatorLibrary
 extends RefCounted
 ## The piece library as the editor reads it (docs/pieces.md): the
 ## webspace-piece/1 templates (what the Pieces sheet lists and the inspector
-## shows), the When/Then steps (steps.json) and the block font piece previews
+## shows), the When, If and Then lines (steps.json) and the block font piece previews
 ## draw letters with. They live in server/internal/pieces/library, where wsd
 ## expands pieces with them; build.py copies them into res://creator/pieces
 ## before every import (not committed), so neither the app nor wsd knows any
@@ -31,8 +31,11 @@ static var _shared: CreatorLibrary
 
 ## kind -> template dictionary, in sheet order (category, then title).
 var templates := {}
-## step name -> {title, player, fields, do, build}.
+## Then lines: name -> {title, player, game, fields, ...}.
 var steps := {}
+## If lines, and what starts a game's rule (docs/game-rules.md), the same way.
+var ifs := {}
+var whens := {}
 ## The block font: {height, glyphs: {char: [rows]}}.
 var font := {}
 var error := ""
@@ -65,7 +68,10 @@ func load_from(dir: String) -> void:
 	for t in found:
 		templates[String(t.kind)] = t
 	var s: Variant = _read(dir.path_join(STEPS_FILE))
-	steps = s.steps if s is Dictionary and s.get("format") == STEPS_FORMAT and s.get("steps") is Dictionary else {}
+	var good: bool = s is Dictionary and s.get("format") == STEPS_FORMAT
+	steps = s.get("steps", {}) if good else {}
+	ifs = s.get("if", {}) if good else {}
+	whens = s.get("when", {}) if good else {}
 	var f: Variant = _read(dir.path_join(FONT_FILE))
 	font = f if f is Dictionary else {}
 	if templates.is_empty() or steps.is_empty():
@@ -94,13 +100,16 @@ func param(kind: String, name: String) -> Dictionary:
 
 
 ## Kinds in sheet order, of `category` ("" for all) whose title or
-## summary holds `text` (any case).
-func kinds(category := "", text := "") -> Array[String]:
+## summary holds `text` (any case); `with_game` false leaves out the ones that
+## are for a game.
+func kinds(category := "", text := "", with_game := true) -> Array[String]:
 	var out: Array[String] = []
 	var needle := text.strip_edges().to_lower()
 	for kind: String in templates:
 		var t: Dictionary = templates[kind]
 		if category != "" and t.category != category:
+			continue
+		if t.get("game", false) and not with_game:
 			continue
 		if needle != "" and not (String(t.title).to_lower().contains(needle) or
 				String(t.summary).to_lower().contains(needle)):
@@ -125,6 +134,31 @@ func yaw_step(kind: String) -> int:
 ## What other pieces can ask a kind to do (open, show, on, ...).
 func answers(kind: String) -> Array:
 	return template(kind).get("answers", [])
+
+
+## People can start at a piece of `kind`, or be sent to it.
+func is_spawn(kind: String) -> bool:
+	return (template(kind).get("build", {}) as Dictionary).has("spawns")
+
+
+## The Then lines of a "steps" setting, which is a list of them or
+## {"if": [...], "then": [...]}.
+static func then_lines(value: Variant) -> Array:
+	if value is Dictionary:
+		value = value.get("then")
+	return value if value is Array else []
+
+
+## A "steps" setting's If lines.
+static func if_lines(value: Variant) -> Array:
+	var lines: Variant = value.get("if") if value is Dictionary else null
+	return lines if lines is Array else []
+
+
+## `value` with other Then lines, its If lines kept.
+static func with_then(value: Variant, then: Array) -> Variant:
+	var ifs_kept := if_lines(value)
+	return then if ifs_kept.is_empty() else {"if": ifs_kept, "then": then}
 
 
 static func category(name: String) -> Dictionary:

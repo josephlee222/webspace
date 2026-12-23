@@ -3,8 +3,8 @@ extends RefCounted
 ## What a piece becomes, for the editor's preview (docs/pieces.md): the
 ## template's build, filled in with the piece's place and settings the way wsd
 ## (server/internal/pieces) expands it (${...}, $at, $dir, $box, $yaw, $sum,
-## $mul, $if, $lookup, $each), and each $model's boxes and block letters as
-## cubes. Only the parts that show are kept: props, sets, panes, lights,
+## $mul, $round, $if, $lookup, $each), and each $model's boxes, tiles, rings and
+## block letters as cubes. Only the parts that show are kept: props, sets, panes, lights,
 ## portals, npcs, spawns, zones and canvases. Rules, logic, files and When/Then
 ## steps are wsd's business; this never decides what a piece does, only how it
 ## looks.
@@ -14,8 +14,13 @@ extends RefCounted
 
 const SHOWN := ["props", "sets", "panes", "lights", "portals", "npcs", "spawns", "zones", "canvases"]
 const MISSING := &"$missing"
+## What team pieces show where the space has no teams (docs/game-rules.md).
+const TEAM_COLOURS: Array[String] = ["#e5484d", "#3e7bfa", "#30a46c", "#f5a524"]
 
 var lib: CreatorLibrary
+## The source's "game" (docs/game-rules.md), {} without one: pieces show its
+## title and its teams' names and colours.
+var game := {}
 var _pos := Vector3.ZERO
 var _yaw := 0.0
 var _failed := false
@@ -38,7 +43,12 @@ func expand(kind: String, name: String, at: Vector3, yaw: float, settings: Dicti
 	_yaw = yaw
 	_failed = false
 	var env := {"name": name, "kind": kind, "x": at.x, "y": at.y, "z": at.z, "yaw": yaw, "position": [at.x, at.y, at.z]}
+	env.merge(_game_env())
 	env.merge(settings, true)
+	var values: Variant = t.get("values")
+	if values is Dictionary:
+		for k: String in values:
+			env[k] = value(values[k], env)
 	var out := {}
 	for key: String in SHOWN:
 		if (build as Dictionary).has(key):
@@ -46,6 +56,17 @@ func expand(kind: String, name: String, at: Vector3, yaw: float, settings: Dicti
 			if v is Array:
 				out[key] = v
 	return {} if _failed else out
+
+
+## What a template reads of the game: the names wsd gives it that a part that
+## shows may use.
+func _game_env() -> Dictionary:
+	var teams: Array = game.get("teams", []) if game.get("teams") is Array else []
+	var colours := TEAM_COLOURS.duplicate()
+	for i in mini(teams.size(), colours.size()):
+		colours[i] = String((teams[i] as Dictionary).get("colour", colours[i]))
+	return {"in_game": not game.is_empty(), "team_colours": colours,
+		"teams": teams.map(func(t: Dictionary) -> String: return String(t.get("name", "")))}
 
 
 ## The cubes of an expanded $model: {voxel, colours: PackedColorArray,
@@ -60,12 +81,52 @@ func model_cells(spec: Variant) -> Dictionary:
 	for b: Variant in spec.get("boxes", []):
 		if b is Array and (b as Array).size() == 3 and b[0] is Array and b[1] is Array:
 			_fill(cells, _cell(b[0]), _cell(b[1]), int(b[2]))
+	if spec.get("tiles") is Dictionary:
+		_tiles(cells, spec.tiles)
+	for r: Variant in spec.get("rings", []):
+		if r is Dictionary:
+			_ring(cells, r)
 	var lt: Variant = spec.get("letters")
 	if lt is Dictionary:
 		_letters(cells, lt)
 	if cells.is_empty():
 		return {}
 	return {voxel = float(spec.get("voxel", 0.125)), colours = colours, cells = cells}
+
+
+## As many whole tiles of a few boxes as fit between lo and hi, in the middle;
+## with clip, from lo on and cut off where the area ends.
+func _tiles(cells: Dictionary, t: Dictionary) -> void:
+	var lo := _cell(t.get("lo"))
+	var hi := _cell(t.get("hi"))
+	var every: Array = t.get("every", [1, 1])
+	var step := Vector2i(maxi(int(every[0]), 1), maxi(int(every[1]), 1))
+	var count := Vector2i(maxi(hi.x - lo.x, 0) / step.x, maxi(hi.z - lo.z, 0) / step.y)
+	var from := lo + Vector3i((hi.x - lo.x - count.x * step.x) / 2, 0, (hi.z - lo.z - count.y * step.y) / 2)
+	var end := Vector3i.MAX
+	if t.get("clip", false):
+		count += Vector2i.ONE
+		from = lo
+		end = Vector3i(hi.x, end.y, hi.z)
+	for i in count.x:
+		for k in count.y:
+			var at := from + Vector3i(i * step.x, 0, k * step.y)
+			for b: Array in t.get("boxes", []):
+				_fill(cells, at + _cell(b[0]), (at + _cell(b[1])).min(end), int(b[2]))
+
+
+## A flat ring of cubes round a corner (a disc when inner is 0).
+func _ring(cells: Dictionary, r: Dictionary) -> void:
+	var at := _cell(r.get("at"))
+	var out := int(r.get("outer", 1))
+	var inner := maxi(int(r.get("inner", 0)), 0)
+	for x in range(-out, out):
+		for z in range(-out, out):
+			# Twice the distance from the corner to the cube's middle, squared.
+			var d := (2 * x + 1) * (2 * x + 1) + (2 * z + 1) * (2 * z + 1)
+			if d < 4 * out * out and d >= 4 * inner * inner:
+				var cell := at + Vector3i(x, 0, z)
+				_fill(cells, cell, cell + Vector3i(1, int(r.get("height", 1)), 1), int(r.get("colour", 1)))
 
 
 func _letters(cells: Dictionary, lt: Dictionary) -> void:
@@ -228,6 +289,8 @@ func _op(d: Dictionary, env: Dictionary) -> Variant:
 		for x: Variant in (items as Array).slice(1):
 			acc = acc + float(x) if d.has("$sum") else acc * float(x)
 		return acc
+	if d.has("$round"):
+		return int(floorf(float(value(d["$round"], env)) + 0.5))
 	if d.has("$if"):
 		var v: Variant = _lookup(String(d["$if"]), env)
 		var hit := false

@@ -31,7 +31,7 @@ func field(p: Dictionary, title: String, value: Array, set_value: Callable) -> C
 	add.pressed.connect(func() -> void:
 		var menu := Menu.make(_step_items(lib, p, ""), tr("Then"))
 		menu.picked.connect(func(id: StringName) -> void:
-			lines.append(_new_step(lib, String(id)))
+			lines.append(new_step(lib, String(id)))
 			_save(lines, set_value))
 		menu.open_at(add))
 	box.add_child(add)
@@ -49,7 +49,7 @@ func _line(lib: CreatorLibrary, p: Dictionary, lines: Array, i: int, set_value: 
 		var menu := Menu.make(_step_items(lib, p, String(step.get("do", ""))), tr("Then"))
 		menu.picked.connect(func(id: StringName) -> void:
 			if String(id) != step.get("do"):
-				lines[i] = _new_step(lib, String(id))
+				lines[i] = new_step(lib, String(id))
 				_save(lines, set_value))
 		menu.open_at(kind))
 	var up := IconButton.make(&"arrow-up", tr("Earlier"), func() -> void: _swap(lines, i, i - 1, set_value))
@@ -62,6 +62,8 @@ func _line(lib: CreatorLibrary, p: Dictionary, lines: Array, i: int, set_value: 
 	var head := B.hbox(&"xs", [Text.muted(tr("Then") if i == 0 else tr("and")), B.expand(kind), up, down, drop])
 	var box := B.vbox(&"xxs", [head])
 	for f: Dictionary in sd.get("fields", []):
+		if f.type == "who" and not _in_game():
+			continue
 		var fname := String(f.name)
 		box.add_child(fields.field(f, step.get(fname, f.get("default")), func(v: Variant) -> void:
 			step[fname] = v
@@ -72,22 +74,31 @@ func _line(lib: CreatorLibrary, p: Dictionary, lines: Array, i: int, set_value: 
 
 
 ## Menu items for the steps a line may be: those needing a visitor only
-## where there is one; `current` checked.
+## where there is one, those about scores and rounds only in a game;
+## `current` checked.
 func _step_items(lib: CreatorLibrary, p: Dictionary, current: String) -> Array:
 	var items: Array = []
 	for name: String in lib.steps:
 		var sd: Dictionary = lib.steps[name]
 		if sd.get("player", false) and not p.get("player", false):
 			continue
+		if sd.get("game", false) and not _in_game():
+			continue
 		items.append({id = StringName(name), text = tr(String(sd.title)), checked = name == current})
 	return items
 
 
-## A new line of step `name` with its fields' defaults.
-static func _new_step(lib: CreatorLibrary, name: String) -> Dictionary:
+func _in_game() -> bool:
+	return not fields.model.tools.piece_tool.pieces.game().is_empty()
+
+
+## A new line of step `name` with its fields' defaults (an optional one is
+## left out until it is picked).
+static func new_step(lib: CreatorLibrary, name: String) -> Dictionary:
 	var step := {"do": name}
 	for f: Dictionary in (lib.steps.get(name, {}) as Dictionary).get("fields", []):
-		step[String(f.name)] = f.get("default")
+		if not f.get("optional", false):
+			step[String(f.name)] = f.get("default")
 	return step
 
 

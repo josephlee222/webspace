@@ -10,6 +10,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/pieces"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
+	"github.com/josephlee222/webspace/server/internal/space"
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
@@ -18,7 +19,7 @@ const pieceTests = "../pieces/testdata/logic"
 
 // exampleSpace writes a piece template's example source (pieces.ExampleDoc,
 // on a 32 m ground) into a new folder.
-func exampleSpace(t *testing.T, lib *pieces.Library, kind string) string {
+func exampleSpace(t testing.TB, lib *pieces.Library, kind string) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), kind)
 	if err := os.MkdirAll(filepath.Join(dir, "voxels"), 0o755); err != nil {
@@ -62,10 +63,7 @@ func TestPieceLogicTests(t *testing.T) {
 			if _, err := sp.Write(dir, false); err != nil {
 				t.Fatal(err)
 			}
-			p, problems := logic.Load(os.DirFS(dir), "logic.json")
-			if len(problems) > 0 {
-				t.Fatal(strings.Join(problems, "\n"))
-			}
+			p := valid(t, dir)
 			data, err := os.ReadFile(script)
 			if err != nil {
 				t.Fatal(err)
@@ -77,6 +75,61 @@ func TestPieceLogicTests(t *testing.T) {
 			}
 		})
 	}
+}
+
+// valid is the logic of a built space that wsd would serve: every file the
+// pieces made (panes, sounds, models) is checked too.
+func valid(t testing.TB, dir string) *logic.Program {
+	t.Helper()
+	rep, err := space.Validate(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rep.OK() {
+		t.Fatal(strings.Join(rep.Problems, "\n"))
+	}
+	p, problems := logic.Load(os.DirFS(dir), "logic.json")
+	if len(problems) > 0 {
+		t.Fatal(strings.Join(problems, "\n"))
+	}
+	return p
+}
+
+// TestPiecesBuildAtTheirBiggest: the inspector lets a creator take every
+// number to its end, so the biggest of each piece must build too.
+func TestPiecesBuildAtTheirBiggest(t *testing.T) {
+	lib, err := pieces.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for kind, tm := range lib.Templates {
+		t.Run(kind, func(t *testing.T) {
+			dir := exampleSpace(t, lib, kind)
+			doc := lib.ExampleDoc(kind)
+			settings := get(asList(t, get(doc, "pieces"))[0], "settings").(*pyjson.Object)
+			for _, pv := range asList(t, get(tm, "params")) {
+				if hi, ok := pv.Get("max"); ok {
+					settings.Set(get(pv, "name").(string), hi)
+				}
+			}
+			if err := os.WriteFile(filepath.Join(dir, Source), pyjson.Indent(doc, 2), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Build(dir); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
+
+func asList(t *testing.T, v any) []*pyjson.Object {
+	t.Helper()
+	var out []*pyjson.Object
+	l, _ := v.([]any)
+	for _, x := range l {
+		out = append(out, x.(*pyjson.Object))
+	}
+	return out
 }
 
 // TestPiecesNeedTheirRulesIncluded: a source's own rules.json must

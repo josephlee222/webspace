@@ -1,0 +1,206 @@
+{
+  "format": "webspace-piece-part/1",
+  "about": "A game's rounds as rules (docs/game-rules.md): waiting, starting (the countdown), playing, results, and round again. A side is what can win: a team's number, or without teams a player's id; 0 watches. game_winner is the side that won, 0 nobody, -2 everyone, and -1 while game_finish works it out from the scores.",
+  "build": {
+    "logic": {
+      "game": {
+        "title": "${title}",
+        "team": {"$if": "teams", "then": "game_team"},
+        "teams": {"$if": "teams", "then": "${logic_teams}"},
+        "round": {
+          "win": "${win}",
+          "target": {"$if": "target", "then": "${target}"},
+          "lives": {"$if": "lives", "then": "${lives}"},
+          "seconds": "${seconds}",
+          "players": "${players}"
+        }
+      }
+    },
+    "rules": {
+      "vars": {
+        "game_phase": "waiting",
+        "game_round": 0,
+        "game_scores": "${zeros}",
+        "game_total": 0,
+        "game_winner": 0,
+        "game_says": "",
+        "game_last": []
+      },
+      "private": {
+        "game_names": "${names}",
+        "game_starts": "${starts}",
+        "game_who": 0,
+        "game_sides": 0,
+        "game_top": []
+      },
+      "player_vars": {
+        "game_team": 0,
+        "game_side": 0,
+        "game_score": 0,
+        "game_lives": "${lives}",
+        "game_wins": 0
+      },
+      "private_player_vars": {"game_seen": 0, "game_was": 0},
+      "saved": {"$if": "keep_wins", "then": ["game_wins", "game_last"], "else": []},
+      "timers": ["game_clock"],
+      "procs": {
+        "game_look": {"args": ["gone"], "do": [
+          {
+            "$if": "start", "is": "auto",
+            "then": {
+              "if": "game_phase == 'waiting' and room.players - arg.gone >= ${players}",
+              "then": [
+                {"set": "game_phase", "to": "'starting'"},
+                {"start_timer": "game_clock", "seconds": "${wait}"}
+              ]
+            }
+          },
+          {
+            "if": "game_phase == 'starting' and room.players - arg.gone < ${players}",
+            "then": [
+              {"stop_timer": "game_clock"},
+              {"set": "game_phase", "to": "'waiting'"}
+            ]
+          }
+        ]},
+        "game_ask": {"do": [
+          {
+            "if": "game_phase == 'waiting' and room.players >= ${players}",
+            "then": [
+              {"set": "game_phase", "to": "'starting'"},
+              {"start_timer": "game_clock", "seconds": "${wait}"}
+            ],
+            "else": [
+              {"if": "game_phase == 'waiting'", "then": [{"toast": "A round needs ${players} people"}]}
+            ]
+          }
+        ]},
+        "game_enter": {"player": true, "do": [
+          {"set_player": "game_side", "to": "${side_of}"},
+          {"set_player": "game_seen", "to": "game_round"},
+          {"call": "go_start"}
+        ]},
+        "game_begin": {"do": [
+          {"add": "game_round"},
+          {"reset": "${round_resets}"},
+          {"$if": "teams", "then": {"split_players": "game_team", "into": "${teams.count}"}},
+          {"each_player": [{"call": "game_enter"}]},
+          {"set": "game_sides", "to": "len(player_values('game_side'))"},
+          {"set": "game_phase", "to": "'playing'"},
+          {"start_timer": "game_clock", "seconds": "${seconds}"}
+        ]},
+        "game_join": {"args": ["team"], "player": true, "do": [
+          {"set_player": "game_team", "to": "arg.team"},
+          {"if": "player.game_side != 0", "then": [
+            {"set_player": "game_side", "to": "${side_of}"},
+            {"call": "game_check"}
+          ]}
+        ]},
+        "game_points": {"args": ["by"], "player": true, "do": [
+          {"if": "game_phase == 'playing' and player.game_side != 0", "then": [
+            {"set_player": "game_score", "to": "max(0, player.game_score + arg.by)"},
+            {"set": "game_total", "to": "max(0, game_total + arg.by)"},
+            {"$if": "teams", "then": {"set_at": "game_scores", "at": ["player.game_team - 1"], "to": "max(0, game_scores[player.game_team - 1] + arg.by)"}},
+            {"$if": "reach", "then": {"if": "${reach}", "then": [{"call": "game_finish", "args": {"side": "-1"}}]}}
+          ]}
+        ]},
+        "game_side_points": {"args": ["side", "by"], "do": [
+          {
+            "$if": "teams",
+            "then": {"if": "game_phase == 'playing' and arg.side > 0", "then": [
+              {"set": "game_total", "to": "max(0, game_total + arg.by)"},
+              {"set_at": "game_scores", "at": ["arg.side - 1"], "to": "max(0, game_scores[arg.side - 1] + arg.by)"},
+              {"$if": "reach_team", "then": {"if": "${reach_team}", "then": [{"call": "game_finish", "args": {"side": "-1"}}]}}
+            ]},
+            "else": {"each_player": [{"call": "game_points", "args": {"by": "arg.by"}}], "if": "player.id == arg.side"}
+          }
+        ]},
+        "game_hurt": {"args": ["by"], "player": true, "do": [
+          {
+            "if": "game_phase == 'playing' and player.game_side != 0 and player.game_lives > 0",
+            "then": [
+              {"set_player": "game_lives", "to": "max(0, min(99, player.game_lives + arg.by))"},
+              {"if": "player.game_lives == 0", "then": [
+                {"set_player": "game_side", "to": 0},
+                {"call": "game_check"}
+              ]}
+            ]
+          }
+        ]},
+        "game_check": {"do": [
+          {"if": "game_phase == 'playing' and (${over})", "then": [{"call": "game_finish", "args": {"side": "-1"}}]}
+        ]},
+        "game_judge": {"do": [
+          {"set": "game_winner", "to": 0},
+          {
+            "$if": "win", "is": "together",
+            "then": {"if": "game_total >= ${target}", "then": [{"set": "game_winner", "to": -2}]},
+            "else": {
+              "$if": "win", "is": "last",
+              "then": {"if": "len(player_values('game_side')) == 1", "then": [{"set": "game_winner", "to": "player_values('game_side')[0]"}]},
+              "else": {
+                "$if": "teams",
+                "then": {"if": "max(game_scores) > 0 and count(game_scores, max(game_scores)) == 1", "then": [
+                  {"$each": "teams", "as": "t", "do": {"if": "game_scores[${i}] == max(game_scores)", "then": [{"set": "game_winner", "to": "${n}"}]}}
+                ]}
+              }
+            }
+          },
+          {"$if": "solo_scores", "then": {"set": "game_top", "to": "ranking('game_score', 2)"}},
+          {"$if": "solo_scores", "then": {
+            "if": "len(game_top) > 0 and game_top[0].value > 0 and (len(game_top) == 1 or game_top[1].value < game_top[0].value)",
+            "then": [{"set": "game_winner", "to": "game_top[0].id"}]
+          }}
+        ]},
+        "game_finish": {"args": ["side"], "do": [
+          {"if": "game_phase == 'playing'", "then": [
+            {"set": "game_phase", "to": "'results'"},
+            {"set": "game_winner", "to": "arg.side"},
+            {"if": "game_winner == -1", "then": [{"call": "game_judge"}]},
+            {"set": "game_says", "to": {"$if": "win", "is": "together", "then": "'Not this time'", "else": "'A draw'"}},
+            {"if": "game_winner == -2", "then": [{"set": "game_says", "to": "'Everyone wins'"}]},
+            {"if": "game_winner > 0", "then": [
+              {"set": "game_says", "to": {"$if": "teams", "then": "game_names[game_winner - 1] + ' wins'", "else": "player_name(game_winner) + ' wins'"}}
+            ]},
+            {"each_player": [{"add_player": "game_wins"}], "if": "(game_winner == -2 and player.game_side != 0) or game_winner == ${team_of}"},
+            {"if": "len(game_last) >= 5", "then": [{"remove": "game_last", "key": 0}]},
+            {"push": "game_last", "value": "game_says"},
+            {"start_timer": "game_clock", "seconds": 8}
+          ]}
+        ]}
+      },
+      "rules": [
+        {"when": "player.join", "do": [
+          {"if": "game_phase == 'playing' and player.game_seen == game_round and game_round > 0", "then": [
+            {"if": "player.game_was != 0", "then": [{"set_player": "game_side", "to": "${side_of}"}]}
+          ], "else": [
+            {"$if": "teams", "then": {"split_players": "game_team", "into": "${teams.count}", "who": "player.id"}},
+            {"reset": "${join_resets}", "who": "player.id"},
+            {"$if": "win", "not": "last", "then": {"if": "game_phase == 'playing'", "then": [{"call": "game_enter"}]}}
+          ]},
+          {"call": "game_look", "args": {"gone": 0}}
+        ]},
+        {"when": "player.leave", "do": [
+          {"set_player": "game_was", "to": "player.game_side"},
+          {"set_player": "game_side", "to": 0},
+          {"call": "game_check"},
+          {"call": "game_look", "args": {"gone": 1}}
+        ]},
+        {"when": "timer.done", "timer": "game_clock", "do": [
+          {
+            "if": "game_phase == 'playing'",
+            "then": [{"call": "game_finish", "args": {"side": "-1"}}],
+            "else": [{
+              "if": "game_phase == 'starting'",
+              "then": [{"call": "game_begin"}],
+              "else": [
+                {"set": "game_phase", "to": "'waiting'"},
+                {"call": "game_look", "args": {"gone": 0}}
+              ]
+            }]
+          }
+        ]}
+      ]
+    }
+  }
+}

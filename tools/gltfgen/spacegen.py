@@ -112,9 +112,11 @@ class SpaceScene:
         self.props.append({"name": name, "grid": grid, "t": [r(float(v)) for v in position], "yaw": float(yaw),
                            "collide": collide})
 
-    def zone(self, name: str, lo, hi) -> None:
-        """A box (metres) the room watches avatars enter and leave."""
-        self.zones.append({"name": name, "lo": [r(float(v)) for v in lo], "hi": [r(float(v)) for v in hi]})
+    def zone(self, name: str, lo, hi, drum: bool = False) -> None:
+        """A box (metres) the room watches avatars enter and leave; `drum`: only
+        the upright cylinder that fills it, so a ring on the floor has no corners."""
+        self.zones.append({"name": name, "lo": [r(float(v)) for v in lo], "hi": [r(float(v)) for v in hi],
+                           "round": drum})
 
     def canvas(self, name: str, at, size, voxel: float, palette, yaw: float = 0.0, initial: str = "",
                builders: str = "", prompt: str = "", range_m: float | None = None) -> None:
@@ -178,7 +180,7 @@ class SpaceScene:
         maps a model name to its VoxelGrid (the grid's origin is the item's
         point), `positions` lists every item's point or `grid` lays them out
         ({"at", "columns", "rows", "step": [x, z]}); settings are the rest of
-        logic.json's set fields (yaw, initial, labels, prompts, range)."""
+        logic.json's set fields (yaw, initial, labels, prompts, range, touch)."""
         unknown = set(settings) - set(contract.SOURCE_SET_FIELDS)
         if unknown:
             raise ValueError(f"set {name}: unknown setting {sorted(unknown)[0]!r}")

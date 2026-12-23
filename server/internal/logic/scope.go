@@ -218,6 +218,7 @@ var allFuncs = func() map[string]*expr.Func {
 	}}
 	addSavedFuncs(m)
 	addCanvasFuncs(m)
+	addGameFuncs(m)
 	m["players_with"] = &expr.Func{Min: 2, Max: 2, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
 		e := env.(*scope).e
 		i, err := pvarArg(e, a[0], "players_with")
@@ -391,7 +392,7 @@ func (s *scope) run(list []*action) bool {
 		}
 		s.e.budget--
 		if s.e.budget < 0 {
-			s.e.pause(fmt.Sprintf("more than %d actions in one tick (at %s)", MaxActionsATick, a.loc))
+			s.e.pause(fmt.Sprintf("more than %d actions in one tick (at %s)", s.e.allowance(), a.loc))
 			return false
 		}
 		if err := s.do(a); err != nil {
@@ -486,6 +487,10 @@ func (s *scope) do(a *action) error {
 			return err
 		}
 		return s.setPlayerVar(pl, i, nv)
+	case "reset":
+		return s.reset(a)
+	case "split_players":
+		return s.splitPlayers(a)
 	case "goto":
 		return s.gotoState(a.machine, a.name)
 	case "start_timer":
@@ -635,7 +640,14 @@ func (s *scope) do(a *action) error {
 		if err != nil || pl == nil {
 			return err
 		}
-		e.effects = append(e.effects, Effect{Kind: "teleport", To: pl.id, Name: a.name})
+		spawn, err := a.tmpl.Render(s)
+		if err != nil {
+			return err
+		}
+		if spawn == "" || len(spawn) > contract.MaxNodeNameLen {
+			return fmt.Errorf("teleport: %q is not a spawn point's name", spawn)
+		}
+		e.effects = append(e.effects, Effect{Kind: "teleport", To: pl.id, Name: spawn})
 	case "portal":
 		pl, err := s.target(a.who)
 		if err != nil {

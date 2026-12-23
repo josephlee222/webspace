@@ -1,0 +1,188 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "pickup",
+  "title": "Pick-up",
+  "category": "games",
+  "summary": "Something to run into: points, a life or a counter",
+  "min_app": "0.5.0",
+  "game": true,
+  "events": {"touch": {"when": "touch", "target": "${name}", "if": "game_phase == 'playing' and player.game_side != 0"}},
+  "params": [
+    {
+      "name": "gives",
+      "type": "choice",
+      "title": "Gives",
+      "choices": ["points", "life", "counter"],
+      "default": "points"
+    },
+    {"name": "amount", "type": "int", "title": "How many", "min": 1, "max": 1000, "default": 1},
+    {
+      "name": "counter",
+      "type": "counter",
+      "title": "Counter",
+      "optional": true,
+      "player": true,
+      "help": "When it gives a counter",
+      "default": ""
+    },
+    {
+      "name": "respawn",
+      "type": "number",
+      "title": "Comes back after (s)",
+      "min": 0,
+      "max": 3600,
+      "help": "0: next round",
+      "default": 10
+    },
+    {
+      "name": "look",
+      "type": "choice",
+      "title": "Looks like",
+      "choices": ["coin", "heart", "star", "gem", "key"],
+      "default": "coin"
+    },
+    {"name": "colour", "type": "colour", "title": "Colour", "default": "#f0c850"},
+    {
+      "name": "more",
+      "type": "points",
+      "title": "More of them",
+      "min_items": 0,
+      "max_items": 63,
+      "help": "Tap the map to place each",
+      "default": []
+    }
+  ],
+  "example": {
+    "name": "coins",
+    "position": [4, 0, 0],
+    "settings": {"respawn": 5, "more": [[4, 0, 4], [4, 0, -4]]},
+    "game": {"title": "Coin rush", "round": {"seconds": 30, "players": 2, "wait": 3}}
+  },
+  "build": {
+    "sets": [
+      {
+        "name": "${name}",
+        "models": [
+          {
+            "name": "item",
+            "$model": {
+              "$lookup": "look",
+              "in": {
+                "coin": {
+                  "voxel": 0.0625,
+                  "colours": ["${colour}", "#b8862a"],
+                  "boxes": [
+                    [[-2, 4, -1], [2, 12, 1], 1],
+                    [[-3, 5, -1], [3, 11, 1], 1],
+                    [[-4, 6, -1], [4, 10, 1], 1],
+                    [[-1, 6, -1], [1, 10, 1], 2]
+                  ]
+                },
+                "heart": {
+                  "voxel": 0.0625,
+                  "colours": ["${colour}", "#ffffff"],
+                  "boxes": [
+                    [[-1, 4, -1], [1, 5, 1], 1],
+                    [[-2, 5, -1], [2, 6, 1], 1],
+                    [[-3, 6, -1], [3, 7, 1], 1],
+                    [[-4, 7, -1], [4, 8, 1], 1],
+                    [[-5, 8, -1], [5, 9, 1], 1],
+                    [[-5, 9, -1], [5, 10, 1], 1],
+                    [[-5, 10, -1], [5, 11, 1], 1],
+                    [[-4, 11, -1], [-1, 12, 1], 1],
+                    [[1, 11, -1], [4, 12, 1], 1],
+                    [[-4, 9, -1], [-3, 11, 1], 2]
+                  ]
+                },
+                "star": {
+                  "voxel": 0.0625,
+                  "colours": ["${colour}"],
+                  "boxes": [
+                    [[-5, 4, -1], [-3, 5, 1], 1],
+                    [[3, 4, -1], [5, 5, 1], 1],
+                    [[-5, 5, -1], [-1, 6, 1], 1],
+                    [[1, 5, -1], [5, 6, 1], 1],
+                    [[-4, 6, -1], [4, 7, 1], 1],
+                    [[-3, 7, -1], [3, 8, 1], 1],
+                    [[-4, 8, -1], [4, 9, 1], 1],
+                    [[-6, 9, -1], [6, 10, 1], 1],
+                    [[-2, 10, -1], [2, 11, 1], 1],
+                    [[-1, 11, -1], [1, 12, 1], 1],
+                    [[-1, 12, -1], [1, 13, 1], 1]
+                  ]
+                },
+                "gem": {
+                  "voxel": 0.0625,
+                  "colours": ["${colour}", "#ffffff"],
+                  "materials": {"glow": [{"index": 1, "strength": 1.2, "spill": 0.4}]},
+                  "boxes": [
+                    [[-1, 4, -2], [1, 5, 2], 1],
+                    [[-2, 5, -2], [2, 6, 2], 1],
+                    [[-3, 6, -2], [3, 7, 2], 1],
+                    [[-4, 7, -2], [4, 8, 2], 1],
+                    [[-5, 8, -2], [5, 9, 2], 1],
+                    [[-5, 9, -2], [5, 10, 2], 1],
+                    [[-4, 10, -2], [4, 11, 2], 1],
+                    [[-3, 9, -2], [-1, 10, 2], 2]
+                  ]
+                },
+                "key": {
+                  "voxel": 0.0625,
+                  "colours": ["${colour}"],
+                  "boxes": [
+                    [[-3, 9, -1], [3, 10, 1], 1],
+                    [[-3, 13, -1], [3, 14, 1], 1],
+                    [[-4, 10, -1], [-2, 13, 1], 1],
+                    [[2, 10, -1], [4, 13, 1], 1],
+                    [[-1, 3, -1], [1, 9, 1], 1],
+                    [[1, 3, -1], [3, 4, 1], 1],
+                    [[1, 5, -1], [4, 6, 1], 1]
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "positions": [{"$at": [0, 0, 0]}, {"$each": "more", "as": "p", "do": "${p}"}],
+        "initial": "item",
+        "touch": 0.9
+      }
+    ],
+    "logic": {"sounds": {"piece_coin": {"file": "sounds/pieces/coin.wav", "volume": 0.8}}},
+    "files": {"sounds/pieces/coin.wav": {"$library": "sounds/coin.wav"}},
+    "rules": {
+      "timers": ["${name}_back"],
+      "rules": [
+        {
+          "when": "touch",
+          "target": "${name}",
+          "if": "game_phase == 'playing' and player.game_side != 0",
+          "do": [
+            {"set_item": "${name}", "index": "event.index", "model": "''"},
+            {"sound": "piece_coin", "to": "player.id"},
+            {
+              "$if": "respawn",
+              "then": {"start_timer": "${name}_back", "key": "text(event.index)", "seconds": "${respawn}"}
+            },
+            {"$if": "gives", "is": "points", "then": {"call": "game_points", "args": {"by": "${amount}"}}},
+            {"$if": "gives", "is": "life", "then": {"call": "game_hurt", "args": {"by": "${amount}"}}},
+            {
+              "$if": "gives",
+              "is": "counter",
+              "then": {
+                "$if": "counter_each",
+                "then": {"add_player": "${counter_var}", "by": "${amount}"},
+                "else": {"add": "${counter_var}", "by": "${amount}"}
+              }
+            }
+          ]
+        },
+        {
+          "when": "timer.done",
+          "timer": "${name}_back",
+          "do": [{"set_item": "${name}", "index": "number(event.key)", "model": "'item'"}]
+        }
+      ]
+    }
+  }
+}

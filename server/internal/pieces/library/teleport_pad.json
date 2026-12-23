@@ -4,6 +4,7 @@
   "title": "Teleport pad",
   "category": "interactive",
   "summary": "Step on it to jump to a spawn point",
+  "events": {"touch": {"when": "zone.enter", "zone": "${name}"}},
   "params": [
     {
       "name": "to",

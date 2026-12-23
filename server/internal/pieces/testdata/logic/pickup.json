@@ -1,0 +1,133 @@
+{
+  "seed": 1,
+  "steps": [
+    {
+      "note": "Coins count only in a round, once each, and come back"
+    },
+    {
+      "join": "ada"
+    },
+    {
+      "join": "bo"
+    },
+    {
+      "move": "ada",
+      "to": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "expect": {
+        "player.game_score": 0
+      },
+      "who": "ada"
+    },
+    {
+      "move": "ada",
+      "to": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "wait": 3.1
+    },
+    {
+      "move": "ada",
+      "to": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "expect": {
+        "player.game_score": 1
+      },
+      "who": "ada"
+    },
+    {
+      "move": "bo",
+      "to": [
+        4.2,
+        0,
+        0
+      ]
+    },
+    {
+      "expect": {
+        "player.game_score": 0
+      },
+      "who": "bo"
+    },
+    {
+      "move": "bo",
+      "to": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "move": "ada",
+      "to": [
+        4,
+        0,
+        4
+      ]
+    },
+    {
+      "expect": {
+        "player.game_score": 2
+      },
+      "who": "ada"
+    },
+    {
+      "note": "The first coin comes back 5 s later, under whoever waits for it"
+    },
+    {
+      "move": "bo",
+      "to": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "wait": 5.2
+    },
+    {
+      "expect": {
+        "player.game_score": 1
+      },
+      "who": "bo"
+    },
+    {
+      "note": "Everything is back for the next round"
+    },
+    {
+      "wait": 24.8
+    },
+    {
+      "expect": {
+        "game_phase": "results",
+        "game_says": "ada wins"
+      }
+    },
+    {
+      "wait": 11.5
+    },
+    {
+      "expect": {
+        "game_phase": "playing",
+        "game_round": 2,
+        "player.game_score": 0,
+        "player.game_wins": 1
+      },
+      "who": "ada"
+    }
+  ]
+}

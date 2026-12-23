@@ -1,0 +1,53 @@
+{
+  "seed": 1,
+  "steps": [
+    {
+      "note": "The hazard sends back to the checkpoint once it is reached"
+    },
+    {
+      "join": "ada"
+    },
+    {
+      "move": "ada",
+      "to": [
+        0,
+        0,
+        -8
+      ]
+    },
+    {
+      "expect": {
+        "player.back_spot": ""
+      },
+      "who": "ada"
+    },
+    {
+      "move": "ada",
+      "to": [
+        0,
+        0,
+        -4
+      ]
+    },
+    {
+      "expect": {
+        "player.back_spot": "half"
+      },
+      "who": "ada"
+    },
+    {
+      "move": "ada",
+      "to": [
+        0,
+        0,
+        -8
+      ]
+    },
+    {
+      "expect": {
+        "player.back_spot": "half"
+      },
+      "who": "ada"
+    }
+  ]
+}

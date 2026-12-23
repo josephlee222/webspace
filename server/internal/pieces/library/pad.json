@@ -4,6 +4,7 @@
   "title": "Pad",
   "category": "interactive",
   "summary": "A plate on the floor: When stepped on or off, then up to 6 things happen",
+  "events": {"touch": {"when": "zone.enter", "zone": "${name}"}},
   "params": [
     {
       "name": "colour",

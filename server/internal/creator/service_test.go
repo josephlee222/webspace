@@ -24,6 +24,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/pieces"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
+	"github.com/josephlee222/webspace/server/internal/voxbuild"
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
@@ -209,9 +210,10 @@ func TestCreatorFlow(t *testing.T) {
 	var me struct {
 		Role      string
 		CanCreate bool `json:"can_create"`
+		Voxspace  int
 	}
 	h.call(tok, "GET", "/me", nil, 200, &me)
-	if me.Role != "" || me.CanCreate {
+	if me.Role != "" || me.CanCreate || me.Voxspace != voxbuild.Version {
 		t.Fatalf("%+v", me)
 	}
 	h.call(tok, "POST", "/spaces", map[string]string{"path": "/garden", "title": "Garden"}, 403, nil)

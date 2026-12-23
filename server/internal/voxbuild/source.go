@@ -32,7 +32,7 @@ import (
 // Source format.
 const (
 	Format  = "webspace-voxspace"
-	Version = 9
+	Version = 10
 	Source  = "voxspace.json"
 )
 
@@ -47,7 +47,7 @@ var (
 	keys = []string{"format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders",
 		"spawns", "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets",
 		"edges", "canvases",
-		"pieces", "editor", "districts", "traffic", "seats"}
+		"pieces", "editor", "districts", "traffic", "seats", "game"}
 	edgesValues   = []string{"wall", "open"}
 	hudKeys       = []string{"icon", "label", "value", "timer", "if"}
 	glowLightKeys = []string{"color", "energy", "range", "flicker", "pulse", "night_only"}
@@ -263,8 +263,8 @@ func Check(v any) (*pyjson.Object, error) {
 	}
 	version, ok := docVersion(doc)
 	if !ok {
-		return nil, errf("%s: version %s is not supported (this kit reads 1, 2, 3, 4, 5, 6, 7, 8, 9)", Source,
-			pyjson.ReprValue(get(doc, "version")))
+		return nil, errf("%s: version %s is not supported (this kit reads 1 to %d)", Source,
+			pyjson.ReprValue(get(doc, "version")), Version)
 	}
 	if unknown := sortedUnknown(doc, keys); len(unknown) > 0 && version >= 4 {
 		return nil, errf("%s: unknown key %s (made by a newer kit? this one writes version %d)", Source,
@@ -326,6 +326,9 @@ func Check(v any) (*pyjson.Object, error) {
 		if doc.Has(key) && version < 9 {
 			return nil, errf("%s needs %s version 9", key, Source)
 		}
+	}
+	if doc.Has("game") && version < 10 {
+		return nil, errf("game needs %s version 10", Source)
 	}
 	if e, ok := doc.Get("editor"); ok {
 		if _, isObj := e.(*pyjson.Object); !isObj {
@@ -745,6 +748,11 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 						return errf("%s.box.hi must be above box.lo on every axis", w)
 					}
 				}
+				if r, ok := item.Get("round"); ok {
+					if _, isB := r.(bool); !isB || version < 10 {
+						return errf("%s.round is true or false (needs %s version 10)", w, Source)
+					}
+				}
 				continue
 			}
 			if _, err := vec(get(item, "position"), w+".position", 3); err != nil {
@@ -790,6 +798,8 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 		need := 7
 		if k == "palettes" {
 			need = 9
+		} else if k == "game" {
+			need = 10
 		}
 		if logic.Has(k) && version < need {
 			return errf("logic.%s needs %s version %d", k, Source, need)
@@ -1146,6 +1156,12 @@ func checkSets(doc *pyjson.Object, version int) error {
 		}
 		if unknown := sortedUnknown(st, []string{"name", "models"}, contract.SourceSetFields); len(unknown) > 0 {
 			return errf("%s: unknown key %s", w, pyjson.ReprString(unknown[0]))
+		}
+		if t, ok := st.Get("touch"); ok {
+			f, isN := pyjson.Number(t)
+			if !isN || f < 0 || f > contract.MaxSetTouch || version < 10 {
+				return errf("%s.touch is 0 to %g metres (needs %s version 10)", w, contract.MaxSetTouch, Source)
+			}
 		}
 		name, err := logicName(get(st, "name"), w+".name")
 		if err != nil {

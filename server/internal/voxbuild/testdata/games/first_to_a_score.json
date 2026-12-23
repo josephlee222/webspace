@@ -1,0 +1,46 @@
+{
+  "about": "Everyone for themselves: first to 3 coins, or the most when the time is up",
+  "game": {"title": "Coin rush", "round": {"seconds": 30, "players": 2, "wait": 2}, "win": {"by": "first", "target": 3}},
+  "pieces": [
+    {
+      "kind": "pickup",
+      "name": "coins",
+      "position": [2, 0, 0],
+      "settings": {"respawn": 0, "more": [[4, 0, 0], [6, 0, 0], [8, 0, 0], [10, 0, 0]]}
+    }
+  ],
+  "script": {
+    "seed": 1,
+    "steps": [
+      {"join": "ada"},
+      {"join": "bo"},
+      {"wait": 2.1},
+      {"move": "ada", "to": [2, 0, 0]},
+      {"move": "bo", "to": [4, 0, 0]},
+      {"move": "ada", "to": [6, 0, 0]},
+      {"expect": {"player.game_score": 2, "game_phase": "playing"}, "who": "ada"},
+      {"note": "Someone who joins late plays along"},
+      {"join": "cy"},
+      {"expect": {"player.game_side": 3}, "who": "cy"},
+      {"move": "cy", "to": [8, 0, 0]},
+      {"expect": {"player.game_score": 1}, "who": "cy"},
+      {"move": "ada", "to": [10, 0, 0]},
+      {
+        "expect": {"player.game_score": 3, "game_phase": "results", "game_says": "ada wins", "player.game_wins": 1},
+        "who": "ada"
+      },
+      {"note": "A round that nobody finishes goes to the most points"},
+      {"wait": 10.2},
+      {"expect": {"game_phase": "playing"}},
+      {"move": "cy", "to": [2, 0, 0]},
+      {"wait": 30},
+      {"expect": {"game_says": "cy wins"}},
+      {"note": "A tie is a draw"},
+      {"wait": 10.2},
+      {"move": "ada", "to": [2, 0, 0]},
+      {"move": "bo", "to": [4, 0, 0]},
+      {"wait": 30},
+      {"expect": {"game_says": "A draw"}}
+    ]
+  }
+}

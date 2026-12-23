@@ -51,7 +51,8 @@ The `logic/` folder stays private on every wsd from 0.2 on. Saved data (`[store]
 - **Moderation and reports** (0.3) are plain HTTP calls (`/api/roles`, `/api/moderate`, `/api/report`). On wsd 0.2 they answer 404: nobody there has a role, so the app shows no moderator buttons, and a report can't be sent.
 - **glTF.** The new extensions and extras (`WS_material`, `WS_pane`, lights, `ws:portal_style`) are never listed in `extensionsRequired`, so older importers skip them.
 - **Neon** (0.4.0). Neon and hologram materials keep an ordinary emissive glTF material underneath, so apps before 0.4.0 show plain glow, with no animation and no baked spill.
-- **Source format.** `voxspace.json` versions 1 to 9 all still build ([voxel-spaces.md](voxel-spaces.md)).
+- **Source format.** `voxspace.json` versions 1 to 10 all still build ([voxel-spaces.md](voxel-spaces.md)). wsd 0.4 builds up to version 9, so sources keep saying 9 until they use something newer; `GET /api/create/me` tells the app the newest version a server builds (`voxspace`).
+- **Games** (0.5.0). A space with a `game`, a zone, a pick-up, a hazard or a checkpoint asks for app 0.5.0 ([game-rules.md](game-rules.md)); older apps are turned away with a message to update.
 
 ## The compatibility run
 

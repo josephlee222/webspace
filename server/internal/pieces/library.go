@@ -29,6 +29,7 @@ import (
 const (
 	Format       = "webspace-piece/1"
 	StepsFormat  = "webspace-piece-steps/1"
+	PartFormat   = "webspace-piece-part/1"
 	FontFormat   = "webspace-block-font/1"
 	RulesFormat  = "webspace-rules/1"
 	PiecesRules  = "pieces.json" // in logic/, listed by rules.json's include
@@ -39,11 +40,12 @@ const (
 
 	stepsFile = "steps.json"
 	fontFile  = "font.json"
+	sharedDir = "shared"
 )
 
 var (
-	paramKeys    = []string{"name", "type", "title", "help", "default", "min", "max", "max_length", "choices", "kinds", "answers", "min_items", "max_items", "player", "charset", "optional"}
-	templateKeys = []string{"format", "kind", "title", "category", "summary", "min_app", "yaw_step", "answers", "params", "values", "example", "build"}
+	paramKeys    = []string{"name", "type", "title", "help", "default", "min", "max", "max_length", "choices", "kinds", "answers", "event", "min_items", "max_items", "player", "charset", "optional"}
+	templateKeys = []string{"format", "kind", "title", "category", "summary", "min_app", "yaw_step", "answers", "events", "uses", "game", "params", "values", "example", "build"}
 	// ListKeys are the source's lists a piece adds to.
 	ListKeys      = []string{"spawns", "portals", "lights", "colliders", "props", "zones", "interactables", "panes", "npcs", "sets", "canvases"}
 	buildKeys     = append(slices.Clone(ListKeys), "logic", "nav", "rules", "files")
@@ -76,7 +78,10 @@ var embedded embed.FS
 // the sounds.
 type Library struct {
 	Templates map[string]*pyjson.Object
-	Steps     *pyjson.Object
+	Steps     *pyjson.Object            // Then lines, by name
+	Ifs       *pyjson.Object            // If lines
+	Whens     *pyjson.Object            // what a game's rules listen for
+	Shared    map[string]*pyjson.Object // builds several pieces or a game use
 	Font      *Font
 	Sounds    []string
 	files     fs.FS
@@ -138,7 +143,7 @@ func Load(fsys fs.FS) (*Library, error) {
 	if so == nil || get(so, "format") != StepsFormat {
 		return nil, errf("steps.json: format must be %s with a steps object", pyjson.ReprString(StepsFormat))
 	}
-	steps, _ := get(so, "steps").(*pyjson.Object)
+	steps, ifs, whens := asObject(get(so, "steps")), asObject(get(so, "if")), asObject(get(so, "when"))
 	if steps == nil {
 		return nil, errf("steps.json: format must be %s with a steps object", pyjson.ReprString(StepsFormat))
 	}
@@ -150,7 +155,11 @@ func Load(fsys fs.FS) (*Library, error) {
 	if err != nil {
 		return nil, err
 	}
-	lib := &Library{Templates: map[string]*pyjson.Object{}, Steps: steps, Font: font, files: fsys}
+	lib := &Library{Templates: map[string]*pyjson.Object{}, Steps: steps, Ifs: ifs, Whens: whens,
+		Shared: map[string]*pyjson.Object{}, Font: font, files: fsys}
+	if err := lib.loadShared(fsys); err != nil {
+		return nil, err
+	}
 	if wavs, err := fs.Glob(fsys, "sounds/*.wav"); err == nil {
 		for _, w := range wavs {
 			lib.Sounds = append(lib.Sounds, strings.TrimSuffix(path.Base(w), ".wav"))
@@ -184,12 +193,44 @@ func Load(fsys fs.FS) (*Library, error) {
 			return nil, err
 		}
 	}
-	for _, name := range steps.Keys() {
-		if err := checkStepDef(name, get(steps, name)); err != nil {
-			return nil, err
+	for _, d := range []struct {
+		defs *pyjson.Object
+		does string // the key that says what the line does
+		keys []string
+	}{{steps, "do", []string{"do", "build"}}, {ifs, "test", []string{"test", "side", "values"}},
+		{whens, "rules", []string{"rules", "side", "build"}}} {
+		for _, name := range d.defs.Keys() {
+			if err := checkLineDef(name, get(d.defs, name), d.does, d.keys); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return lib, nil
+}
+
+// loadShared reads shared/*.json: builds that more than one piece brings
+// (a template's "uses"), and the round a game runs.
+func (l *Library) loadShared(fsys fs.FS) error {
+	names, err := fs.Glob(fsys, sharedDir+"/*.json")
+	if err != nil {
+		return err
+	}
+	for _, n := range names {
+		data, err := fs.ReadFile(fsys, n)
+		if err != nil {
+			return err
+		}
+		v, err := pyjson.Parse(data)
+		if err != nil {
+			return fmt.Errorf("library/%s: %v", n, err)
+		}
+		o := asObject(v)
+		if get(o, "format") != PartFormat || asObject(get(o, "build")) == nil || unknownKey(o, []string{"format", "about", "build"}) != "" {
+			return errf("library/%s: format must be %s, with about and build", n, pyjson.ReprString(PartFormat))
+		}
+		l.Shared[strings.TrimSuffix(path.Base(n), ".json")] = o
+	}
+	return nil
 }
 
 func get(o *pyjson.Object, k string) any {
@@ -264,6 +305,22 @@ func (l *Library) checkTemplate(t *pyjson.Object, kind string) error {
 			return errf("%s: answers lists event names", w)
 		}
 	}
+	if v, ok := t.Get("events"); ok {
+		o := asObject(v)
+		for _, k := range o.Keys() {
+			if ev := asObject(get(o, k)); !reLogicName.MatchString(k) || strOf(get(ev, "when")) == "" {
+				return errf("%s: events maps what can happen at the piece to a rule's when and filter", w)
+			}
+		}
+		if o == nil {
+			return errf("%s: events must be an object", w)
+		}
+	}
+	for _, u := range objList(get(t, "uses")) {
+		if l.Shared[strOf(u)] == nil {
+			return errf("%s: uses names a file of library/%s", w, sharedDir)
+		}
+	}
 	params, ok := get(t, "params").([]any)
 	if !ok {
 		return errf("%s: params must be a list", w)
@@ -316,17 +373,22 @@ func (l *Library) checkTemplate(t *pyjson.Object, kind string) error {
 	return nil
 }
 
-func checkStepDef(name string, v any) error {
+// checkLineDef checks one When, If or Then line of steps.json: does is the
+// key that says what it does.
+func checkLineDef(name string, v any, does string, keys []string) error {
 	w := "steps.json " + name
 	st, _ := v.(*pyjson.Object)
-	if !reLogicName.MatchString(name) || st == nil || unknownKey(st, []string{"title", "player", "fields", "do", "build"}) != "" {
-		return errf("%s: title, player, fields, do and build", w)
+	if !reLogicName.MatchString(name) || st == nil ||
+		unknownKey(st, []string{"title", "player", "game", "teams", "lives", "fields"}, keys) != "" {
+		return errf("%s: title, player, game, teams, lives, fields, %s", w, strings.Join(keys, " and "))
 	}
-	if _, ok := get(st, "title").(string); !ok {
-		return errf("%s: title and do are required", w)
+	if _, ok := get(st, "title").(string); !ok || !st.Has(does) {
+		return errf("%s: title and %s are required", w, does)
 	}
-	if _, ok := get(st, "do").([]any); !ok {
-		return errf("%s: title and do are required", w)
+	if does != "test" {
+		if _, ok := get(st, does).([]any); !ok {
+			return errf("%s: %s must be a list", w, does)
+		}
 	}
 	for j, fv := range objList(get(st, "fields")) {
 		f, _ := fv.(*pyjson.Object)

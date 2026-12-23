@@ -1,7 +1,7 @@
 extends GutTest
 ## Picnic Park (samples/picnic) is an editor project. Its source opens in the
-## editor with nothing to fix, uses every piece of the library, and an
-## untouched save writes the same bytes back, so the committed files are
+## editor with nothing to fix, uses every piece the oldest app it opens in
+## has, and an untouched save writes the same bytes back, so the committed files are
 ## exactly what the editor keeps.
 
 const SOURCE := "../samples/picnic"
@@ -42,7 +42,11 @@ func test_every_piece_is_used() -> void:
 	for p: Dictionary in s.doc.pieces:
 		used[String(p.kind)] = true
 	var lib := CreatorLibrary.shared()
+	var logic: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		ProjectSettings.globalize_path("res://").path_join(SOURCE).path_join("logic.json")))
 	for kind in lib.kinds():
+		if String(lib.template(kind).get("min_app", "0")).naturalnocasecmp_to(logic.min_app) > 0:
+			continue
 		assert_true(used.has(kind), "Picnic Park uses a %s" % kind)
 
 

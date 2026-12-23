@@ -1,0 +1,111 @@
+{
+  "about": "Each When, If and Then line there is, in a round a button starts",
+  "game": {
+    "title": "Lab",
+    "teams": [{"name": "Red", "colour": "#e5484d"}, {"name": "Blue", "colour": "#3e7bfa"}],
+    "round": {"seconds": 30, "players": 1, "start": "button", "wait": 1},
+    "lives": 3,
+    "counters": [
+      {"name": "keys", "title": "Keys", "each": true, "start": 1},
+      {"name": "visits", "title": "Visits", "show": false}
+    ],
+    "rules": [
+      {"when": {"on": "join"}, "then": [{"do": "counter", "counter": "visits", "change": "add", "by": 1}]},
+      {"when": {"on": "quit"}, "then": [{"do": "counter", "counter": "visits", "change": "add", "by": 10}]},
+      {
+        "when": {"on": "enter", "zone": "room"},
+        "if": [{"is": "on_team", "team": "team1"}, {"is": "door_open", "door": "gate", "not": true}],
+        "then": [{"do": "open_door", "door": "gate"}, {"do": "counter", "counter": "keys", "change": "set", "by": 5}]
+      },
+      {
+        "when": {"on": "leave", "zone": "room"},
+        "if": [{"is": "counter", "counter": "keys", "than": "exactly", "value": 5}],
+        "then": [{"do": "close_door", "door": "gate"}, {"do": "points", "who": "team2", "by": 7}]
+      },
+      {
+        "when": {"on": "press", "button": "swap"},
+        "if": [{"is": "score", "who": "team", "than": "below", "value": 50}],
+        "then": [{"do": "team", "team": "team2"}]
+      },
+      {
+        "when": {"on": "score", "points": 3},
+        "then": [{"do": "lives", "who": "team", "by": -1}, {"do": "points", "who": "everyone", "by": 1}]
+      },
+      {
+        "when": {"on": "team_score", "points": 12},
+        "then": [{"do": "lives", "who": "team", "by": -1}, {"do": "send", "who": "team", "to": "start"}]
+      },
+      {
+        "when": {"on": "touch", "piece": "plate"},
+        "if": [{"is": "chance", "percent": 99}],
+        "then": [{"do": "points", "who": "player", "by": 3}]
+      },
+      {
+        "when": {"on": "round_end"},
+        "then": [
+          {"do": "counter", "counter": "visits", "change": "set", "by": 0},
+          {"do": "toast", "text": "Well played", "who": "team1"}
+        ]
+      },
+      {
+        "when": {"on": "every", "seconds": 2},
+        "if": [{"is": "round_on"}, {"is": "only_in", "zone": "room", "not": true}],
+        "then": [{"do": "counter", "counter": "visits", "change": "add", "by": 100}]
+      },
+      {"when": {"on": "out"}, "then": [{"do": "end_round", "who": "nobody"}]},
+      {"when": {"on": "round_start"}, "then": [{"do": "toast", "text": "Go!"}]}
+    ]
+  },
+  "pieces": [
+    {"kind": "team_start", "name": "red1", "position": [-10, 0, 0], "yaw": 270, "settings": {"team": "team1"}},
+    {"kind": "team_start", "name": "blue1", "position": [10, 0, 0], "yaw": 90, "settings": {"team": "team2"}},
+    {"kind": "zone", "name": "room", "position": [0, 0, -6], "settings": {"shape": "box", "width": 4, "depth": 4}},
+    {"kind": "door", "name": "gate", "position": [6, 0, -10], "settings": {}},
+    {"kind": "pad", "name": "plate", "position": [-6, 0, 6], "settings": {}},
+    {"kind": "button", "name": "go", "position": [0, 0, 8], "settings": {"press": [{"do": "start_round"}]}},
+    {"kind": "button", "name": "swap", "position": [4, 0, 8], "settings": {}},
+    {
+      "kind": "button",
+      "name": "quit",
+      "position": [-4, 0, 8],
+      "settings": {"press": {"if": [{"is": "round_on"}], "then": [{"do": "end_round", "who": "player"}]}}
+    }
+  ],
+  "script": {
+    "seed": 1,
+    "steps": [
+      {"join": "ada"},
+      {"join": "bo"},
+      {"expect": {"count_visits": 2}},
+      {"move": "ada", "to": [0, 0, 8]},
+      {"interact": "go", "who": "ada"},
+      {"wait": 1.1},
+      {"expect": {"game_phase": "playing", "count_visits": 0}},
+      {"expect": {"player.count_keys": 1, "player.game_lives": 3}, "who": "ada"},
+      {"move": "ada", "to": [0, 0, -6]},
+      {"expect": {"gate_open": true, "player.count_keys": 5}, "who": "ada"},
+      {"wait": 2.1},
+      {"expect": {"count_visits": 0}},
+      {"move": "ada", "to": [0, 0, 8]},
+      {"expect": {"gate_open": false, "game_scores": [0, 7]}},
+      {"wait": 2},
+      {"expect": {"count_visits": 100}},
+      {"note": "3 points: their team loses a life, everyone gets 1"},
+      {"move": "ada", "to": [-6, 0, 6]},
+      {"expect": {"player.game_score": 4, "player.game_lives": 2, "game_scores": [4, 8]}, "who": "ada"},
+      {"expect": {"player.game_lives": 3}, "who": "bo"},
+      {"move": "ada", "to": [4, 0, 8]},
+      {"interact": "swap", "who": "ada"},
+      {"expect": {"player.game_team": 2, "player.game_side": 2}, "who": "ada"},
+      {"note": "Team 2 reaches 12: a life from each of them"},
+      {"move": "ada", "to": [-6, 0, 6]},
+      {"expect": {"game_scores": [4, 11]}},
+      {"move": "ada", "to": [4, 0, 8]},
+      {"move": "bo", "to": [-6, 0, 6]},
+      {"expect": {"game_scores": [4, 16]}},
+      {"expect": {"player.game_lives": 1}, "who": "bo"},
+      {"expect": {"player.game_lives": 0}, "who": "ada"},
+      {"expect": {"game_phase": "results", "game_winner": 0, "count_visits": 0}}
+    ]
+  }
+}

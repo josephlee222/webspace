@@ -54,14 +54,15 @@ func field(p: Dictionary, value: Variant, set_value: Callable) -> Control:
 			c = _colour(title, String(value), set_value)
 		"choice":
 			c = _choice(title, help, p.choices, String(value), set_value)
-		"avatar", "sound", "spawn", "piece":
+		"avatar", "sound", "spawn", "piece", "team", "who", "counter":
 			c = _pick(p, title, help, String(value), set_value)
 		"point":
 			c = _point(p, title, help, value, set_value)
 		"points", "lines", "questions":
 			c = lists.field(p, title, help, value, set_value)
 		"steps":
-			c = steps.field(p, title, value if value is Array else [], set_value)
+			c = steps.field(p, title, CreatorLibrary.then_lines(value),
+				func(then: Array) -> void: set_value.call(CreatorLibrary.with_then(value, then)))
 		_:
 			c = Text.muted(title)
 	c.name = "Param_" + String(p.name)

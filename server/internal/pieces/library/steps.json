@@ -42,8 +42,23 @@
     },
     "toast": {
       "title": "Show a notice",
-      "fields": [{"name": "text", "type": "text", "title": "Notice", "default": "", "max_length": 80}],
-      "do": [{"$if": "player", "then": {"toast": "${text}", "to": "player.id"}, "else": {"toast": "${text}"}}]
+      "fields": [
+        {"name": "text", "type": "text", "title": "Notice", "default": "", "max_length": 80},
+        {"name": "who", "type": "who", "title": "To", "choices": ["player", "team", "everyone", "teams"], "optional": true, "default": ""}
+      ],
+      "do": [{
+        "$if": "who",
+        "then": {
+          "$if": "who", "is": "player",
+          "then": {"toast": "${text}", "to": "player.id"},
+          "else": {
+            "$if": "who", "is": "everyone",
+            "then": {"toast": "${text}"},
+            "else": {"each_player": [{"toast": "${text}", "to": "player.id"}], "if": "${who_if}"}
+          }
+        },
+        "else": {"$if": "player", "then": {"toast": "${text}", "to": "player.id"}, "else": {"toast": "${text}"}}
+      }]
     },
     "teleport": {
       "title": "Take the visitor to a spawn point",
@@ -70,10 +85,239 @@
       ],
       "do": [{"add_player": "${game}_score", "by": "${by}"}]
     },
+    "points": {
+      "title": "Give or take points",
+      "game": true,
+      "fields": [
+        {"name": "who", "type": "who", "title": "Who", "choices": ["player", "team", "everyone", "teams"], "default": "player"},
+        {"name": "by", "type": "int", "title": "Points", "help": "Below 0 takes points", "default": 1, "min": -1000, "max": 1000}
+      ],
+      "do": [{
+        "$if": "who", "is": "player",
+        "then": {"call": "game_points", "args": {"by": "${by}"}},
+        "else": {
+          "$if": "who", "is": "everyone",
+          "then": {"each_player": [{"call": "game_points", "args": {"by": "${by}"}}]},
+          "else": {"call": "game_side_points", "args": {"side": "${who_side}", "by": "${by}"}}
+        }
+      }]
+    },
+    "lives": {
+      "title": "Give or take lives",
+      "game": true,
+      "lives": true,
+      "fields": [
+        {"name": "who", "type": "who", "title": "Who", "choices": ["player", "team", "everyone", "teams"], "default": "player"},
+        {"name": "by", "type": "int", "title": "Lives", "help": "Below 0 takes lives", "default": -1, "min": -20, "max": 20}
+      ],
+      "do": [{
+        "$if": "who", "is": "player",
+        "then": {"call": "game_hurt", "args": {"by": "${by}"}},
+        "else": {"each_player": [{"call": "game_hurt", "args": {"by": "${by}"}}], "if": "${who_if}"}
+      }]
+    },
+    "send": {
+      "title": "Send to the start or a spot",
+      "game": true,
+      "fields": [
+        {"name": "who", "type": "who", "title": "Who", "choices": ["player", "team", "everyone", "teams"], "default": "player"},
+        {"name": "to", "type": "spawn", "title": "To", "help": "Their start, unless you pick a spot", "optional": true, "default": ""}
+      ],
+      "do": [{
+        "$if": "who", "is": "player",
+        "then": {"$if": "to", "then": {"teleport": "${to}"}, "else": {"call": "go_start"}},
+        "else": {"each_player": [{"$if": "to", "then": {"teleport": "${to}"}, "else": {"call": "go_start"}}], "if": "${who_if}"}
+      }]
+    },
+    "team": {
+      "title": "Change team",
+      "game": true,
+      "teams": true,
+      "player": true,
+      "fields": [{"name": "team", "type": "team", "title": "Team", "default": "team1"}],
+      "do": [{"call": "game_join", "args": {"team": "${team_n}"}}]
+    },
+    "counter": {
+      "title": "Change a counter",
+      "game": true,
+      "fields": [
+        {"name": "counter", "type": "counter", "title": "Counter", "default": ""},
+        {"name": "change", "type": "choice", "title": "Change", "choices": ["add", "set"], "default": "add"},
+        {"name": "by", "type": "int", "title": "Number", "help": "Below 0 takes away", "default": 1, "min": -10000, "max": 10000}
+      ],
+      "do": [{
+        "$if": "counter_each",
+        "then": {
+          "$if": "change", "is": "set",
+          "then": {"set_player": "${counter_var}", "to": "${by}"},
+          "else": {"add_player": "${counter_var}", "by": "${by}"}
+        },
+        "else": {
+          "$if": "change", "is": "set",
+          "then": {"set": "${counter_var}", "to": "${by}"},
+          "else": {"add": "${counter_var}", "by": "${by}"}
+        }
+      }]
+    },
+    "start_round": {
+      "title": "Start the round",
+      "game": true,
+      "fields": [],
+      "do": [{"call": "game_ask"}]
+    },
+    "end_round": {
+      "title": "End the round",
+      "game": true,
+      "fields": [
+        {"name": "who", "type": "who", "title": "Who wins", "choices": ["score", "player", "team", "nobody"], "default": "score"}
+      ],
+      "do": [{
+        "$if": "who", "is": "player",
+        "then": {"if": "player.game_side != 0", "then": [{"call": "game_finish", "args": {"side": "player.game_side"}}]},
+        "else": {"call": "game_finish", "args": {"side": "${who_side}"}}
+      }]
+    },
     "emit": {
       "title": "Send an event to hand-written rules",
       "fields": [{"name": "event", "type": "name", "title": "Event", "default": "my_event"}],
       "do": [{"emit": "${event}"}]
+    }
+  },
+  "if": {
+    "round_on": {
+      "title": "A round is on",
+      "game": true,
+      "fields": [],
+      "test": "game_phase == 'playing'"
+    },
+    "on_team": {
+      "title": "They are on a team",
+      "game": true,
+      "teams": true,
+      "player": true,
+      "fields": [{"name": "team", "type": "team", "title": "Team", "default": "team1"}],
+      "test": "player.game_team == ${team_n}"
+    },
+    "only_in": {
+      "title": "Only one team is in a zone",
+      "game": true,
+      "fields": [{"name": "zone", "type": "piece", "title": "Zone", "default": "", "event": "enter"}],
+      "side": "get(player_values('game_side', '${zone}'), 0, 0)",
+      "test": "len(player_values('game_side', '${zone}')) == 1"
+    },
+    "score": {
+      "title": "A score is",
+      "game": true,
+      "fields": [
+        {"name": "who", "type": "who", "title": "Whose", "choices": ["player", "team", "teams"], "default": "player"},
+        {"name": "than", "type": "choice", "title": "Is", "choices": ["above", "below"], "default": "above"},
+        {"name": "value", "type": "int", "title": "Number", "default": 0, "min": 0, "max": 10000}
+      ],
+      "values": {"op": {"$lookup": "than", "in": {"above": ">", "below": "<"}}},
+      "test": "${who_score} ${op} ${value}"
+    },
+    "door_open": {
+      "title": "A door is open",
+      "fields": [{"name": "door", "type": "piece", "title": "Door", "default": "", "answers": "open"}],
+      "test": "${door}_open"
+    },
+    "counter": {
+      "title": "A counter is",
+      "game": true,
+      "fields": [
+        {"name": "counter", "type": "counter", "title": "Counter", "default": ""},
+        {"name": "than", "type": "choice", "title": "Is", "choices": ["above", "below", "exactly"], "default": "above"},
+        {"name": "value", "type": "int", "title": "Number", "default": 0, "min": -10000, "max": 10000}
+      ],
+      "values": {"op": {"$lookup": "than", "in": {"above": ">", "below": "<", "exactly": "=="}}},
+      "test": "${counter_value} ${op} ${value}"
+    },
+    "chance": {
+      "title": "By chance",
+      "fields": [{"name": "percent", "type": "int", "title": "Times in 100", "default": 50, "min": 1, "max": 99}],
+      "test": "random(100) < ${percent}"
+    }
+  },
+  "when": {
+    "round_start": {
+      "title": "A round starts",
+      "fields": [],
+      "rules": [{"when": "var.changed", "var": "game_phase", "if": "event.value == 'playing'"}]
+    },
+    "round_end": {
+      "title": "A round ends",
+      "fields": [],
+      "rules": [{"when": "var.changed", "var": "game_phase", "if": "event.value == 'results'"}]
+    },
+    "every": {
+      "title": "Every few seconds of a round",
+      "fields": [{"name": "seconds", "type": "number", "title": "Seconds", "default": 1, "min": 0.5, "max": 600}],
+      "rules": [
+        {"when": "var.changed", "var": "game_phase", "if": "event.value == 'playing'", "do": [{"start_timer": "${rule}_t", "seconds": "${seconds}"}], "then": false},
+        {"when": "timer.done", "timer": "${rule}_t", "if": "game_phase == 'playing'",
+          "do": [{"start_timer": "${rule}_t", "seconds": "${seconds}"}]}
+      ],
+      "build": {"rules": {"timers": ["${rule}_t"]}}
+    },
+    "enter": {
+      "title": "Someone enters a zone",
+      "player": true,
+      "fields": [{"name": "zone", "type": "piece", "title": "Zone", "default": "", "event": "enter"}],
+      "rules": [{"$event": "enter", "of": "zone"}]
+    },
+    "leave": {
+      "title": "Someone leaves a zone",
+      "player": true,
+      "fields": [{"name": "zone", "type": "piece", "title": "Zone", "default": "", "event": "leave"}],
+      "rules": [{"$event": "leave", "of": "zone"}]
+    },
+    "touch": {
+      "title": "Someone touches a piece",
+      "player": true,
+      "fields": [{"name": "piece", "type": "piece", "title": "Piece", "default": "", "event": "touch"}],
+      "rules": [{"$event": "touch", "of": "piece"}]
+    },
+    "press": {
+      "title": "Someone presses a button",
+      "player": true,
+      "fields": [{"name": "button", "type": "piece", "title": "Button", "default": "", "event": "press"}],
+      "rules": [{"$event": "press", "of": "button"}]
+    },
+    "join": {
+      "title": "Someone joins",
+      "player": true,
+      "fields": [],
+      "rules": [{"when": "player.join"}]
+    },
+    "quit": {
+      "title": "Someone leaves",
+      "player": true,
+      "fields": [],
+      "rules": [{"when": "player.leave"}]
+    },
+    "score": {
+      "title": "A player reaches a score",
+      "player": true,
+      "fields": [{"name": "points", "type": "int", "title": "Score", "default": 10, "min": 1, "max": 10000}],
+      "rules": [{"when": "var.changed", "var": "game_score", "if": "event.old < ${points} and event.value >= ${points}"}]
+    },
+    "team_score": {
+      "title": "A team reaches a score",
+      "teams": true,
+      "side": true,
+      "fields": [{"name": "points", "type": "int", "title": "Score", "default": 10, "min": 1, "max": 10000}],
+      "rules": [{
+        "$each": "teams", "as": "t",
+        "do": {"when": "var.changed", "var": "game_scores", "side": "${n}",
+          "if": "event.old[${i}] < ${points} and event.value[${i}] >= ${points}"}
+      }]
+    },
+    "out": {
+      "title": "Someone runs out of lives",
+      "lives": true,
+      "player": true,
+      "fields": [],
+      "rules": [{"when": "var.changed", "var": "game_lives", "if": "event.value == 0"}]
     }
   }
 }

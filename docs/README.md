@@ -13,6 +13,7 @@ Guides for making and hosting spaces, and how the app and server work inside. Ne
 | [logic.md](logic.md) | Space logic: logic.json, logic/rules.json, events, expressions, actions, limits, `wsd logic test` ([schemas/](schemas/) for editors) |
 | [npcs.md](npcs.md) | NPCs: characters in logic.json that rules walk, turn and voice; nav graphs (`"nav": "auto"`) |
 | [games.md](games.md) | Making a game space: prop sets, saved progress, HUD stats, list panes, `min_app`, a worked example |
+| [game-rules.md](game-rules.md) | Games with rounds: teams, a clock, points, lives, winners, and When / If / Then rules |
 | [creating.md](creating.md) | Making spaces in the app: the creator's local spaces, start templates, the editor core |
 | [pieces.md](pieces.md) | The piece library: ready-made signs, doors, lamps, NPCs and games a voxel source lists by name, When/Then steps, writing a new piece ([schemas/piece.schema.json](schemas/piece.schema.json)) |
 | [building.md](building.md) | Building on canvases in the app: the build view, tools, touch, keys and gamepad |

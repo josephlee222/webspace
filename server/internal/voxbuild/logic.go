@@ -85,8 +85,8 @@ func (sp *Space) addLogic(doc *pyjson.Object) error {
 	for _, x := range list(doc, "zones") {
 		z := x.(*pyjson.Object)
 		box := get(z, "box").(*pyjson.Object)
-		s.zones = append(s.zones, pyjson.NewObject("name", get(z, "name"),
-			"lo", rFloats(get(box, "lo").([]any)), "hi", rFloats(get(box, "hi").([]any))))
+		s.zones = append(s.zones, pyjson.NewObject("name", get(z, "name"), "lo", rFloats(get(box, "lo").([]any)),
+			"hi", rFloats(get(box, "hi").([]any)), "round", get(z, "round") == true))
 	}
 	for _, x := range list(doc, "interactables") {
 		it := x.(*pyjson.Object)
@@ -199,7 +199,11 @@ func (s *Scene) LogicDocument() *pyjson.Object {
 	if len(s.zones) > 0 {
 		zones := pyjson.NewObject()
 		for _, z := range s.zones {
-			zones.Set(get(z, "name").(string), pyjson.NewObject("box", []any{get(z, "lo"), get(z, "hi")}))
+			zone := pyjson.NewObject("box", []any{get(z, "lo"), get(z, "hi")})
+			if get(z, "round") == true {
+				zone.Set("round", true)
+			}
+			zones.Set(get(z, "name").(string), zone)
 		}
 		doc.Set("zones", zones)
 	}

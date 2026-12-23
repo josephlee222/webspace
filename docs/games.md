@@ -159,8 +159,13 @@ The debug space's build station (`samples/debug`, `logic/tests/build.json`) has 
 
 Apps before v0.3 don't draw prop sets, HUD stats, NPCs or `each` blocks. With `"min_app": "0.3.0"` wsd turns them away at the door with "this space needs app 0.3.0 or newer: please update the app", instead of letting them into a field they can't see. The space still opens for them to look around. A 0.2 app doesn't know this reason, so it shows its "You were removed" card with that message under Details; 0.3 apps show an "Update to join" card. Leave `min_app` out for a space that still works without the new parts ([compatibility.md](compatibility.md)).
 
+## Games with rounds
+
+A quick game with teams, a clock and a winner needs none of this by hand: give the space a `game` and a few pieces ([game-rules.md](game-rules.md)). It mixes with everything on this page.
+
 ## See also
 
+- [game-rules.md](game-rules.md): rounds, teams, points and lives without writing rules
 - [logic.md](logic.md): every event, expression, action and limit
 - [panes.md](panes.md): documents, bindings, lists and conditions
 - [npcs.md](npcs.md): shopkeepers, guides and animals

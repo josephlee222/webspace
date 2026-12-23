@@ -1,0 +1,836 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 10,
+    "manifest": {
+      "title": "Round board"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "panes": {
+        "board": {
+          "document": "panes/pieces/board.json",
+          "visible": true
+        }
+      },
+      "game": {
+        "title": "Hold the middle",
+        "team": "game_team",
+        "teams": [
+          {
+            "name": "Red",
+            "color": "#e5484d"
+          },
+          {
+            "name": "Blue",
+            "color": "#3e7bfa"
+          }
+        ],
+        "round": {
+          "win": "most",
+          "seconds": 60,
+          "players": 2
+        }
+      },
+      "min_app": "0.5.0"
+    },
+    "props": [
+      {
+        "name": "board",
+        "position": [
+          0.0,
+          0.0,
+          -8.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/board/board.vox",
+        "voxel": 0.0625,
+        "bounds": {
+          "lo": [
+            -1.375,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.375,
+            2.6875,
+            0.0
+          ]
+        }
+      },
+      {
+        "name": "goal",
+        "position": [
+          2.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/goal/goal.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            1.0,
+            0.25
+          ]
+        }
+      }
+    ],
+    "panes": [
+      {
+        "name": "board",
+        "position": [
+          0.0,
+          1.65,
+          -7.99
+        ],
+        "size": [
+          2.5,
+          1.8
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "interactables": [
+      {
+        "name": "goal",
+        "position": [
+          2.0,
+          1.0,
+          0.0
+        ],
+        "prompt": "Press",
+        "range": 2.5,
+        "nodes": [
+          "goal"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "vars": {
+          "game_phase": "waiting",
+          "game_round": 0,
+          "game_scores": [
+            0,
+            0
+          ],
+          "game_total": 0,
+          "game_winner": 0,
+          "game_says": "",
+          "game_last": []
+        },
+        "player_vars": {
+          "game_team": 0,
+          "game_side": 0,
+          "game_score": 0,
+          "game_lives": 0,
+          "game_wins": 0
+        },
+        "private": {
+          "game_names": [
+            "Red",
+            "Blue"
+          ],
+          "game_starts": [
+            [
+              "start"
+            ],
+            [
+              "start"
+            ]
+          ],
+          "game_who": 0,
+          "game_sides": 0,
+          "game_top": []
+        },
+        "private_player_vars": {
+          "back_spot": "",
+          "game_seen": 0,
+          "game_was": 0
+        },
+        "timers": [
+          "board_t",
+          "goal_t",
+          "game_clock"
+        ],
+        "procs": {
+          "board_fill": {
+            "do": [
+              {
+                "set_pane": "board",
+                "data": {
+                  "waiting": "game_phase == 'waiting'",
+                  "starting": "game_phase == 'starting'",
+                  "playing": "game_phase == 'playing'",
+                  "results": "game_phase == 'results'",
+                  "rows": "[[game_names[0], game_scores[0]], [game_names[1], game_scores[1]]]",
+                  "last": "game_last"
+                }
+              }
+            ]
+          },
+          "go_start": {
+            "player": true,
+            "do": [
+              {
+                "teleport": "{{pick(game_starts[player.game_team - 1], 1)[0]}}"
+              }
+            ]
+          },
+          "go_back": {
+            "player": true,
+            "do": [
+              {
+                "if": "player.back_spot != ''",
+                "then": [
+                  {
+                    "teleport": "{{player.back_spot}}"
+                  }
+                ],
+                "else": [
+                  {
+                    "call": "go_start"
+                  }
+                ]
+              }
+            ]
+          },
+          "game_look": {
+            "args": [
+              "gone"
+            ],
+            "do": [
+              {
+                "if": "game_phase == 'waiting' and room.players - arg.gone >= 2",
+                "then": [
+                  {
+                    "set": "game_phase",
+                    "to": "'starting'"
+                  },
+                  {
+                    "start_timer": "game_clock",
+                    "seconds": 3
+                  }
+                ]
+              },
+              {
+                "if": "game_phase == 'starting' and room.players - arg.gone < 2",
+                "then": [
+                  {
+                    "stop_timer": "game_clock"
+                  },
+                  {
+                    "set": "game_phase",
+                    "to": "'waiting'"
+                  }
+                ]
+              }
+            ]
+          },
+          "game_ask": {
+            "do": [
+              {
+                "if": "game_phase == 'waiting' and room.players >= 2",
+                "then": [
+                  {
+                    "set": "game_phase",
+                    "to": "'starting'"
+                  },
+                  {
+                    "start_timer": "game_clock",
+                    "seconds": 3
+                  }
+                ],
+                "else": [
+                  {
+                    "if": "game_phase == 'waiting'",
+                    "then": [
+                      {
+                        "toast": "A round needs 2 people"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "game_enter": {
+            "player": true,
+            "do": [
+              {
+                "set_player": "game_side",
+                "to": "player.game_team"
+              },
+              {
+                "set_player": "game_seen",
+                "to": "game_round"
+              },
+              {
+                "call": "go_start"
+              }
+            ]
+          },
+          "game_begin": {
+            "do": [
+              {
+                "add": "game_round"
+              },
+              {
+                "reset": [
+                  "game_scores",
+                  "game_total",
+                  "game_score",
+                  "game_lives",
+                  "game_was",
+                  "back_spot"
+                ]
+              },
+              {
+                "split_players": "game_team",
+                "into": 2
+              },
+              {
+                "each_player": [
+                  {
+                    "call": "game_enter"
+                  }
+                ]
+              },
+              {
+                "set": "game_sides",
+                "to": "len(player_values('game_side'))"
+              },
+              {
+                "set": "game_phase",
+                "to": "'playing'"
+              },
+              {
+                "start_timer": "game_clock",
+                "seconds": 60
+              }
+            ]
+          },
+          "game_join": {
+            "args": [
+              "team"
+            ],
+            "player": true,
+            "do": [
+              {
+                "set_player": "game_team",
+                "to": "arg.team"
+              },
+              {
+                "if": "player.game_side != 0",
+                "then": [
+                  {
+                    "set_player": "game_side",
+                    "to": "player.game_team"
+                  },
+                  {
+                    "call": "game_check"
+                  }
+                ]
+              }
+            ]
+          },
+          "game_points": {
+            "args": [
+              "by"
+            ],
+            "player": true,
+            "do": [
+              {
+                "if": "game_phase == 'playing' and player.game_side != 0",
+                "then": [
+                  {
+                    "set_player": "game_score",
+                    "to": "max(0, player.game_score + arg.by)"
+                  },
+                  {
+                    "set": "game_total",
+                    "to": "max(0, game_total + arg.by)"
+                  },
+                  {
+                    "set_at": "game_scores",
+                    "at": [
+                      "player.game_team - 1"
+                    ],
+                    "to": "max(0, game_scores[player.game_team - 1] + arg.by)"
+                  }
+                ]
+              }
+            ]
+          },
+          "game_side_points": {
+            "args": [
+              "side",
+              "by"
+            ],
+            "do": [
+              {
+                "if": "game_phase == 'playing' and arg.side > 0",
+                "then": [
+                  {
+                    "set": "game_total",
+                    "to": "max(0, game_total + arg.by)"
+                  },
+                  {
+                    "set_at": "game_scores",
+                    "at": [
+                      "arg.side - 1"
+                    ],
+                    "to": "max(0, game_scores[arg.side - 1] + arg.by)"
+                  }
+                ]
+              }
+            ]
+          },
+          "game_hurt": {
+            "args": [
+              "by"
+            ],
+            "player": true,
+            "do": [
+              {
+                "if": "game_phase == 'playing' and player.game_side != 0 and player.game_lives > 0",
+                "then": [
+                  {
+                    "set_player": "game_lives",
+                    "to": "max(0, min(99, player.game_lives + arg.by))"
+                  },
+                  {
+                    "if": "player.game_lives == 0",
+                    "then": [
+                      {
+                        "set_player": "game_side",
+                        "to": 0
+                      },
+                      {
+                        "call": "game_check"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "game_check": {
+            "do": [
+              {
+                "if": "game_phase == 'playing' and (len(player_values('game_side')) == 0)",
+                "then": [
+                  {
+                    "call": "game_finish",
+                    "args": {
+                      "side": "-1"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "game_judge": {
+            "do": [
+              {
+                "set": "game_winner",
+                "to": 0
+              },
+              {
+                "if": "max(game_scores) > 0 and count(game_scores, max(game_scores)) == 1",
+                "then": [
+                  {
+                    "if": "game_scores[0] == max(game_scores)",
+                    "then": [
+                      {
+                        "set": "game_winner",
+                        "to": 1
+                      }
+                    ]
+                  },
+                  {
+                    "if": "game_scores[1] == max(game_scores)",
+                    "then": [
+                      {
+                        "set": "game_winner",
+                        "to": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "game_finish": {
+            "args": [
+              "side"
+            ],
+            "do": [
+              {
+                "if": "game_phase == 'playing'",
+                "then": [
+                  {
+                    "set": "game_phase",
+                    "to": "'results'"
+                  },
+                  {
+                    "set": "game_winner",
+                    "to": "arg.side"
+                  },
+                  {
+                    "if": "game_winner == -1",
+                    "then": [
+                      {
+                        "call": "game_judge"
+                      }
+                    ]
+                  },
+                  {
+                    "set": "game_says",
+                    "to": "'A draw'"
+                  },
+                  {
+                    "if": "game_winner == -2",
+                    "then": [
+                      {
+                        "set": "game_says",
+                        "to": "'Everyone wins'"
+                      }
+                    ]
+                  },
+                  {
+                    "if": "game_winner > 0",
+                    "then": [
+                      {
+                        "set": "game_says",
+                        "to": "game_names[game_winner - 1] + ' wins'"
+                      }
+                    ]
+                  },
+                  {
+                    "each_player": [
+                      {
+                        "add_player": "game_wins"
+                      }
+                    ],
+                    "if": "(game_winner == -2 and player.game_side != 0) or game_winner == player.game_team"
+                  },
+                  {
+                    "if": "len(game_last) >= 5",
+                    "then": [
+                      {
+                        "remove": "game_last",
+                        "key": 0
+                      }
+                    ]
+                  },
+                  {
+                    "push": "game_last",
+                    "value": "game_says"
+                  },
+                  {
+                    "start_timer": "game_clock",
+                    "seconds": 8
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "rules": [
+          {
+            "when": "room.start",
+            "do": [
+              {
+                "call": "board_fill"
+              }
+            ]
+          },
+          {
+            "when": "var.changed",
+            "var": "game_phase",
+            "do": [
+              {
+                "call": "board_fill"
+              }
+            ]
+          },
+          {
+            "when": "var.changed",
+            "var": "game_scores",
+            "if": "not timer.running('board_t')",
+            "do": [
+              {
+                "start_timer": "board_t",
+                "seconds": 0.5
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "board_t",
+            "do": [
+              {
+                "call": "board_fill"
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "goal",
+            "do": [
+              {
+                "call": "game_points",
+                "args": {
+                  "by": 2
+                }
+              }
+            ]
+          },
+          {
+            "when": "player.join",
+            "do": [
+              {
+                "if": "game_phase == 'playing' and player.game_seen == game_round and game_round > 0",
+                "then": [
+                  {
+                    "if": "player.game_was != 0",
+                    "then": [
+                      {
+                        "set_player": "game_side",
+                        "to": "player.game_team"
+                      }
+                    ]
+                  }
+                ],
+                "else": [
+                  {
+                    "split_players": "game_team",
+                    "into": 2,
+                    "who": "player.id"
+                  },
+                  {
+                    "reset": [
+                      "game_side",
+                      "game_score",
+                      "game_lives",
+                      "game_was",
+                      "back_spot"
+                    ],
+                    "who": "player.id"
+                  },
+                  {
+                    "if": "game_phase == 'playing'",
+                    "then": [
+                      {
+                        "call": "game_enter"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "call": "game_look",
+                "args": {
+                  "gone": 0
+                }
+              }
+            ]
+          },
+          {
+            "when": "player.leave",
+            "do": [
+              {
+                "set_player": "game_was",
+                "to": "player.game_side"
+              },
+              {
+                "set_player": "game_side",
+                "to": 0
+              },
+              {
+                "call": "game_check"
+              },
+              {
+                "call": "game_look",
+                "args": {
+                  "gone": 1
+                }
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "game_clock",
+            "do": [
+              {
+                "if": "game_phase == 'playing'",
+                "then": [
+                  {
+                    "call": "game_finish",
+                    "args": {
+                      "side": "-1"
+                    }
+                  }
+                ],
+                "else": [
+                  {
+                    "if": "game_phase == 'starting'",
+                    "then": [
+                      {
+                        "call": "game_begin"
+                      }
+                    ],
+                    "else": [
+                      {
+                        "set": "game_phase",
+                        "to": "'waiting'"
+                      },
+                      {
+                        "call": "game_look",
+                        "args": {
+                          "gone": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "panes/pieces/board.json": {
+      "json": {
+        "format": "webspace-pane/1",
+        "size": [
+          2.5,
+          1.8
+        ],
+        "title": "Scores",
+        "blocks": [
+          {
+            "row": [
+              {
+                "icon": "trophy",
+                "size": 32
+              },
+              {
+                "heading": "Hold the middle"
+              },
+              {
+                "countdown": "game_clock",
+                "seconds": 60,
+                "if": "data.playing"
+              }
+            ],
+            "valign": "center",
+            "gap": "md"
+          },
+          {
+            "text": "The next round starts when 2 people are here",
+            "if": "data.waiting"
+          },
+          {
+            "text": "Get ready",
+            "if": "data.starting"
+          },
+          {
+            "text": "**{{vars.game_says}}**",
+            "if": "data.results"
+          },
+          {
+            "table": "data.rows",
+            "columns": [
+              "team",
+              "points"
+            ],
+            "titles": [
+              "Team",
+              "Points"
+            ]
+          },
+          {
+            "text": "**Last winners**",
+            "if": "data.last"
+          },
+          {
+            "each": "data.last",
+            "as": "line",
+            "blocks": [
+              {
+                "text": "{{line}}"
+              }
+            ],
+            "if": "data.last"
+          }
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/board/board.vox": {
+      "sha256": "3bcfc2aa8255dc47f605d393077e850e93631a4cad4878c0635da0b59da65a07",
+      "bytes": 7380,
+      "cubes": {
+        "#2f3a4a": 1452,
+        "#5a4632": 80
+      }
+    },
+    "pieces/goal/goal.vox": {
+      "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
+      "bytes": 1715,
+      "cubes": {
+        "#5c6068": 112,
+        "#d23c3c": 4
+      }
+    }
+  }
+}

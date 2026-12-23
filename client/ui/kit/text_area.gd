@@ -11,13 +11,18 @@ extends VBoxContainer
 signal submitted(text: String)
 signal text_changed(text: String)
 
-const LINES := 3
 ## The count shows from this share of the limit on.
 const COUNT_FROM := 0.75
 
 var edit: TextEdit
 var count: Label
 var max_chars := 0
+## Lines it is tall; longer text scrolls inside.
+var lines := 3:
+	set(v):
+		lines = v
+		if is_inside_tree():
+			_fit()
 var text: String:
 	get:
 		return edit.text
@@ -68,7 +73,7 @@ func _notification(what: int) -> void:
 
 
 func _fit() -> void:
-	edit.custom_minimum_size.y = edit.get_line_height() * LINES \
+	edit.custom_minimum_size.y = edit.get_line_height() * lines \
 		+ edit.get_theme_stylebox(&"normal").get_minimum_size().y
 
 

@@ -72,6 +72,7 @@ func fit(room: float) -> void:
 	grid.columns = maxi(shown.size(), 1)
 	while grid.columns > 1 and get_combined_minimum_size().x > room:
 		grid.columns -= 1
+	tall = grid.columns < shown.size()
 
 
 func show_state(m: CreatorModel) -> void:

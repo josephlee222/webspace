@@ -22,6 +22,8 @@ const SEGMENTS_MAX := 3
 const SEGMENT_CHARS := 10
 ## A slider over more than this moves in whole numbers.
 const SLIDER_MAX_RANGE := 20.0
+## Text that may be longer than this wraps in a box of a few lines.
+const LONG_TEXT := 60
 const NONE := &"_none"  # the menu id for leaving a setting out
 
 var model: CreatorModel
@@ -75,15 +77,28 @@ func field(p: Dictionary, value: Variant, set_value: Callable) -> Control:
 
 
 func _text(p: Dictionary, title: String, help: String, value: String, set_value: Callable) -> Control:
+	var most := int(p.get("max_length", 40 if p.type == "text" else (256 if p.type == "address" else 24)))
+	if p.type == "text" and most > LONG_TEXT:
+		return _labelled(title, help, long_text(title, value, most, set_value), true)
 	var f := TextField.new()
 	f.label_text = title
 	f.help_text = help
 	f.text = value
-	f.edit.max_length = int(p.get("max_length", 40 if p.type == "text" else (256 if p.type == "address" else 24)))
+	f.edit.max_length = most
 	f.clearable = false
 	B.data(f.edit)
 	f.text_changed.connect(func(t: String) -> void: set_value.call(t))
 	return f
+
+
+## A box for text that is too long for one line of the panel (`prompt`: what
+## it says while empty, and its name for a screen reader).
+static func long_text(prompt: String, value: String, most: int, set_value: Callable, lines := 3) -> TextArea:
+	var a := TextArea.make(prompt, most)
+	a.lines = lines
+	a.text = value
+	a.text_changed.connect(func(t: String) -> void: set_value.call(t))
+	return a
 
 
 func _number(p: Dictionary, title: String, help: String, value: float, set_value: Callable) -> Control:
@@ -214,7 +229,7 @@ func _point(p: Dictionary, title: String, help: String, value: Variant, set_valu
 	var key := String(p.name)
 	var tap := B.button(tr("Set by tapping"), &"plain", func() -> void: model.tools.piece_tool.pick_point(key, -1), &"accent")
 	B.icon(tap, &"map-pin", 18)
-	var row := B.hbox(&"", [B.expand(where), tap])
+	var row := B.wrap_row(&"", [B.expand(where), tap])
 	if p.get("default") == null:
 		row.add_child(B.button(tr("None"), &"plain", func() -> void: set_value.call(null), &"accent"))
 	return _labelled(title, help, row, true)

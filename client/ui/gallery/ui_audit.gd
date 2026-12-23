@@ -43,6 +43,7 @@ static func all(root: Node) -> PackedStringArray:
 	var out := PackedStringArray()
 	out.append_array(touch_sizes(root))
 	out.append_array(clipped_text(root))
+	out.append_array(past_corners(root))
 	out.append_array(names(root))
 	out.append_array(focusable(root))
 	return out
@@ -102,6 +103,61 @@ static func _reach(c: Control, screen: Rect2) -> Rect2:
 			far if s.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED else 0.0)
 		return screen.grow_individual(along.x, along.y, along.x, along.y)
 	return screen
+
+
+## Text that sticks out of its panel's rounded corners: a pill is round by
+## half its height, so one grown to several lines cuts off the first and last.
+static func past_corners(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for l: Label in root.find_children("*", "Label", true, false):
+		if not l.is_visible_in_tree() or l.text.strip_edges() == "":
+			continue
+		var p := l.get_parent()
+		while p is Control and not p is PanelContainer:
+			p = p.get_parent()
+		if not p is PanelContainer:
+			continue
+		var box := (p as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
+		var area := (p as PanelContainer).get_global_rect()
+		var ink := _ink_rect(l)
+		if box == null or not box.draw_center or not area.encloses(ink):
+			continue
+		if not _in_rounded(area, box, ink):
+			out.append("%s: text past the rounded corners of %s" % [_path(root, l), _path(root, p)])
+	return out
+
+
+## Where a Label's letters are: its lines, less the space over and under them.
+static func _ink_rect(l: Label) -> Rect2:
+	var font := l.get_theme_font(&"font")
+	var font_size := l.get_theme_font_size(&"font_size")
+	var wide := 0.0
+	for line in l.text.split("\n"):
+		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	wide = minf(wide, l.size.x)
+	var high := minf(l.get_minimum_size().y, l.size.y)
+	var r := Rect2(0.0, 0.0, wide, high)
+	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		r.position.x = (l.size.x - wide) * 0.5
+	elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		r.position.x = l.size.x - wide
+	if l.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
+		r.position.y = (l.size.y - high) * 0.5
+	var spare := font.get_height(font_size) * 0.25
+	return l.get_global_transform() * r.grow_individual(0.0, -spare, 0.0, -spare)
+
+
+static func _in_rounded(area: Rect2, box: StyleBoxFlat, r: Rect2) -> bool:
+	var half := minf(area.size.x, area.size.y) * 0.5
+	for corner: Corner in [CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_RIGHT, CORNER_BOTTOM_LEFT]:
+		var radius := minf(box.get_corner_radius(corner), half)
+		var right := corner == CORNER_TOP_RIGHT or corner == CORNER_BOTTOM_RIGHT
+		var low := corner == CORNER_BOTTOM_LEFT or corner == CORNER_BOTTOM_RIGHT
+		var in_x := area.end.x - r.end.x if right else r.position.x - area.position.x
+		var in_y := area.end.y - r.end.y if low else r.position.y - area.position.y
+		if in_x < radius and in_y < radius and Vector2(radius - in_x, radius - in_y).length() > radius + 1.0:
+			return false
+	return true
 
 
 ## Width a Label's or Button's text needs on one line, or 0 when it may

@@ -441,6 +441,9 @@ func _panels() -> void:
 	shade.a = 0.7
 	_panel(&"ChatLineBacking", _flat(shade, UiTokens.RADIUS_SM, 0))
 	_panel(&"ChipCard", _edge(_flat(surf, UiTokens.RADIUS_FULL, [UiTokens.SPACE_SM, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM])))
+	# Lines of small text over the world (DebugCard): corners small enough
+	# that nothing in it reaches them.
+	_panel(&"ReadoutPanel", _edge(_flat(surf, UiTokens.RADIUS_SM, UiTokens.SPACE_MD)))
 	# The phone title pill: two lines in a 40 dp chip.
 	_panel(&"PillCard", _edge(_flat(surf, UiTokens.RADIUS_FULL, [UiTokens.SPACE_MD, 2, UiTokens.SPACE_LG, 2])))
 	# The phone chat history: a sheet-coloured panel on the left.

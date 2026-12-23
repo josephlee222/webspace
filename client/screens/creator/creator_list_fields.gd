@@ -11,6 +11,7 @@ const ANSWERS_MIN := 2
 const ANSWERS_MAX := 4
 const QUESTION_CHARS := 160
 const ANSWER_CHARS := 60
+const ROW_LINES := 2  # a spoken line's or a question's box
 const LETTERS := ["A", "B", "C", "D"]
 
 var fields: CreatorParamFields
@@ -70,20 +71,15 @@ func _remove_button(items: Array, i: int, can: bool, set_value: Callable) -> Ico
 
 
 func _line(p: Dictionary, items: Array, i: int, lo: int, set_value: Callable) -> Control:
-	var f := TextField.new()
-	f.text = String(items[i])
-	f.placeholder = tr("What they say")
-	f.edit.max_length = int(p.get("max_length", 160))
-	f.clearable = false
-	B.data(f.edit)
-	f.text_changed.connect(func(t: String) -> void:
-		items[i] = t
-		set_value.call(items))
+	var f := CreatorParamFields.long_text(tr("What they say"), String(items[i]), int(p.get("max_length", 160)),
+		func(t: String) -> void:
+			items[i] = t
+			set_value.call(items), ROW_LINES)
 	return B.hbox(&"xs", [B.expand(f), _remove_button(items, i, items.size() > lo, set_value)])
 
 
 func _place(p: Dictionary, items: Array, i: int, lo: int, set_value: Callable) -> Control:
-	var where := B.data(Text.body(CreatorParamFields.point_text(items[i]))) as Label
+	var where := B.data(Text.wrapped(CreatorParamFields.point_text(items[i]))) as Label
 	var key := String(p.name)
 	var move := IconButton.make(&"map-pin", tr("Set by tapping"), func() -> void:
 		fields.model.tools.piece_tool.pick_point(key, i))
@@ -94,30 +90,29 @@ func _place(p: Dictionary, items: Array, i: int, lo: int, set_value: Callable) -
 func _question(items: Array, i: int, set_value: Callable) -> Control:
 	var q: Dictionary = items[i] if items[i] is Dictionary else {"q": "", "answers": ["", ""], "correct": 0}
 	items[i] = q
-	var ask := TextField.new()
-	ask.label_text = tr("Question %d") % (i + 1)
-	ask.text = String(q.get("q", ""))
-	ask.edit.max_length = QUESTION_CHARS
-	ask.clearable = false
-	B.data(ask.edit)
-	ask.text_changed.connect(func(t: String) -> void:
+	var title := tr("Question %d") % (i + 1)
+	var ask := CreatorParamFields.long_text(title, String(q.get("q", "")), QUESTION_CHARS, func(t: String) -> void:
 		q["q"] = t
-		set_value.call(items))
-	var box := B.vbox(&"xxs", [B.hbox(&"xs", [B.expand(ask), _remove_button(items, i, items.size() > 1, set_value)])])
+		set_value.call(items), ROW_LINES)
+	var head := B.hbox(&"xs", [B.expand(Text.heading(title)), _remove_button(items, i, items.size() > 1, set_value)])
+	var box := B.vbox(&"xs", [head, ask])
 	var answers: Array = q.get("answers", [])
 	for k in answers.size():
 		box.add_child(_answer(items, q, answers, k, set_value))
+	var add := B.button(tr("Add an answer"), &"plain", func() -> void:
+		answers.append("")
+		set_value.call(items)
+		fields.rebuild.call(), &"accent")
+	B.icon(add, &"plus", 18)
+	add.name = "AddAnswer"
+	add.visible = answers.size() < ANSWERS_MAX
+	box.add_child(add)
 	var labels := LETTERS.slice(0, answers.size())
 	var right := SegmentedControl.make(labels, clampi(int(q.get("correct", 0)), 0, answers.size() - 1))
 	right.selected.connect(func(k: int) -> void:
 		q["correct"] = k
 		set_value.call(items))
-	var add := B.button(tr("Add an answer"), &"plain", func() -> void:
-		answers.append("")
-		set_value.call(items)
-		fields.rebuild.call(), &"accent")
-	add.disabled = answers.size() >= ANSWERS_MAX
-	box.add_child(B.hbox(&"", [Text.muted(tr("Right answer")), right, B.expand(B.spacer()), add]))
+	box.add_child(FieldRow.make(tr("Right answer"), "", right, FieldRow.Place.BELOW))
 	return B.card(B.inset(box, &"sm"), &"Card")
 
 

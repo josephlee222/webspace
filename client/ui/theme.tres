@@ -1782,6 +1782,19 @@ corner_radius_bottom_left = 4
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="ReadoutPanel_panel"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="RoundChipButton_disabled"]
 content_margin_left = 8.0
 content_margin_top = 8.0
@@ -3489,6 +3502,8 @@ PopupMenu/styles/panel = SubResource("PopupMenu_panel")
 ProgressBar/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 ProgressBar/styles/background = SubResource("ProgressBar_background")
 ProgressBar/styles/fill = SubResource("ProgressBar_fill")
+ReadoutPanel/base_type = &"PanelContainer"
+ReadoutPanel/styles/panel = SubResource("ReadoutPanel_panel")
 RichTextLabel/colors/default_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 RichTextLabel/font_sizes/bold_font_size = 16
 RichTextLabel/font_sizes/italics_font_size = 16

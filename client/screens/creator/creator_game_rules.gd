@@ -131,7 +131,7 @@ func _editing(game: CreatorGame, i: int) -> Control:
 		open(-1)
 		game.remove_rule(i))
 	drop.set_look(&"plain", &"danger")
-	var head := B.hbox(&"none", [B.expand(Text.heading(tr("Rule %d") % (i + 1))), up, down, copy, drop])
+	var head := B.wrap_row(&"none", [B.expand(Text.heading(tr("Rule %d") % (i + 1))), B.hbox(&"none", [up, down, copy, drop])])
 	var done := B.button(tr("Done"), &"tonal", func() -> void:
 		open(-1)
 		show_state(model), &"accent")

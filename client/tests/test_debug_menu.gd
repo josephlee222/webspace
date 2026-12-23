@@ -195,6 +195,8 @@ func test_card_shows_values() -> void:
 		assert_string_contains(text, word)
 	assert_true(RegEx.create_from_string("\\d+ fps").search(text) != null, "fps value: %s" % text)
 	assert_gt(_menu.card.graph.samples.size(), 1, "graph has frames")
+	await wait_process_frames(2)
+	assert_eq(UiAudit.past_corners(_menu), PackedStringArray(), "every line inside the card's corners")
 
 
 func test_tabs_fill_from_the_app() -> void:
